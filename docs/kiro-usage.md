@@ -290,7 +290,7 @@ bundled demonstration and says which one is showing and why.
   required` on `round(temp, 1)` and finishes on the fork printing `24`; lesson `5eae2e7b33` (also `round(x, 1)`)
   stops on stock and loops on the fork. One more finished on both and printed `pitch 0.0 roll 0.0 yaw 0.0` on stock
   and `pitch 0 roll 0 yaw 0` on the fork, so for that lesson the engine the page chose (the fork) prints floats
-  less like CPython than the other one. I haven't changed the engine choice for that; it is a finding, not a fix. The
+  less like CPython than the other one. The next session settled it from the sources (below): the fork's own `str.format` prints `0`, the fork is what Trinket named, so the engine choice stays. The
   page now runs `89715091e4` on both engines side by side, each column forced to one engine and showing only what its
   runner reports (`app/src/ui/engine-compare.ts`; `npm run verify:first-run` reads both outputs).
 - What I built instead is checked against a real lesson: one lesson of the worksheet lights a pixel according to the
@@ -319,6 +319,49 @@ a fresh archive fetch on top).**
 What stays unverified: how a person who knows nothing reads the new first screen (no person was asked); other
 browsers; the page on a phone (390 px wide, desktop Chromium only); how the first press behaves when the archive is
 slow, other than the 25 s limit that sends the page to the bundled demonstration.
+
+## The session that put the result and its two stages in view
+
+**The brief.** An outside look at the published page (fresh browser, one press, headless Chromium, one load per size)
+found five faults: at 1440x810 the lower edge of the LED matrix and the joystick sat under the fold; at 390x844 the code
+filled the screen and the matrix was below it; the "How it came back" card wasn't in view at either size; the pointer to
+the orientation lesson and the two-engine lesson was a paragraph with two IDs in it; and the running lesson was headed
+"3". The session also had to settle the `0.0` / `0` finding.
+
+**Reproduced first.** I built the page and pressed once in the repository's Chromium at both sizes before editing
+anything. The screenshots matched the report: the first frame row and the status line took the first 390 px of height,
+the lesson frame began below them, and at 390 px the narrow layout put the code ahead of the board. The first scroll
+(at the press) also ran before the page had its height, so it stopped short.
+
+**What changed.** The column order in the page is now the order on screen (status, progress, strip, two actions,
+result, the 14 frames), the page scrolls again when the first lesson opens, and the runner puts a drawing result (or a
+text output) ahead of the code below 44 rem. A strip of four steps (`describeStrip`) is built from the same inputs as the
+card, so the replacement size is the card's; "Full card" scrolls to the card. "Tilt the board" needed a new host
+command (`tilt`, whole degrees, validated) because the lesson runs in a sandboxed frame with an opaque origin and the
+page can't touch its fields. "Run on both engines" reuses the comparison. The heading is built by
+`core/src/lesson-title.ts` from the stored title and the ID in the capture address. Progress is a `progress` bar and
+"n of 14 back."
+
+**What the check caught in my own work.** `verify:first-run` failed twice for reasons that were mine. The first
+version of the tilt check sampled the lit pixels 1.5 s after it saw Yaw 90, but its own polling took about a second per
+turn, so Yaw 200 had already been applied; the lit set looked unchanged. A trace (Yaw field and lit cells every 0.5 s)
+showed the pixel appears about 1.5 s after the field changes, so the page now waits 3 s between steps and the check
+records the lit cells while each Yaw value is on. The "Full card" check measured the card before the smooth scroll had
+ended at 390 px; it now waits for the heading to arrive. Neither was a page fault, and the 3 s spacing is a change to
+the page that the trace justified.
+
+**The `0.0` / `0` finding.** I fetched lesson `c2009c972b` through the proxy into a temporary file (nothing of it is
+kept) and read its code: it prints `"{0}".format(...)` of three readings. The same split appears with no Sense HAT in
+the program (`"{0}".format(0.0)` is `0` on the fork and `0.0` on stock; `print(0.0)` is `0.0` on both), so it is the
+fork's `str.format`. The fork is the version Trinket's component list names, so the page is faithful and the engine rule
+stays; `docs/runtime-fidelity.md` says so and says what stays unverified (no capture of Trinket's own output exists in
+the repository).
+
+**What stays unverified.** One headless Chromium on one machine at two sizes; no phone, no other browser, no zoomed
+text. The placement depends on the lesson's frame height, so a lesson with a taller board or a different type may not
+fit; the check measures the first lesson of the worksheet, and "Tilt the board" and "Run on both engines" at 1440x810
+only. The published page showed the earlier layout until this build is deployed, so nothing here was measured on the
+published address.
 
 ## The most impressive generation
 

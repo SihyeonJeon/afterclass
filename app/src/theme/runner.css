@@ -29,6 +29,13 @@ h2 { font: 700 1.1rem/1.2 var(--font-body); margin: 1.25rem 0 0.5rem; }
   #lesson > .drawing-col { grid-column: 2; grid-row: 1 / span 3; position: sticky; top: 0.5rem; align-self: start; max-height: calc(100vh - 1rem); overflow: auto; }
   #lesson > #fidelity-section, #lesson > #provenance { grid-column: 1 / -1; }
 }
+/* On a narrow screen the result (LED matrix, canvas) comes before the code, so it is the first thing seen. */
+@media (max-width: 43.99rem) {
+  h1 { font-size: 1.2rem; margin-bottom: 0.4rem; }
+  body { padding: 0.75rem; }
+  #lesson[data-result="drawing"] > .drawing-col { order: -1; }
+  #lesson[data-result="text"] > .output-row { order: -1; }
+}
 
 a { color: var(--accent); }
 

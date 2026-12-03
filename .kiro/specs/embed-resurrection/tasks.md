@@ -857,6 +857,16 @@ Conventions for every task:
 - [x] 80. Screens, README, `docs/submission.md`, `docs/kiro-usage.md` (including the correction), `structure.md`; final checkpoint with the full check set
     - _Requirements: 57, 59, 60, 61_
 
+- [x] 81. The result and its stages in view (Requirement 62)
+  - [x] 81.1 `core/src/lesson-title.ts`, `describeStrip`, the `tilt` host command, and their tests
+    - _Requirements: 62.2, 62.3, 62.4_
+  - [x] 81.2 Page order, strip, two actions, progress bar, narrow runner order (`app/index.html`, `first-run.ts`, `worksheet.ts`, `lesson.ts`, CSS)
+    - _Requirements: 62.1, 62.2, 62.3, 62.5_
+  - [x] 81.3 `verify:first-run` measures the matrix box, lit pixels, strip, tilt and both engines
+    - _Requirements: 62.1, 62.3_
+  - [x] 81.4 The `0.0` / `0` finding settled from the sources (`docs/runtime-fidelity.md`); screens, README, `docs/submission.md`, `docs/kiro-usage.md`, `structure.md`; final checkpoint with the full check set
+    - _Requirements: 62.6, 62.7_
+
 ## Notes
 
 - Tasks marked with `*` are optional and can be skipped for a faster MVP. Task 6.5 (length measurement) and task 10.2 (fixture scan) are not optional because the requirements name them.
@@ -941,7 +951,10 @@ Conventions for every task:
     { "id": 69, "tasks": ["76.2", "77.2", "78.2"] },
     { "id": 70, "tasks": ["77.3"] },
     { "id": 71, "tasks": ["79"] },
-    { "id": 72, "tasks": ["80"] }
+    { "id": 72, "tasks": ["80"] },
+    { "id": 73, "tasks": ["81.1"] },
+    { "id": 74, "tasks": ["81.2", "81.3"] },
+    { "id": 75, "tasks": ["81.4"] }
   ]
 }
 ```

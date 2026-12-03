@@ -803,6 +803,29 @@ decision above), so no construct is recorded as rejected on the engine the Runne
 The class is a prediction from a static scan of the source (best effort: it reads lines, not
 the program). It doesn't show that a lesson prints what it printed on Trinket.
 
+## One lesson printed `0.0` on stock and `0` on the fork (settled from the sources)
+
+Lesson `c2009c972b` of the first-run worksheet (type `python`, one file) prints
+`"pitch {0} roll {1} yaw {2}".format(pitch, roll, yaw)` with three zero readings. In the built Runner
+(`npm run audit:lesson`, 4 December 2026, headless Chromium, one run each) stock Skulpt 1.2.0 prints
+`pitch 0.0 roll 0.0 yaw 0.0` and the fork 0.11.1.34 prints `pitch 0 roll 0 yaw 0`. A program with no
+Sense HAT in it gives the same split: `"{0}".format(0.0)` prints `0.0` on stock and `0` on the fork,
+`"{}".format(float(3))` prints `3.0` and `3`, while `print(0.0)`, `str(0.0)` and `"%s" % 0.0` print `0.0`
+on both. So the difference is the fork's own `str.format` for a float with no fractional part, not the
+emulator and not the language rules.
+
+What follows. Trinket's `python` type ran on Skulpt in the browser, and the fork 0.11.1.34 is the version
+named in Trinket's published `COMPONENTS.md` (`app/public/vendor/skulpt-dist/SOURCE.md`). A lesson run on
+that fork prints `0` for this call, so the page, which runs `python` lessons on the fork by default, is
+faithful to the engine Trinket named, and stock Skulpt, which prints what CPython prints, is the engine
+that differs from what Trinket ran. The rule that picks the engine stays as it is. No test of the rule
+changes, because the rule is right for this lesson; the two outputs are recorded here instead.
+
+What stays unverified. This repository holds no capture of what Trinket's page printed for this lesson, and
+the document names the component version, not the date it was deployed. Whether Trinket's own `sense_hat`
+module handed the lesson floats or integers isn't known, but the fork prints `0` for either. A lesson that
+needs CPython's output for this call would be off by the fork's `.0`, as it was on Trinket.
+
 ## What still fails or isn't verified
 
 - **No fixture is classified `can't run here`.** The sixteen Fidelity_Fixtures all run, so the

@@ -12,6 +12,7 @@
  */
 
 import { decodeFragment, type FragmentPayload } from "../../../core/src/fragment";
+import { lessonHeading } from "../../../core/src/lesson-title";
 import {
   FIXTURE_CAVEAT,
   cannotRunMessage,
@@ -409,7 +410,7 @@ function loadPayload(p: FragmentPayload): void {
   els.frameNote.hidden = true;
 
   payload = p;
-  const title = p.name !== "" ? p.name : "Untitled lesson";
+  const title = lessonHeading(p.name, p.originalUrl);
   els.lessonTitle.textContent = title;
   document.title = `${title} (archived copy)`;
 

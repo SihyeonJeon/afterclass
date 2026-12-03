@@ -13,7 +13,7 @@ app/                   Vite web app (UI, runner, theme). Imports from core/ only
     main.ts            entry
     config.ts          build-time config (proxy URL; unset in the submitted build)
     ui/                paste box, results list, status words, step lists (stages.ts), worksheet.ts (count, Recover all, block),
-                       first-run.ts (the one-press real worksheet and its fallback), demonstration (demo.ts), lesson panel, how-it-came-back.ts (the two-stage card), provenance, replacement,
+                       first-run.ts (the one-press real worksheet and its fallback; the strip, "Tilt the board" and "Run on both engines"), demonstration (demo.ts), lesson panel, how-it-came-back.ts (the two-stage card and the one-line strip), provenance, replacement,
                        long-lesson.ts (zip and one-page downloads for a lesson over the link limit)
     runner/            Skulpt wrapper, engine loader (stock + fork), editor, output pane,
                        turtle canvas, Sense HAT emulator (fork's surface: IMU, joystick, colour, rotation), Processing canvas, archived images,
@@ -37,7 +37,8 @@ core/                  Pure TypeScript library. No DOM, no network, no Node-only
     proxy-config.ts    proxy address check, the one fact the documents follow, the marked blocks
     rewrite.ts         find embed ranges in a pasted document, replace them, nothing else changes
     worksheet-sample.ts the 14 embed addresses of the first-run worksheet and their attribution (no lesson text)
-    recovery-facts.ts  rows of the "How it came back" card: capture, engine and why, rules, runner, replacement size
+    recovery-facts.ts  rows of the "How it came back" card (capture, engine and why, rules, runner, replacement size) and the four-step strip
+    lesson-title.ts    the heading of a running lesson (a bare-number or empty title gets the lesson ID and the title as stored)
     worksheet.ts       Recover all queue (one in flight, pause, cancel), the block text
     sense-hat-api.ts   every public name of the fork's sense_hat package and what the emulator does
     ids.ts             Trinket ID shapes (10, 12 or 24 hex)

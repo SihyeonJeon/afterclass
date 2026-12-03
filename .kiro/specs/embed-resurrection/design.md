@@ -936,6 +936,22 @@ For any type string, any list of files and any fragment length, `describeRecover
 
 **Validates: Requirements 60.1, 60.2**
 
+## Revision: the result and its stages in view (Requirement 62)
+
+**Order.** `#first-run-status` is followed, in the page, by the progress (`#first-run-worksheet`: a `progress` bar, the count and Cancel), the strip (`#first-run-strip`), the two actions (`#first-run-tools`), the frame (`#demo-frame`), and last the 14 frames (`#first-run-frames`, passed to `mountWorksheet` as `listMount`). The old narrow-screen reordering by CSS `order` is gone. When the first lesson opens, the page scrolls the top of this column into view again, because the first scroll (at the press) runs before the page has its height.
+
+**Narrow runner.** `runner-main.ts` sets `#lesson[data-result]` to `drawing` (Sense HAT, Processing, turtle imports on a lesson that runs) or `text`. Below 44 rem `runner.css` puts the drawing column first for `drawing` and the output row first for `text`.
+
+**Strip.** `describeStrip(input)` in `recovery-facts.ts` (pure): Found from the 14-digit timestamp (`longCaptureDate`, UTC), Read from the file count, Running from the engine the classifier picked plus the emulator or canvas of the imports, Replacement from the fragment length. `lesson.ts` renders it through `place.strip` with `renderStrip` (a list, arrows drawn by CSS, a "Full card" button that scrolls to and focuses the card's heading). `place.onHost` gives the first-run module the runner host of the lesson shown.
+
+**Tilt.** A fourth host command `tilt` (`yaw`, integer 0 to 359; `parseHostCommand` rejects anything else) is posted by `RunnerHost.tilt`, only once the frame is ready. The runner sets `#imu-yaw` and dispatches `input`, the path of a typed value. "Tilt the board" opens the orientation lesson through the workspace, waits for the host to report running, then waits 3 s, sets 90, waits 3 s, sets 200, and writes "Yaw set to N degrees (emulated value)." A new press or a new run cancels the steps.
+
+**Both engines.** The existing `mountEngineCompare` is started by "Run on both engines" and scrolled into view; its two columns stay side by side from 56 rem.
+
+**Heading.** `lessonHeading(name, originalUrl)` in `core/src/lesson-title.ts` is used by both runner pages for the `h1` and the document title.
+
+**Progress.** In frames mode `mountWorksheet` hides the count line and shows a `progress` plus "n of 14 back." The status sentences of the first-run module are one short sentence each.
+
 ## Error Handling
 
 All `core/` functions use the result-type pattern above (`{ok: true, ...} | {ok: false, error}`) instead of throwing, so every call site in `app/`, `proxy/`, and `scripts/` is required by the type system to handle both branches. The only place exceptions are caught rather than avoided by design is at the outermost boundary of each environment:

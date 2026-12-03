@@ -77,6 +77,27 @@ async function visibleWords(page: Page): Promise<{ count: number; text: string }
   });
 }
 
+/** True when the whole box of the element is inside the viewport (iframes included: Playwright reports page coordinates). */
+async function inViewport(page: Page, target: import("@playwright/test").Locator): Promise<{ inside: boolean; box: string }> {
+  const box = await target.boundingBox();
+  const size = page.viewportSize();
+  if (box === null || size === null) return { inside: false, box: "no box" };
+  const inside = box.x >= 0 && box.y >= 0 && box.x + box.width <= size.width && box.y + box.height <= size.height;
+  return { inside, box: `x ${Math.round(box.x)}, y ${Math.round(box.y)}, ${Math.round(box.width)}x${Math.round(box.height)} in ${size.width}x${size.height}` };
+}
+
+/** Lit cells of the LED matrix of the first-screen frame (a cell is lit when one colour channel is above 40). */
+async function litCells(page: Page): Promise<number[]> {
+  return page
+    .frameLocator("#demo-slot iframe")
+    .locator("[data-led]")
+    .evaluateAll((cells) =>
+      cells.flatMap((c, i) => (getComputedStyle(c).backgroundColor.replace(/[^\d,]/g, "").split(",").slice(0, 3).some((v) => Number(v) > 40) ? [i] : [])),
+    );
+}
+
+const RESULT_SECONDS = 10;
+
 async function measure(page: Page, origin: string, label: string): Promise<void> {
   const loadStart = Date.now();
   await page.goto(`${origin}/`, { waitUntil: "load" });
@@ -119,6 +140,63 @@ async function measure(page: Page, origin: string, label: string): Promise<void>
   const after = await visibleWords(page);
   console.log(`${label}: ${actions} action(s) to a recovered lesson running; ${seconds.toFixed(1)} s from load, ${fromPress.toFixed(1)} s from the first press; ${after.count} words visible then`);
   if (!legacy) {
+    // The result is in view: the LED matrix (and, on a wide screen, the joystick) inside the viewport, lit pixels within N seconds.
+    const matrix = page.frameLocator("#demo-slot iframe").locator("#sense-hat-matrix");
+    await matrix.waitFor({ state: "visible", timeout: 30_000 });
+    const litStart = Date.now();
+    let lit: number[] = [];
+    while (Date.now() - litStart < RESULT_SECONDS * 1000 && lit.length === 0) {
+      lit = await litCells(page);
+      if (lit.length === 0) await page.waitForTimeout(250);
+    }
+    const litSeconds = (Date.now() - pressed) / 1000;
+    check(lit.length > 0, `${label}: lit pixels on the matrix (${lit.length}) within ${RESULT_SECONDS} s of the lesson running (${litSeconds.toFixed(1)} s from the press)`);
+    const m = await inViewport(page, matrix);
+    console.log(`${label}: matrix box ${m.box}`);
+    check(m.inside, `${label}: the whole LED matrix is inside the viewport after the press`);
+    if (page.viewportSize()!.width >= 1000) {
+      const j = await inViewport(page, page.frameLocator("#demo-slot iframe").locator(".stick"));
+      console.log(`${label}: joystick box ${j.box}`);
+      check(j.inside, `${label}: the joystick is inside the viewport too`);
+      const code = await page.frameLocator("#demo-slot iframe").locator("#editor-host").boundingBox();
+      const mb = await matrix.boundingBox();
+      check(code !== null && mb !== null && mb.x > code.x, `${label}: the matrix sits beside the code`);
+    } else {
+      const code = await page.frameLocator("#demo-slot iframe").locator("#editor-host").boundingBox();
+      const mb = await matrix.boundingBox();
+      check(code !== null && mb !== null && mb.y < code.y, `${label}: the matrix comes ahead of the code`);
+    }
+    // The progress reads at a glance: a bar and a count in view.
+    const bar = page.locator("progress.worksheet-bar");
+    const count = await page.locator(".worksheet-status").first().innerText();
+    check((await inViewport(page, bar)).inside && /^\d+ of 14 (back|read)/.test(count), `${label}: the progress bar and count are in view ("${count}")`);
+    // The heading of the running lesson isn't a bare number.
+    const heading = (await page.frameLocator("#demo-slot iframe").locator("#lesson-title").innerText()).trim();
+    console.log(`${label}: lesson heading "${heading}"`);
+    check(!/^\d+$/.test(heading) && /^Lesson [0-9a-f]{10}/.test(heading), `${label}: the lesson heading isn't a bare number`);
+    // The strip of the two stages is in view, its numbers are the card's.
+    const strip = page.locator(".how-strip");
+    const stripText = (await strip.innerText()).replace(/\s+/g, " ");
+    console.log(`${label}: strip "${stripText}"`);
+    check(/Found: capture of \d{1,2} \w+ \d{4} on the Internet Archive/.test(stripText) && /Read: \d+ files?/.test(stripText) && /Running: .+/.test(stripText) && /Replacement: [\d,]+ characters/.test(stripText), `${label}: the strip holds Found, Read, Running and Replacement from this lesson`);
+    const stripWording = checkWording(stripText, { strict: true });
+    check(stripWording.length === 0, `${label}: the strip follows the wording rules`);
+    const cardText = await page.locator("#first-run-lesson .how").innerText();
+    const size = /Replacement: ([\d,]+) characters/.exec(stripText)?.[1];
+    check(size !== undefined && cardText.includes(`${size} of`), `${label}: the strip's replacement size (${size}) is the card's`);
+    if (page.viewportSize()!.width >= 1000) check((await inViewport(page, strip)).inside, `${label}: the strip is in view next to the running lesson`);
+    else check((await strip.boundingBox())!.y < (await matrix.boundingBox())!.y, `${label}: the strip sits above the result`);
+    await page.getByRole("button", { name: "Show the full How it came back card" }).click();
+    const cardHeading = page.locator("#first-run-lesson .how h4");
+    let cardInView = false;
+    for (let i = 0; i < 40 && !cardInView; i += 1) {
+      await page.waitForTimeout(250);
+      cardInView = (await inViewport(page, cardHeading)).inside;
+    }
+    check(cardInView, `${label}: "Full card" brings the whole card into view`);
+    await page.evaluate(() => (document.querySelector(".first-side") as HTMLElement).scrollIntoView({ block: "start", behavior: "instant" as ScrollBehavior }));
+    await page.waitForTimeout(300);
+
     check(actions === 1, `${label}: one action`);
     const wording = checkWording(after.text, { strict: true });
     check(wording.length === 0, `${label}: the text visible after the press follows the wording rules${wording.length > 0 ? ` (${wording.join("; ")})` : ""}`);
@@ -146,52 +224,63 @@ async function checkRealWorksheet(page: Page, origin: string): Promise<void> {
   console.log(how.replace(/\n+/g, " | "));
   check((await page.locator("#first-run-credit").innerText()).includes("CC BY-SA 4.0"), "the attribution is shown");
 
-  // Req 60.5: one real lesson of the sample stops on stock Skulpt and finishes on the fork.
-  await page.locator("#engine-compare-start").click();
+  // Req 60.5: one real lesson of the sample stops on stock Skulpt and finishes on the fork. One press.
+  await page.locator("#engine-compare-start:not([disabled])").click();
   const stock = page.locator('.engine-column[data-engine="stock"] .engine-status');
   const fork = page.locator('.engine-column[data-engine="fork"] .engine-status');
   await stock.getByText(/^(error|finished)/).waitFor({ timeout: 90_000 });
   await fork.getByText(/^(error|finished)/).waitFor({ timeout: 90_000 });
+  await page.waitForTimeout(1200);
   const stockText = await stock.innerText();
   const forkText = await fork.innerText();
   const stockOut = await page.frameLocator('.engine-column[data-engine="stock"] iframe').locator("#output").innerText();
   const forkOut = await page.frameLocator('.engine-column[data-engine="fork"] iframe').locator("#output").innerText();
   console.log(`Two engines, lesson 89715091e4: stock "${stockText}" with output "${stockOut.replace(/\s+/g, " ").trim()}"; fork "${forkText}" with output "${forkOut.replace(/\s+/g, " ").trim()}"`);
-  check(stockText === "error" && /TypeError/.test(stockOut), "on stock Skulpt 1.2.0 the lesson stops with a TypeError");
+  check(/^error/.test(stockText) && /TypeError/.test(stockOut), "on stock Skulpt 1.2.0 the lesson stops with a TypeError");
   check(forkText === "finished" && !/Error/.test(forkOut), "on Trinket's fork the same lesson finishes without an error");
+  check((await inViewport(page, stock)).inside && (await inViewport(page, fork)).inside, "after the one press both engines' outcomes are in view, side by side");
+  const sb = await stock.boundingBox();
+  const fb = await fork.boundingBox();
+  check(sb !== null && fb !== null && fb.x > sb.x && Math.abs(fb.y - sb.y) < 4, "the two columns sit side by side");
   if (SCREENS) {
     mkdirSync(SCREENS_DIR, { recursive: true });
-    await page.locator(".engine-compare").scrollIntoViewIfNeeded();
     await page.screenshot({ path: join(SCREENS_DIR, "first-run-two-engines-1440x810.png") });
   }
 
-  // Req 60.4: the orientation lesson answers the emulator's Yaw field.
-  await page.getByRole("button", { name: "Open lesson cd6cd1ec54" }).click();
-  await page.locator("#first-run-lesson").getByText(/Runner: running/).first().waitFor({ timeout: 60_000 });
+  // Req 60.4: "Tilt the board" opens the orientation lesson, runs it and moves Yaw; the lit pixel moves.
+  await page.locator("#tilt-start:not([disabled])").click();
   const frame = page.frameLocator("#demo-slot iframe");
-  await frame.locator("#imu-yaw").waitFor({ timeout: 30_000 });
-  const lit = async (): Promise<number[]> =>
-    frame.locator("[data-led]").evaluateAll((cells) =>
-      cells.flatMap((c, i) => (getComputedStyle(c).backgroundColor.replace(/[^\d,]/g, "").split(",").slice(0, 3).some((v) => Number(v) > 40) ? [i] : [])),
-    );
-  await page.waitForTimeout(1500);
-  const first = await lit();
-  await frame.locator("#imu-yaw").fill("90");
-  await frame.locator("#imu-yaw").dispatchEvent("change");
-  await page.waitForTimeout(2500);
-  const second = await lit();
-  await frame.locator("#imu-yaw").fill("200");
-  await frame.locator("#imu-yaw").dispatchEvent("change");
-  await page.waitForTimeout(2500);
-  const third = await lit();
+  await frame.locator("#imu-yaw").waitFor({ timeout: 60_000 });
+  await page.locator("#first-run-lesson").getByText(/Runner: running/).first().waitFor({ timeout: 60_000 });
+  // Sample the yaw field and the lit cells together until Yaw 200 has been on for 3 s. The lit cells add up, so
+  // a cell lit at Yaw 90 that was dark at Yaw 0 is the lesson following the field.
+  const samples: Array<{ yaw: string; lit: number[] }> = [];
+  const yawStart = Date.now();
+  let at200 = 0;
+  while (Date.now() - yawStart < 60_000 && !(at200 > 0 && Date.now() - at200 > 3000)) {
+    const yaw = await frame.locator("#imu-yaw").inputValue();
+    const lit = await litCells(page);
+    // A sample counts only when the field held the same value before and after the read of the cells.
+    if ((await frame.locator("#imu-yaw").inputValue()) === yaw) samples.push({ yaw, lit });
+    if (yaw === "200" && at200 === 0) at200 = Date.now();
+    await page.waitForTimeout(200);
+  }
+  const litWhile = (yaw: string): number[] => [...new Set(samples.filter((x) => x.yaw === yaw).flatMap((x) => x.lit))];
+  const first = litWhile("0");
+  const second = litWhile("90");
+  const third = litWhile("200");
+  const yawAfterFirst = samples.some((x) => x.yaw === "90") ? "90" : (samples.at(-1)?.yaw ?? "none");
+  const said = await page.locator("#first-run-status").innerText();
+  const yawBox = await inViewport(page, frame.locator("#imu-yaw"));
   if (SCREENS) {
     mkdirSync(SCREENS_DIR, { recursive: true });
-    await page.locator("#demo-frame").scrollIntoViewIfNeeded();
     await page.screenshot({ path: join(SCREENS_DIR, "first-run-orientation-1440x810.png") });
   }
-  console.log(`Orientation lesson: lit pixels at Yaw 0: ${first.length}, at Yaw 90: ${second.length}, at Yaw 200: ${third.length}`);
-  check(second.some((i) => !first.includes(i)), "setting Yaw to 90 lights a pixel that was dark");
-  check(third.some((i) => !second.includes(i)), "setting Yaw to 200 lights another pixel that was dark");
+  console.log(`Tilt the board: Yaw field ${yawAfterFirst} after the first step; lit pixels before ${first.length}, at Yaw 90: ${second.length}, at Yaw 200: ${third.length}; the page said "${said}"`);
+  check(first.length > 0 && yawAfterFirst === "90", "one press on \"Tilt the board\" ran the lesson and set the Yaw field to 90 by itself");
+  check(second.some((i) => !first.includes(i)), "at Yaw 90 a pixel is lit that was dark");
+  check(third.some((i) => !second.includes(i)), "at Yaw 200 another pixel is lit that was dark");
+  check(/emulated/.test(said) && yawBox.inside, "the page labels the values emulated and the Yaw field is in view");
 }
 
 async function checkFallback(browser: import("@playwright/test").Browser, origin: string): Promise<void> {

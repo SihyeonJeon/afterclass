@@ -50,3 +50,36 @@ export function renderHowItCameBack(doc: Document, facts: RecoveryFacts, idPrefi
   root.append(h, stages);
   return root;
 }
+
+/**
+ * The same two stages on one line: Found, Read, Running, Replacement. Four steps in a list, an arrow
+ * between them drawn by the stylesheet, and one button that takes the visitor to the full card
+ * (`card`, the element `renderHowItCameBack` made).
+ */
+export function renderStrip(doc: Document, steps: readonly FactRow[], card: HTMLElement): HTMLElement {
+  const root = doc.createElement("div");
+  root.className = "how-strip";
+  const list = doc.createElement("ol");
+  list.setAttribute("aria-label", "How it came back, in four steps");
+  for (const step of steps) {
+    const li = doc.createElement("li");
+    const label = doc.createElement("strong");
+    label.textContent = `${step.label}: `;
+    li.append(label, doc.createTextNode(step.text));
+    list.append(li);
+  }
+  const more = doc.createElement("button");
+  more.type = "button";
+  more.className = "link-button";
+  more.textContent = "Full card";
+  more.setAttribute("aria-label", "Show the full How it came back card");
+  more.addEventListener("click", () => {
+    const heading = card.querySelector<HTMLElement>("h4");
+    const reduce = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    card.scrollIntoView?.({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    heading?.setAttribute("tabindex", "-1");
+    heading?.focus({ preventScroll: true });
+  });
+  root.append(list, more);
+  return root;
+}

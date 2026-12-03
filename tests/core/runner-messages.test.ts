@@ -36,8 +36,13 @@ describe('parseHostCommand', () => {
     expect(parseRunnerStatus(evil)).toBeNull();
   });
 
+  it('accepts a tilt of whole degrees from 0 to 359 and nothing else', () => {
+    expect(parseHostCommand({ ...base, type: 'tilt', yaw: 90 })).toEqual({ ...base, type: 'tilt', yaw: 90 });
+    for (const yaw of [-1, 360, 1.5, NaN, '90', null, undefined]) expect(parseHostCommand({ ...base, type: 'tilt', yaw })).toBeNull();
+  });
+
   it('round-trips makeCommand', () => {
-    for (const c of [makeCommand('run'), makeCommand('stop'), makeCommand('load', 'zz')]) {
+    for (const c of [makeCommand('run'), makeCommand('stop'), makeCommand('load', 'zz'), makeCommand('tilt', 200)]) {
       expect(parseHostCommand(c)).toEqual(c);
     }
   });

@@ -124,6 +124,8 @@ export interface WorksheetOptions {
    * is a frame that comes back (dead, reading, back, failed) instead of a line of text.
    */
   frames?: boolean;
+  /** Frames mode: where the frames themselves go (the progress stays in `mount`). Default: inside `mount`. */
+  listMount?: HTMLElement;
   /** Where the block and the rewritten document go. Default: inside `mount`. */
   outputMount?: HTMLElement;
   /** Called when a lesson was read, with the lesson, in the order the queue reads them. */
@@ -177,11 +179,20 @@ export function mountWorksheet(options: WorksheetOptions): Worksheet {
   output.hidden = true;
   const framesMode = options.frames === true;
   const outputHome = options.outputMount ?? mount;
-  mount.append(heading, count, actions, noProxy, list);
+  // Frames mode: the progress reads at a glance (a count and a bar), the frames sit below the result.
+  const bar = el(doc, "progress", "worksheet-bar");
+  bar.value = 0;
+  bar.max = 1;
+  bar.setAttribute("aria-label", "Lessons read");
+  mount.append(heading, count, actions, noProxy);
+  (framesMode ? (options.listMount ?? mount) : mount).append(list);
   outputHome.append(output);
   if (framesMode) {
     list.classList.add("worksheet-frames");
     heading.className = "visually-hidden";
+    count.hidden = true;
+    actions.prepend(bar, doc.createTextNode(" "));
+    status.classList.add("worksheet-status-count");
   }
   actions.hidden = adapter === undefined;
   noProxy.hidden = adapter !== undefined;
@@ -306,7 +317,10 @@ export function mountWorksheet(options: WorksheetOptions): Worksheet {
     output.replaceChildren();
     embeds = new Map();
     let done = 0;
-    status.textContent = `0 of ${todo.length} done.`;
+    const word = framesMode ? "back" : "done";
+    bar.max = Math.max(1, todo.length);
+    bar.value = 0;
+    status.textContent = `0 of ${todo.length} ${word}.`;
     announce(`Recovering ${todo.length} lessons, one at a time.`);
     const summary = await recoverQueue({
       items: todo.map((r) => ({ key: referenceKey(r.reference), result: r })),
@@ -330,7 +344,8 @@ export function mountWorksheet(options: WorksheetOptions): Worksheet {
         setRow(item.key, s);
         if (s.phase === "read" || s.phase === "failed") {
           done += 1;
-          status.textContent = `${done} of ${todo.length} done.`;
+          bar.value = done;
+          status.textContent = `${done} of ${todo.length} ${word}.`;
         }
       },
     });
@@ -366,6 +381,7 @@ export function mountWorksheet(options: WorksheetOptions): Worksheet {
       output.replaceChildren();
       output.hidden = true;
       status.textContent = "";
+      bar.value = 0;
       recoverAll.disabled = false;
       cancel.hidden = true;
       const distinct = new Set(results.map((r) => referenceKey(r.reference))).size;

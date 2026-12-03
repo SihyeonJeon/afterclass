@@ -36,6 +36,8 @@ export interface RecoveryInput {
   type: string;
   /** The capture date as text, already formatted. */
   captureDate: string;
+  /** The 14-digit capture timestamp, for the strip's date ("24 May 2017"). */
+  captureTimestamp?: string | undefined;
   /** The capture address, or undefined for the bundled demonstration. */
   captureAddress?: string | undefined;
   files: readonly LessonFile[];
@@ -115,4 +117,62 @@ export function describeRecovery(input: RecoveryInput): RecoveryFacts {
     rerun.push({ label: "Replacement", text: "None. A lesson that isn't run here gets no replacement link." });
   }
   return { capture, rerun };
+}
+
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+/** "24 May 2017" from a 14-digit Wayback timestamp, or undefined when it isn't one (the timestamp is UTC). */
+export function longCaptureDate(timestamp: string | undefined): string | undefined {
+  const m = typeof timestamp === "string" ? /^(\d{4})(\d{2})(\d{2})\d{6}$/.exec(timestamp) : null;
+  if (m === null) return undefined;
+  const month = Number(m[2]);
+  const day = Number(m[3]);
+  if (month < 1 || month > 12 || day < 1 || day > 31) return undefined;
+  return `${day} ${MONTHS[month - 1]} ${m[1]}`;
+}
+
+/** The engine in a few words for the strip. */
+const ENGINE_SHORT: Record<EngineKind, string> = { stock: "Skulpt 1.2.0", fork: "Trinket's Skulpt fork 0.11.1.34" };
+
+/**
+ * The same two stages as one line of four steps: found, read, running, replacement. Each step is
+ * built from the facts of this lesson (the capture, the files, the engine and runner the page picked,
+ * the encoded length). The full card (`describeRecovery`) holds the reasons. Never throws.
+ */
+export function describeStrip(input: RecoveryInput): FactRow[] {
+  const files = Array.isArray(input.files) ? input.files : [];
+  const code = files.map((f) => (typeof f?.content === "string" ? f.content : "")).join("\n");
+  const imports = scanImports(code);
+  const verdict = classifyLessonFidelity({ files, language: input.type }, { type: input.type });
+  const date = longCaptureDate(input.captureTimestamp);
+  const found =
+    input.demo === true
+      ? "the bundled demonstration capture, written for this project"
+      : date !== undefined
+        ? `capture of ${date} on the Internet Archive`
+        : input.captureDate === "" || input.captureDate === "capture date unknown"
+          ? "a capture on the Internet Archive, date unknown"
+          : `capture of ${input.captureDate} on the Internet Archive`;
+  const read = files.length === 0 ? "no files" : `${files.length} ${files.length === 1 ? "file" : "files"}`;
+  let running: string;
+  if (!verdict.runOffered) running = "not run here, the files are offered";
+  else if (input.type === "html") running = "a sandboxed web page frame";
+  else {
+    const parts = [ENGINE_SHORT[verdict.engine]];
+    if (imports.includes("sense_hat")) parts.push("Sense HAT emulator");
+    if (imports.includes("turtle")) parts.push("turtle canvas");
+    if (imports.includes("processing")) parts.push("Processing canvas");
+    running = parts.join(" + ");
+  }
+  let replacement: string;
+  if (!verdict.runOffered) replacement = "none";
+  else if (input.fragmentLength === undefined) replacement = "not built yet";
+  else if (input.fragmentLength <= FRAGMENT_LENGTH_LIMIT) replacement = `${n(input.fragmentLength)} characters`;
+  else replacement = `${n(input.fragmentLength)} characters, over the ${n(FRAGMENT_LENGTH_LIMIT)} a link holds`;
+  return [
+    { label: "Found", text: found },
+    { label: "Read", text: read },
+    { label: "Running", text: running },
+    { label: "Replacement", text: replacement },
+  ];
 }

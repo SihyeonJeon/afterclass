@@ -17,12 +17,17 @@ For each embed the page reports what it found for that embed: recoverable, not c
 
 1. Open the live site above and press **Bring back a real worksheet**. The page takes the 14 embed addresses of a public
    Raspberry Pi Foundation Sense HAT worksheet (CC BY-SA 4.0), fetches each capture through its fetch proxy one at a
-   time, and shows the dead frames coming back: no signal, then back. The first lesson runs in the big frame without
-   a second press (it fills the emulated LED matrix), a card says how it came back (the capture found, then the engine,
-   the emulator and the replacement size), and at the end the page shows the replacement block and the worksheet with
-   its dead iframes replaced. Press a frame to open another lesson. A button runs lesson `89715091e4` on both Python engines side by side: it stops with `TypeError: a float is required` on stock Skulpt 1.2.0 and finishes on Trinket's fork, the engine the page chose. One of the others reads the board's orientation: set Yaw
-   in the emulator and a lit pixel moves round the edge. The worksheet's text isn't in this repository. Only the 14
-   addresses and the attribution are (`core/src/worksheet-sample.ts`).
+   time, and shows the dead frames coming back: no signal, then back. Without scrolling you see a count and a bar for the
+   frames coming back, a line of four steps for the lesson in view (`Found: capture of 24 May 2017 on the Internet
+   Archive -> Read: 1 file -> Running: Trinket's Skulpt fork 0.11.1.34 + Sense HAT emulator -> Replacement: 391
+   characters`), and the first lesson running with its LED matrix lit and the joystick below it. **Full card** opens
+   the whole card (the capture found, then the engine and why, the emulator and the replacement size). At the end the
+   page shows the replacement block and the worksheet with its dead iframes replaced. Press a frame to open another
+   lesson. **Tilt the board** opens the orientation lesson, runs it and moves Yaw to 90 and then 200, so a lit pixel
+   moves round the edge (emulated values). **Run on both engines** runs lesson `89715091e4` on stock Skulpt 1.2.0 and
+   on Trinket's fork side by side: it stops with `TypeError: a float is required` on stock and finishes on the fork,
+   the engine the page chose. The worksheet's text isn't in this repository. Only the 14 addresses and the
+   attribution are (`core/src/worksheet-sample.ts`).
 2. If the proxy or the archive doesn't answer for the first lesson, the page says so, runs the bundled demonstration
    (a lesson written for this project, labelled as such) and offers **Try the real worksheet again**. **Watch the
    bundled demonstration** runs it on request, with no network.
@@ -100,7 +105,10 @@ can repeat it. Each outside observation names its scope. None of them is a rate 
   Worker holding the capture in its cache (an uncached capture adds the archive's 4 to 8 seconds). In the same run all 14
   frames came back, lesson `89715091e4` stopped with a `TypeError` on stock Skulpt and finished printing `24` on the
   fork, Yaw 90 and 200 in the emulator each lit a new pixel of the orientation lesson, and with the proxy refused the
-  page showed the bundled demonstration and named it. One run on one machine against live services.
+  page showed the bundled demonstration and named it. One run on one machine against live services. The same script
+  also measures where the result sits after the press: at 1440x810 the LED matrix (223 by 223 px) is fully inside the
+  viewport with the joystick below it, at 390x844 the matrix is inside the viewport and comes ahead of the code, the
+  strip of the two stages is in view at both sizes, and lit pixels appeared within 2 seconds of the press.
 - **The deployed proxy, one run (`npm run verify:deployed`, 3 December 2026).** The script builds the app with the
   proxy address of `core/src/product.ts`, draws 14 `python` entries from the shipped index with a fixed seed, pastes
   them, presses "Recover all" in headless Chromium and counts. Result: 14 read, 0 failed, 96 seconds. The only
@@ -242,7 +250,7 @@ npm run verify:app     # the built app in a browser
 npm run verify:types   # html lessons (requests, opt-ins) and the six files-only types in a browser
 npm run verify:worksheet # Recover all through a local proxy with fixture captures
 npm run verify:deployed  # Recover all against the deployed proxy and the live archive (14 indexed embeds)
-npm run verify:first-run # the first screen: words, actions, seconds, two engines, orientation, fallback (live proxy)
+npm run verify:first-run # the first screen: words, actions, seconds, matrix and strip in view, two engines, tilt, fallback (live proxy)
 npm run verify:published # opens the published address: loads, names the proxy, no outside request, no console error
 npm run test:e2e       # the single Playwright check (needs: npx playwright install chromium)
 npm run screens        # regenerate docs/screens/

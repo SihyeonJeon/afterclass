@@ -7,6 +7,7 @@
  */
 
 import { decodeFragment, type FragmentPayload } from "../../../core/src/fragment";
+import { lessonHeading } from "../../../core/src/lesson-title";
 import { cutNote } from "../../../core/src/output-cap";
 import { languageRulesFor, rulesNote } from "../../../core/src/language-rules";
 import {
@@ -345,7 +346,7 @@ function loadPayload(p: FragmentPayload): void {
   els.turtle.replaceChildren();
   setRunState("Not running");
 
-  const title = p.name !== "" ? p.name : "Untitled lesson";
+  const title = lessonHeading(p.name, p.originalUrl);
   els.lessonTitle.textContent = title;
   document.title = `${title} (archived copy)`;
 
@@ -396,6 +397,8 @@ function loadPayload(p: FragmentPayload): void {
   senseView.reset();
   usesProcessing = fidelity.runOffered && scanImports(allCode).includes("processing");
   els.processingSection.hidden = !usesProcessing;
+  // What the lesson shows as its result decides what a narrow screen puts first (runner.css).
+  els.lesson.dataset.result = fidelity.runOffered && (usesSenseHat || usesProcessing || scanImports(allCode).includes("turtle")) ? "drawing" : "text";
   els.processing.replaceChildren();
   if (usesSenseHat) {
     senseBefore = scanSenseHatCalls(allCode);
@@ -629,6 +632,15 @@ window.addEventListener("message", (event: MessageEvent) => {
     case "stop":
       stop();
       break;
+    case "tilt": {
+      // The same path as typing in the field: the value shows in the field and the emulator reads it.
+      const field = document.getElementById("imu-yaw") as HTMLInputElement | null;
+      if (field !== null) {
+        field.value = String(cmd.yaw);
+        field.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+      break;
+    }
   }
 });
 

@@ -23,6 +23,15 @@ describe('runner host controller', () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
+  it('sends a tilt only once the frame is ready', () => {
+    const t = setup();
+    t.c.tilt(90);
+    expect(t.posted).toEqual([]);
+    t.status('ready');
+    t.c.tilt(90);
+    expect(t.posted.map((p) => p.type)).toEqual(['tilt']);
+  });
+
   it('queues the lesson until the frame is ready, then sends it', () => {
     const t = setup();
     t.c.load('#abc');

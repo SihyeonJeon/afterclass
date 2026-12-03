@@ -21,7 +21,9 @@ export const MAX_MESSAGE_FRAGMENT_LENGTH = 1024 * 1024;
 export type HostCommand =
   | { protocol: typeof PROTOCOL; version: typeof PROTOCOL_VERSION; type: "run" }
   | { protocol: typeof PROTOCOL; version: typeof PROTOCOL_VERSION; type: "stop" }
-  | { protocol: typeof PROTOCOL; version: typeof PROTOCOL_VERSION; type: "load"; fragment: string };
+  | { protocol: typeof PROTOCOL; version: typeof PROTOCOL_VERSION; type: "load"; fragment: string }
+  /** Sets the emulated Yaw field of the Sense HAT controls, as if the visitor typed it (whole degrees, 0 to 359). */
+  | { protocol: typeof PROTOCOL; version: typeof PROTOCOL_VERSION; type: "tilt"; yaw: number };
 
 export type RunnerState =
   | "ready"
@@ -70,6 +72,11 @@ export function parseHostCommand(data: unknown): HostCommand | null {
       if (typeof fragment !== "string" || fragment.length > MAX_MESSAGE_FRAGMENT_LENGTH) return null;
       return { protocol: PROTOCOL, version: PROTOCOL_VERSION, type, fragment };
     }
+    if (type === "tilt") {
+      const yaw = data["yaw"];
+      if (typeof yaw !== "number" || !Number.isInteger(yaw) || yaw < 0 || yaw > 359) return null;
+      return { protocol: PROTOCOL, version: PROTOCOL_VERSION, type, yaw };
+    }
     return null;
   } catch {
     return null;
@@ -107,9 +114,11 @@ export function makeStatus(state: RunnerState, detail?: string): RunnerStatus {
 
 export function makeCommand(type: "run" | "stop"): HostCommand;
 export function makeCommand(type: "load", fragment: string): HostCommand;
-export function makeCommand(type: "run" | "stop" | "load", fragment?: string): HostCommand {
+export function makeCommand(type: "tilt", yaw: number): HostCommand;
+export function makeCommand(type: "run" | "stop" | "load" | "tilt", arg?: string | number): HostCommand {
+  if (type === "tilt") return { protocol: PROTOCOL, version: PROTOCOL_VERSION, type, yaw: typeof arg === "number" ? arg : 0 };
   if (type === "load") {
-    return { protocol: PROTOCOL, version: PROTOCOL_VERSION, type, fragment: fragment ?? "" };
+    return { protocol: PROTOCOL, version: PROTOCOL_VERSION, type, fragment: typeof arg === "string" ? arg : "" };
   }
   return { protocol: PROTOCOL, version: PROTOCOL_VERSION, type };
 }

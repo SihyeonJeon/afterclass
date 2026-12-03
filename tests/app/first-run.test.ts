@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { CaptureAdapter } from '../../core/src/adapter';
 import type { IndexSource } from '../../core/src/index-lookup';
-import { WORKSHEET_SAMPLE_IDS } from '../../core/src/worksheet-sample';
+import { ORIENTATION_SAMPLE_ID, WORKSHEET_SAMPLE_IDS } from '../../core/src/worksheet-sample';
 import { fallbackSentence, mountFirstRun, FIRST_RUN_LABEL, FIRST_RUN_RETRY_LABEL } from '../../app/src/ui/first-run';
 import { SENSE_HAT_FIXTURES, senseHatCaptureFile } from '../fixtures/sensehat';
 
@@ -32,11 +32,11 @@ const source: IndexSource = {
 
 const tick = (ms = 10): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
-function setup(adapter: CaptureAdapter | undefined) {
+function setup(adapter: CaptureAdapter | undefined, fastTilt = false) {
   document.body.innerHTML = `
     <div id="first-screen"><section id="first-run"></section>
-      <section id="side"><p id="status"></p><div id="ws"></div>
-        <div id="frame" data-state="dead"><div id="slot"></div></div></section></div>
+      <section id="side" class="first-side"><p id="status"></p><div id="ws"></div><div id="strip" hidden></div><div id="tools" hidden></div>
+        <div id="frame" data-state="dead"><div id="slot"></div></div><div id="frames" hidden></div></section></div>
     <section id="panel" hidden><div id="lesson"></div><div id="out"></div><p id="credit" hidden></p><div id="cmp"></div></section>
     <section id="own" hidden></section>`;
   const g = (id: string): HTMLElement => document.getElementById(id)!;
@@ -45,7 +45,7 @@ function setup(adapter: CaptureAdapter | undefined) {
   const run = mountFirstRun({
     mounts: {
       actions: g('first-run'), status: g('status'), worksheetMount: g('ws'), frame: g('frame'), slot: g('slot'), firstScreen: g('first-screen'),
-      panel: g('panel'), lessonMount: g('lesson'), outputMount: g('out'), credit: g("credit"), compare: g("cmp"), ownEmbeds: g('own-embeds'),
+      panel: g('panel'), lessonMount: g('lesson'), outputMount: g('out'), credit: g("credit"), compare: g("cmp"), strip: g('strip'), tools: g('tools'), framesMount: g('frames'), ownEmbeds: g('own-embeds'),
     },
     adapter,
     source,
@@ -57,6 +57,7 @@ function setup(adapter: CaptureAdapter | undefined) {
     }),
     pauseMs: 0,
     sleep: async () => {},
+    ...(fastTilt ? { tiltPauseMs: 0 } : {}),
   });
   return { run, g, demoCalls };
 }
@@ -90,7 +91,7 @@ describe('the first run (Req 59)', () => {
     const { run, g, demoCalls } = setup(proxy(log));
     await run.start();
     expect(log).toEqual([...WORKSHEET_SAMPLE_IDS]); // in the order of the sample, one at a time
-    const frames = [...g('ws').querySelectorAll('li.worksheet-frame')];
+    const frames = [...g('frames').querySelectorAll('li.worksheet-frame')];
     expect(frames).toHaveLength(14);
     expect(frames.every((f) => (f as HTMLElement).dataset.state === 'read')).toBe(true);
     expect(frames[0]!.querySelector('.worksheet-state')!.textContent).toBe('back');
@@ -104,14 +105,32 @@ describe('the first run (Req 59)', () => {
     expect(g('status').textContent).toContain('14 of 14 embeds read from the archive');
     expect(demoCalls).toEqual(['stop']); // the demonstration was only put away
     expect(g('first-run-start').textContent).toBe('Bring it back again');
+    const bar = g('ws').querySelector('progress.worksheet-bar') as HTMLProgressElement;
+    expect([bar.value, bar.max]).toEqual([14, 14]); // progress is a bar and a count (Req 62.5)
+  });
+
+  it('counts the frames back while they come, in short sentences (Req 62.5)', async () => {
+    const seen: string[] = [];
+    const slow = proxy([]);
+    const { run, g } = setup({
+      kind: 'proxy',
+      async fetchCapture(entry) {
+        seen.push(g('ws').querySelector('.worksheet-status')?.textContent ?? '');
+        return slow.fetchCapture(entry);
+      },
+    });
+    await run.start();
+    expect(seen.slice(0, 3)).toEqual(['0 of 14 back.', '1 of 14 back.', '2 of 14 back.']);
+    expect(g('status').textContent!.split(/\s+/).length).toBeLessThan(30);
   });
 
   it('offers the same lesson on both engines, side by side, each forced to its own engine (Req 60.5)', async () => {
     const { run, g } = setup(proxy([]));
     await run.start();
     const button = g('engine-compare-start') as HTMLButtonElement;
-    expect(button.hidden).toBe(false);
-    expect(button.textContent).toBe('Run lesson 89715091e4 on both engines');
+    expect(g('tools').hidden).toBe(false);
+    expect(button.disabled).toBe(false);
+    expect(button.textContent).toBe('Run on both engines');
     button.click();
     const frames = [...g('cmp').querySelectorAll('iframe')];
     expect(frames.map((f) => f.getAttribute('src'))).toEqual(['runner.html?engine=stock', 'runner.html?engine=fork']);
@@ -122,10 +141,41 @@ describe('the first run (Req 59)', () => {
     ]);
   });
 
+  it('offers two plain actions, each enabled once its lesson is read, and no paragraph of IDs (Req 62.3)', async () => {
+    const { run, g } = setup(proxy([]));
+    expect(g('tools').hidden).toBe(true);
+    await run.start();
+    const tilt = g('tilt-start') as HTMLButtonElement;
+    expect(tilt.textContent).toBe('Tilt the board');
+    expect(tilt.disabled).toBe(false);
+    expect(g('tools').textContent).not.toMatch(/[0-9a-f]{10}/);
+    expect(g('strip').hidden).toBe(false);
+  });
+
+  it('"Tilt the board" opens the orientation lesson, then sets Yaw through the runner host, labelled emulated', async () => {
+    const { run, g } = setup(proxy([]), true);
+    await run.start();
+    (g('tilt-start') as HTMLButtonElement).click();
+    expect(g('lesson').textContent).toContain(ORIENTATION_SAMPLE_ID);
+    await tick(30);
+    expect(g('status').textContent).toMatch(/Yaw set to 200 degrees \(emulated value\)/);
+  });
+
+  it('shows the strip of the two stages for the lesson in the frame, from its own facts (Req 62.2)', async () => {
+    const { run, g } = setup(proxy([]));
+    await run.start();
+    const strip = g('strip').textContent!;
+    expect(strip).toMatch(/Found: capture of 1 January 2021 on the Internet Archive/);
+    expect(strip).toMatch(/Read: 1 file/);
+    expect(strip).toMatch(/Running: .*Sense HAT emulator/);
+    expect(strip).toMatch(/Replacement: [\d,]+ characters/);
+    expect(g('strip').querySelector('button')!.textContent).toBe('Full card');
+  });
+
   it('opens another lesson when its frame is pressed', async () => {
     const { run, g } = setup(proxy([]));
     await run.start();
-    const open = g('ws').querySelectorAll('li.worksheet-frame')[3]!.querySelector('button') as HTMLButtonElement;
+    const open = g('frames').querySelectorAll('li.worksheet-frame')[3]!.querySelector('button') as HTMLButtonElement;
     expect(open.getAttribute('aria-label')).toBe(`Open lesson ${WORKSHEET_SAMPLE_IDS[3]}`);
     open.click();
     expect(g('lesson').textContent).toContain(WORKSHEET_SAMPLE_IDS[3]!);
@@ -134,7 +184,7 @@ describe('the first run (Req 59)', () => {
   it('a failure on a later embed marks only its own frame', async () => {
     const { run, g, demoCalls } = setup(proxy([], false, WORKSHEET_SAMPLE_IDS[5]));
     await run.start();
-    const frames = [...g('ws').querySelectorAll('li.worksheet-frame')] as HTMLElement[];
+    const frames = [...g('frames').querySelectorAll('li.worksheet-frame')] as HTMLElement[];
     expect(frames[5]!.dataset.state).toBe('failed');
     expect(frames.filter((f) => f.dataset.state === 'read')).toHaveLength(13);
     expect(demoCalls).not.toContain('start');

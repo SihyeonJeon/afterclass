@@ -29,6 +29,8 @@ export interface RunnerHost {
   load(fragment: string): void;
   run(): void;
   stop(): void;
+  /** Sets the emulated Yaw in the runner's Sense HAT controls. */
+  tilt(yaw: number): void;
   isRunning(): boolean;
   destroy(): void;
 }
@@ -81,6 +83,7 @@ export function createRunnerHost(opts: RunnerHostOptions): RunnerHost {
     load: (fragment) => controller.load(fragment.startsWith("#") ? fragment : `#${fragment}`),
     run: () => controller.run(),
     stop: () => controller.stop(),
+    tilt: (yaw) => controller.tilt(yaw),
     isRunning: () => controller.isRunning(),
     destroy() {
       window.removeEventListener("message", onMessage);

@@ -5,7 +5,7 @@
  * Processing canvas and the turtle canvas are.
  *
  *   1280x800: each board is fully inside the first screen (no scrolling) and starts to the right of the code.
- *   390x844:  the layout is one column: each board is below the code and inside the width of the screen.
+ *   390x844:  the layout is one column: each board is above the code (the result first) and inside the width of the screen.
  *
  * Then, on the Sense HAT page: the orientation fields change what the program reads, the joystick
  * buttons are off until a run and send events during one, and an unsupported call ends the run with a
@@ -85,7 +85,7 @@ async function main(): Promise<void> {
           check(board.top >= 0 && board.bottom <= size.height, `${tag}: the board is inside the first screen (top ${Math.round(board.top)}, bottom ${Math.round(board.bottom)} of ${size.height})`);
           check(board.left >= code.right - 1, `${tag}: the board is beside the code (board left ${Math.round(board.left)}, code right ${Math.round(code.right)})`);
         } else {
-          check(board.top >= code.bottom - 1, `${tag}: the board is below the code (one column)`);
+          check(board.bottom <= code.top + 1, `${tag}: the board is above the code (one column, the result first)`);
           check(board.right <= size.width + 1 && board.left >= -1, `${tag}: the board fits the width`);
         }
         // The order of the page for a keyboard: code, run controls, output, then the board.

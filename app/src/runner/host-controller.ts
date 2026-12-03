@@ -39,6 +39,8 @@ export interface RunnerController {
   load(fragment: string): void;
   run(): void;
   stop(): void;
+  /** Sets the emulated Yaw of the Sense HAT controls (whole degrees, 0 to 359). */
+  tilt(yaw: number): void;
   /** Feed a status that already passed source and shape validation. */
   handleStatus(status: RunnerStatus): void;
   isRunning(): boolean;
@@ -91,6 +93,11 @@ export function createRunnerController(opts: ControllerOptions): RunnerControlle
     run() {
       if (disposed || awaitingReady || stopping) return;
       frame.post(makeCommand("run"));
+    },
+
+    tilt(yaw) {
+      if (disposed || awaitingReady) return;
+      frame.post(makeCommand("tilt", yaw));
     },
 
     stop() {

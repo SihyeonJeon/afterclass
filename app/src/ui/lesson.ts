@@ -25,8 +25,8 @@ import {
   type Platform,
 } from "../../../core/src/capture-input";
 import { decodeSavedPage, type Container } from "../../../core/src/saved-page";
-import { describeRecovery } from "../../../core/src/recovery-facts";
-import { renderHowItCameBack } from "./how-it-came-back";
+import { describeRecovery, describeStrip } from "../../../core/src/recovery-facts";
+import { renderHowItCameBack, renderStrip } from "./how-it-came-back";
 import { extractLesson } from "../../../core/src/extract";
 import { checkIdentity, describePageIdentity, pageOwnId, type IdentityVerdict } from "../../../core/src/identity";
 import {
@@ -291,7 +291,14 @@ export interface LessonWorkspaceOptions {
    * its own panel (the first screen's frame). Unlike `demo`, the lesson is a real recovery:
    * provenance, notices and the manual steps are the ordinary ones.
    */
-  place?: { frame: HTMLElement; slot: HTMLElement };
+  place?: {
+    frame: HTMLElement;
+    slot: HTMLElement;
+    /** Where the one-line strip of the two stages goes, next to the frame. */
+    strip?: HTMLElement;
+    /** Called with the runner host of the lesson shown (and with null when it is put away). */
+    onHost?(host: RunnerHost | null): void;
+  };
   /**
    * Called when the visitor chooses to treat a page that is for another lesson as its own entry
    * (Req 35.4). The page (not its text) is passed. The host looks the page's ID up and, when it is
@@ -596,20 +603,21 @@ export function createLessonWorkspace(options: LessonWorkspaceOptions): LessonWo
       const typeNote = classifyFidelity(entry.type);
       const verdict = classifyLessonFidelity(lesson, { type: entry.type });
       const prov0 = buildProvenance(entry, lesson);
-      resultBox.append(
-        renderHowItCameBack(
-          doc,
-          describeRecovery({
-            type: entry.type,
-            captureDate: prov0.captureDate,
-            captureAddress: prov0.captureUrl,
-            files: lesson.files,
-            fragmentLength: fragment.length,
-            demo: demo !== undefined,
-          }),
-          headingId,
-        ),
-      );
+      const recoveryInput = {
+        type: entry.type,
+        captureDate: prov0.captureDate,
+        captureTimestamp: entry.newestCaptureTimestamp,
+        captureAddress: prov0.captureUrl,
+        files: lesson.files,
+        fragmentLength: fragment.length,
+        demo: demo !== undefined,
+      };
+      const card = renderHowItCameBack(doc, describeRecovery(recoveryInput), headingId);
+      resultBox.append(card);
+      if (place?.strip !== undefined && demo === undefined) {
+        place.strip.replaceChildren(renderStrip(doc, describeStrip(recoveryInput), card));
+        place.strip.hidden = false;
+      }
       resultBox.append(...fidelityElements(doc, verdict, typeNote.text));
 
       const avail = runnerAvailability(fragment);
@@ -648,6 +656,7 @@ export function createLessonWorkspace(options: LessonWorkspaceOptions): LessonWo
           },
         });
         runnerHost.load(fragment);
+        if (demo === undefined) place?.onHost?.(runnerHost);
       } else {
         if (demo !== undefined) demo.onStage("run", "failed", "The lesson is too large to show in the runner.");
         resultBox.append(
@@ -901,6 +910,7 @@ export function createLessonWorkspace(options: LessonWorkspaceOptions): LessonWo
       disposed = true;
       fetchToken++;
       detachInput?.();
+      if (runnerHost !== null && demo === undefined) place?.onHost?.(null);
       runnerHost?.destroy();
       runnerHost = null;
       area.value = "";
@@ -940,6 +950,10 @@ export function createLessonWorkspace(options: LessonWorkspaceOptions): LessonWo
     reset() {
       for (const p of panels.values()) p.destroy();
       panels.clear();
+      if (place?.strip !== undefined) {
+        place.strip.replaceChildren();
+        place.strip.hidden = true;
+      }
       mount.hidden = true;
     },
   };

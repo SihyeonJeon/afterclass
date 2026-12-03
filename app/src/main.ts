@@ -95,6 +95,9 @@ function boot(): void {
     outputMount: document.getElementById('first-run-output'),
     credit: document.getElementById('first-run-credit'),
     compare: document.getElementById('first-run-compare'),
+    strip: document.getElementById('first-run-strip'),
+    tools: document.getElementById('first-run-tools'),
+    framesMount: document.getElementById('first-run-frames'),
     ownEmbeds: document.getElementById('own-embeds'),
   };
   const demoSection = document.getElementById('demo-section');
@@ -105,10 +108,10 @@ function boot(): void {
   if (
     firstRunMounts.actions && firstRunMounts.status && firstRunMounts.worksheetMount && firstRunMounts.frame && firstRunMounts.slot &&
     firstRunMounts.firstScreen && firstRunMounts.panel && firstRunMounts.lessonMount && firstRunMounts.outputMount &&
-    firstRunMounts.credit && firstRunMounts.compare && firstRunMounts.ownEmbeds && demoSection && demoStages && demoPanel
+    firstRunMounts.credit && firstRunMounts.compare && firstRunMounts.strip && firstRunMounts.tools && firstRunMounts.framesMount && firstRunMounts.ownEmbeds && demoSection && demoStages && demoPanel
   ) {
     firstRun = mountFirstRun({
-      mounts: { ...firstRunMounts, actions: firstRunMounts.actions, status: firstRunMounts.status, worksheetMount: firstRunMounts.worksheetMount, frame: firstRunMounts.frame, slot: firstRunMounts.slot, firstScreen: firstRunMounts.firstScreen, panel: firstRunMounts.panel, lessonMount: firstRunMounts.lessonMount, outputMount: firstRunMounts.outputMount, credit: firstRunMounts.credit, compare: firstRunMounts.compare, ownEmbeds: firstRunMounts.ownEmbeds, onOwnEmbedsOpened: () => paste.focus() },
+      mounts: { ...firstRunMounts, actions: firstRunMounts.actions, status: firstRunMounts.status, worksheetMount: firstRunMounts.worksheetMount, frame: firstRunMounts.frame, slot: firstRunMounts.slot, firstScreen: firstRunMounts.firstScreen, panel: firstRunMounts.panel, lessonMount: firstRunMounts.lessonMount, outputMount: firstRunMounts.outputMount, credit: firstRunMounts.credit, compare: firstRunMounts.compare, strip: firstRunMounts.strip, tools: firstRunMounts.tools, framesMount: firstRunMounts.framesMount, ownEmbeds: firstRunMounts.ownEmbeds, onOwnEmbedsOpened: () => paste.focus() },
       adapter: proxyAdapterFromConfig(PROXY_URL, { timeoutMs: FIRST_RUN_TIMEOUT_MS }),
       source,
       baseUrl: document.baseURI,

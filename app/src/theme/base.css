@@ -364,10 +364,34 @@ label { display: block; font-weight: 700; margin-bottom: 0.25rem; }
 .worksheet-frames li[data-state="failed"] { border-color: var(--danger); }
 .worksheet-frames li button { min-height: 2.25rem; min-width: 2.75rem; padding: 0.1rem 0.5rem; font-size: 0.8rem; margin-left: 0.4rem; width: auto; vertical-align: middle; }
 .first-run-worksheet .worksheet-count, .first-run-worksheet .worksheet-actions { display: inline-block; margin: 0 1rem 0 0; }
+/* The order in the page is the order on screen: status, progress, strip, actions, result, then the frames. */
+.first-run-worksheet { margin: 0 0 0.5rem; }
+.first-run-worksheet .worksheet-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; margin: 0; }
+.worksheet-bar { width: min(18rem, 100%); height: 0.9rem; accent-color: var(--haunt-glow); }
+.worksheet-status-count { color: var(--fg); font-weight: 700; }
+.first-run-worksheet .worksheet-actions button { min-height: 2.25rem; padding: 0.15rem 0.8rem; width: auto; }
+.tools-row button, .how-strip .link-button { width: auto; }
+.first-run-strip { margin: 0 0 0.5rem; }
+.how-strip { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.75rem; padding: 0.4rem 0.75rem; border-left: 3px solid var(--accent); background: var(--haunt-bg); font-size: 0.95rem; line-height: 1.4; }
+.how-strip ol { display: flex; flex-wrap: wrap; gap: 0.2rem 0.5rem; margin: 0; padding: 0; list-style: none; flex: 1 1 24rem; }
+.how-strip li + li::before { content: "\2192"; margin-right: 0.5rem; color: var(--muted); }
+.how-strip .link-button { font-size: 0.95rem; }
+.first-run-tools { margin: 0 0 0.75rem; }
+.tools-row { display: flex; flex-wrap: wrap; gap: 0.5rem 0.75rem; }
+.tools-row button { min-height: 2.5rem; }
+.tools-hint { margin: 0.25rem 0 0; }
 @media (max-width: 40rem) {
-  .first-side { display: flex; flex-direction: column; }
-  .first-side .first-run-status { order: -2; }
-  .first-side #demo-frame { order: -1; margin-bottom: 1rem; }
+  .how-strip { padding: 0.3rem 0.5rem; font-size: 0.85rem; line-height: 1.3; gap: 0.1rem 0.5rem; }
+  .how-strip ol { flex-direction: column; flex-basis: 100%; gap: 0; }
+  .how-strip li + li::before { margin-right: 0.3rem; }
+  .how-strip .link-button { font-size: 0.85rem; min-height: 0; padding: 0; }
+  .tools-row button { flex: 1 1 0; padding-inline: 0.5rem; }
+  .first-run-status { margin-bottom: 0.4rem; }
+  .first-run-tools { margin-bottom: 0.5rem; }
+}
+.first-run-frames { margin: 0.75rem 0 0; }
+@media (max-width: 40rem) {
+  .first-side #demo-frame { margin-bottom: 1rem; }
   .worksheet-frames { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
