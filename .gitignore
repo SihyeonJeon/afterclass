@@ -2,6 +2,9 @@ node_modules/
 dist/
 scripts/.cache/
 captures/
+# Fixture capture pages are original test data written for this project, so they are tracked.
+!tests/fixtures/captures/
+!tests/fixtures/runtime/captures/
 *.capture.html
 playwright-report/
 test-results/

@@ -6,7 +6,7 @@
  * Pure data (no Node APIs).
  */
 
-import type { Lesson } from "../../../core/src/types";
+import type { AssetReference, Lesson, LessonFile } from "../../../core/src/types";
 
 export interface RuntimeFixture {
   /** Stable key and capture file base name. */
@@ -19,15 +19,24 @@ export interface RuntimeFixture {
   originalUrl: string;
   /** The Python module (if any) the fixture depends on. */
   module?: string;
+  /** What the program must print, exactly. A run that finishes with other output is not a pass. */
+  expectedOutput: string;
+  /** What the Runner must be given for this fixture: assets, the image mode, and a stand-in archive. */
+  runner?: {
+    archivedImageMode: boolean;
+    /** Answer requests to web.archive.org with a 1x1 image instead of the network. */
+    fakeArchive: "image";
+  };
 }
 
-function mk(name: string, construct: string, code: string, n: number, module?: string): RuntimeFixture {
+function mk(name: string, construct: string, code: string | LessonFile[], n: number, module: string | undefined, expectedOutput: string): RuntimeFixture {
   const id = `f1d0${String(n).padStart(6, "0")}`;
   const f: RuntimeFixture = {
     name,
     construct,
+    expectedOutput,
     lesson: {
-      files: [{ name: "main.py", content: code }],
+      files: typeof code === "string" ? [{ name: "main.py", content: code }] : code,
       name: `Fidelity fixture: ${name}`,
       language: "python",
       lastUpdated: "2020-01-02T03:04:05.000Z",
@@ -60,6 +69,7 @@ export const RUNTIME_FIXTURES: readonly RuntimeFixture[] = [
     ].join("\n"),
     1,
     "turtle",
+    "drew two lines\n",
   ),
   mk(
     "addshape-image",
@@ -76,6 +86,7 @@ export const RUNTIME_FIXTURES: readonly RuntimeFixture[] = [
     ].join("\n"),
     2,
     "turtle",
+    "shape registered\n",
   ),
   mk(
     "turtle-handlers",
@@ -97,6 +108,7 @@ export const RUNTIME_FIXTURES: readonly RuntimeFixture[] = [
     ].join("\n"),
     3,
     "turtle",
+    "handlers registered\n",
   ),
   mk(
     "processing-sketch",
@@ -123,12 +135,15 @@ export const RUNTIME_FIXTURES: readonly RuntimeFixture[] = [
     ].join("\n"),
     4,
     "processing",
+    "drew 3 frames\nsketch ended\n",
   ),
   mk(
     "emoji-print",
-    "printed string literal containing an emoji, Python 2 style print",
-    ["print('party \u{1F389} time')", ""].join("\n"),
+    "printed string literal with non-ASCII text (an emoji, an accented letter, a symbol) and a backslash escape in the same literal",
+    ["print('party \u{1F389} time, caf\u00e9 \\\\ \u2603')", ""].join("\n"),
     5,
+    undefined,
+    "party \u{1F389} time, caf\u00e9 \\ \u2603\n",
   ),
   mk(
     "sensehat-basic",
@@ -145,5 +160,115 @@ export const RUNTIME_FIXTURES: readonly RuntimeFixture[] = [
     ].join("\n"),
     6,
     "sense_hat",
+    "temperature reading taken\npixel set\n",
+  ),
+  mk(
+    "turtle-color-variables",
+    "three integers (0-255) passed to color() and bgcolor() through variables, in a sibling module",
+    [
+      {
+        name: "main.py",
+        content: ["import turtle", "import palette", "t = turtle.Turtle()", "screen = turtle.Screen()", "palette.paint(screen, t)", "t.forward(30)", "print('painted with the palette module')", ""].join("\n"),
+      },
+      {
+        name: "palette.py",
+        content: [
+          "def paint(screen, t):",
+          "    r = 200",
+          "    g = 40",
+          "    b = 90",
+          "    screen.bgcolor(r, g, b)",
+          "    t.color(r, g, b)",
+          "",
+        ].join("\n"),
+      },
+    ],
+    7,
+    "turtle",
+    "painted with the palette module\n",
+  ),
+  mk(
+    "turtle-color-tuple-variable",
+    "a tuple variable built earlier, passed to color()",
+    [
+      "import turtle",
+      "t = turtle.Turtle()",
+      "red = 255",
+      "c = (red, 0, 128)",
+      "t.color(c)",
+      "t.pencolor(c)",
+      "t.forward(30)",
+      "print('tuple colour used')",
+      "",
+    ].join("\n"),
+    8,
+    "turtle",
+    "tuple colour used\n",
+  ),
+  mkAssets(
+    "processing-loadimage",
+    "processing sketch that calls loadImage() for a name in the lesson's asset list",
+    [
+      "from processing import *",
+      "img = None",
+      "def setup():",
+      "    global img",
+      "    size(100, 60)",
+      "    img = loadImage('badge.png')",
+      "def draw():",
+      "    background(0)",
+      "    image(img, 0, 0)",
+      "    print('image drawn')",
+      "    exit()",
+      "run()",
+      "print('sketch ended')",
+      "",
+    ].join("\n"),
+    9,
+    "processing",
+    "image drawn\nsketch ended\n",
+    [{ name: "badge.png", url: "https://assets.example.test/fixture/badge.png" }],
+  ),
+  mk(
+    "fstring-print",
+    "an f-string (Python 3.6 syntax) in a lesson of type python",
+    ["name = 'ada'", "print(f'hello {name}')", ""].join("\n"),
+    11,
+    undefined,
+    "hello ada\n",
+  ),
+];
+
+/** Asset references the fixtures above use are example.test addresses; nothing is ever requested from them. */
+function mkAssets(name: string, construct: string, code: string, n: number, module: string, expectedOutput: string, assets: AssetReference[]): RuntimeFixture {
+  const f = mk(name, construct, code, n, module, expectedOutput);
+  f.lesson.assetNames = assets.map((a) => a.name);
+  f.lesson.assetReferences = assets;
+  f.runner = { archivedImageMode: true, fakeArchive: "image" };
+  return f;
+}
+
+/**
+ * Lessons whose own structure decides the result, not the engine: a circular import. They are
+ * run through the Runner by `npm run verify:runtime` and compared with CPython by hand (see
+ * docs/runtime-fidelity.md). They are not in the engine table or the agreement test.
+ */
+export const LESSON_DEFECT_FIXTURES: readonly RuntimeFixture[] = [
+  mk(
+    "circular-import",
+    "a sibling module does `import main` and reads a name from it while main.py is importing the module",
+    [
+      {
+        name: "main.py",
+        content: ["import turtle", "import events", "", "def on_click_func(x, y):", "    print('clicked', x, y)", "", "events.register()", "print('registered')", ""].join("\n"),
+      },
+      {
+        name: "events.py",
+        content: ["import main", "", "handler = main.on_click_func", "", "def register():", "    print('handler is', handler)", ""].join("\n"),
+      },
+    ],
+    10,
+    "turtle",
+    "",
   ),
 ];

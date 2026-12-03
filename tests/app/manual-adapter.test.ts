@@ -15,6 +15,7 @@ const entry: IndexEntry = {
   type: 'python',
   newestCaptureTimestamp: '20240101000000',
   originalUrl: 'https://trinket.io/embed/python/007ce36640',
+  httpStatus: 200,
 };
 
 function fakeFile(size: number, text: () => Promise<string>): File {

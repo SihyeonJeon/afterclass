@@ -121,6 +121,8 @@ export interface RunOptions {
   timeoutMs?: number;
   /** Answer requests to web.archive.org with a 1x1 GIF (or with a failure when "fail"), instead of the network. */
   fakeArchive?: "image" | "fail";
+  /** Force the engine for a measurement (`runner.html?engine=`). */
+  engine?: "stock" | "fork";
   /** Selectors to click in the Runner before pressing Run. */
   clickBeforeRun?: string[];
   /** Click Stop this long after the run started, and report how long the Runner took to say Stopped. */
@@ -157,7 +159,7 @@ export async function runInRunner(
   const fragment = encoded.startsWith("#") ? encoded : `#${encoded}`;
   servers.setHostHtml(
     `<!doctype html><title>host</title><iframe id="f" title="runner" sandbox="${RUNNER_SANDBOX}" ` +
-      `style="width:1000px;height:900px" src="${servers.runnerOrigin}/runner.html${fragment}"></iframe>`,
+      `style="width:1000px;height:900px" src="${servers.runnerOrigin}/runner.html${options.engine !== undefined ? `?engine=${options.engine}` : ""}${fragment}"></iframe>`,
   );
   const context = await browser.newContext({ viewport: { width: 1100, height: 1000 } });
   const requests: string[] = [];

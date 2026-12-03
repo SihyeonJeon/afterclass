@@ -60,6 +60,11 @@ The requirements below do not assume any of the unknown figures.
 - **Archived_Asset_Copy**: A Wayback capture of an asset at its original asset URL, loadable as an image from `https://web.archive.org/web/<timestamp>im_/<asset-url>`.
 - **Archived_Image_Mode**: An opt-in Runner mode, off by default, in which the Runner maps asset names to Archived_Asset_Copy URLs and loads them as images from `web.archive.org`.
 - **Verify_Script**: The browser verification script `tests/e2e/verify-app.ts`.
+- **Index_Completeness**: Whether the Capture_Index holds every type and page the Index_Builder was asked to crawl. Recorded in the manifest as `complete` plus the list of `missing` types or pages.
+- **Capture_Cutoff**: The timestamp `20260831000000`. A capture at or after it is never eligible for the Capture_Index, because from September 2026 the live site answers HTTP 200 with a shutdown notice that holds no lesson object.
+- **Live_Check**: A request from the visitor's browser to `https://archive.org/wayback/available?url=...` for an Embed_Reference that is not in the Capture_Index. It is the only third-party request the main page makes.
+- **Live_Check_Outcome**: Exactly one of `found`, `nothing found` or `unavailable`.
+- **Default_Engine**: The engine the Runner uses for a Lesson of a given type when no construct rule names the other engine.
 
 ## Requirements
 
@@ -97,7 +102,7 @@ The requirements below do not assume any of the unknown figures.
 6. WHEN an Embed_Reference has an unspecified Type_Segment and the Capture_Index entry names a type, THE Index_Lookup SHALL use the type from the entry.
 7. IF the Type_Segment of an Embed_Reference differs from the type in the Capture_Index entry for the same Trinket_ID, THEN THE Index_Lookup SHALL assign the Reference_Status `not captured`.
 8. THE App SHALL display the Reference_Status of each Embed_Reference as text and not by colour alone.
-9. THE App SHALL display for each `not captured` Embed_Reference a plain statement that no archived copy was found and that the lesson cannot be recovered by the App.
+9. THE App SHALL display for each `not captured` Embed_Reference a plain statement of what was checked (the index, and the Live_Check under Requirement 25), and SHALL not state that no archived copy exists. It SHALL say the lesson cannot be recovered by the App from what was found.
 10. THE Index_Lookup SHALL not call the CDX endpoint at runtime.
 11. THE Index_Lookup SHALL assign the Reference_Status `recoverable` only for an Embed_Reference whose Capture_Index entry exists, and SHALL not use `recoverable` to mean that the lesson has been retrieved or run.
 12. FOR ALL Embed_References, the number of Reference_Status values assigned SHALL equal one (invariant).
@@ -236,6 +241,8 @@ The requirements below do not assume any of the unknown figures.
 
 #### Acceptance Criteria
 
+Requirement 24 replaces criteria 1, 2 and 5 below where they differ: the query adds the media-type filter, the cutoff and reverse order, each entry also holds the HTTP status, and the kept capture is the newest eligible one below the Capture_Cutoff.
+
 1. WHEN the maintainer runs `npm run build:index`, THE Index_Builder SHALL query the CDX endpoint with `url=trinket.io/embed/python/`, `matchType=prefix`, `filter=statuscode:200`, `collapse=urlkey` and `fl=original,timestamp`, and SHALL request successive values of the `page` parameter until a page returns no rows.
 2. THE Index_Builder SHALL write, for each Trinket_ID, an entry with the ID, the type, the newest capture timestamp and the original URL.
 3. THE Index_Builder SHALL write the entries to `app/public/index/` as one manifest file and one shard file per Trinket_ID prefix.
@@ -253,15 +260,15 @@ The requirements below do not assume any of the unknown figures.
 
 #### Acceptance Criteria
 
-1. THE IA_Client SHALL send a `User-Agent` header that names the project and contains the contact URL read from the Config.
-2. IF the Config has no contact URL, THEN THE IA_Client SHALL stop before sending any request and report that the contact URL is missing.
+1. THE IA_Client SHALL send a `User-Agent` header that names the project and holds no personal detail, and SHALL add the contact URL read from the Config when the Config has one.
+2. IF the Config has no contact URL, THEN THE IA_Client SHALL still send the project-only `User-Agent` and SHALL not invent a contact URL. (Revised from stopping before any request: the maintainer asked for a User-Agent that names the project and no personal details, and no contact URL exists yet.)
 3. THE IA_Client SHALL have at most 2 requests in flight at any time.
-4. IF a request returns HTTP status 503 or 504, THEN THE IA_Client SHALL retry the request after an exponentially increasing delay, up to a fixed maximum number of retries.
+4. IF a request returns HTTP status 502, 503 or 504, THEN THE IA_Client SHALL retry the request after an exponentially increasing delay, up to a fixed maximum number of retries.
 5. IF the retry maximum is reached, THEN THE IA_Client SHALL report the failing URL and the last status and SHALL not retry again.
 6. THE IA_Client SHALL set a request timeout of at least 120 seconds for CDX requests.
 7. WHEN the IA_Client receives a successful response, THE IA_Client SHALL write the response to the disk cache under `scripts/.cache/` keyed by the request URL.
 8. WHEN the IA_Client is asked for a URL that is already in the disk cache, THE IA_Client SHALL return the cached response and SHALL not send a request.
-9. THE Fetch_Proxy SHALL send the same `User-Agent` header and SHALL apply the same limit of 2 requests in flight and the same retry rules for 503 and 504.
+9. THE Fetch_Proxy SHALL send the same `User-Agent` header and SHALL apply the same limit of 2 requests in flight and the same retry rules for 502, 503 and 504 (502 added after the index crawl met one).
 10. THE repository SHALL list `scripts/.cache/` in `.gitignore`.
 
 ### Requirement 12: Restrict the fetch proxy
@@ -432,6 +439,79 @@ Measured background: a real lesson registered turtle shapes from 21 PNG assets, 
 6. WHEN a Lesson is classified `cannot run here`, THE App SHALL show the Fidelity_Class, the named cause, and the extracted files as read-only text, and SHALL not use the words "recovered", "revived" or "restored" for that Lesson's run.
 7. THE App SHALL not state or imply that any Lesson runs correctly on the basis of a Fidelity_Fixture result, and SHALL state that fixture results describe the fixtures only.
 8. THE Verify_Script report SHALL not contain code or text from any real Trinket lesson.
+
+### Requirement 22: Choose the default engine per lesson type from measurement
+
+**User Story:** As the maintainer, I want the default engine for `python` lessons to be the one measured to run the most lesson shapes, so that a lesson is not sent to an engine that rejects forms the static scan cannot see.
+
+Measured background: an outside re-check ran seven real lessons through the built Runner. One turtle lesson with a sibling module stopped with `ValueError: bad color sequence`. It passed three integers in 0 to 255 to `screen.bgcolor` and `color` without `colormode()`, some of those calls in the sibling module, and one through a tuple variable (`c = (r, g, b); t.color(c)`). The line-based construct scan did not see these forms, so the Stock_Engine was chosen.
+
+#### Acceptance Criteria
+
+1. THE Fidelity_Fixtures SHALL include original lessons for: three integers passed to `color` and `bgcolor` through variables in a sibling module, a tuple variable passed to `color`, and a `processing` sketch that calls `loadImage` for an asset.
+2. A Fidelity_Fixture MAY consist of several Lesson files.
+3. Every Fidelity_Fixture SHALL state the exact text it must print, and a run SHALL count as `finished normally` only when it ended without an error and printed that text. A run that ends without an error and prints other text SHALL be recorded as a failure with the error type `OutputMismatch`.
+4. WHEN the engine comparison is run, THE Verify_Script SHALL run every Fidelity_Fixture through the built Runner with the engine forced to the Stock_Engine and to the Fork_Engine, and SHALL record in `docs/runtime-fidelity.md` the forced results and the result under the old default (stock unless the scan names a fork-only construct) and under the current rule, with the counts.
+5. THE Engine_Choice for type `python` SHALL default to the Fork_Engine, because those lessons were written for Trinket's engine and the comparison supports it, and SHALL use the Stock_Engine for a construct only where a row shows the Fork_Engine failing a fixture the Stock_Engine runs (including by printing other text), citing that row.
+6. THE Engine_Choice for type `python3` SHALL stay on the Stock_Engine, and `docs/runtime-fidelity.md` SHALL say that no `python3` fixture was measured.
+7. WHEN a Lesson uses constructs that need different engines, THE Engine_Choice SHALL use the default for the type, and `docs/runtime-fidelity.md` SHALL say that combination was not measured.
+
+### Requirement 23: Give the processing and image modules the opted-in archived images
+
+**User Story:** As a teacher whose Processing sketch loads uploaded images, I want the opt-in archived images to reach `loadImage`, and a clear message when I have not opted in.
+
+#### Acceptance Criteria
+
+1. WHILE Archived_Image_Mode is on, THE Runner SHALL give `loadImage` of the `processing` module and the Skulpt `image` module the archived image URL for each Asset_Reference the Lesson names, and SHALL send the request to `web.archive.org` only.
+2. WHILE Archived_Image_Mode is off, THE Runner SHALL send no request for an asset, and WHEN a run ends in an error and the Lesson uses Asset_References, THE Runner SHALL add to the output the statement "This lesson needs N images that Trinket hosted" with the count, and SHALL name the "load archived images from web.archive.org" control.
+3. WHILE Archived_Image_Mode is on, IF a run ends in an error and an image the Lesson uses did not load, THE Runner SHALL name that image in the output.
+4. WHEN a Lesson has a Lesson file that imports `main` and `main.py` imports that file, THE Fidelity_Note SHALL say that a module imports main, that this circular import also fails in standard Python when a name is used before it is defined (it does not fail in every shape: checked with CPython on three shapes, recorded in `docs/runtime-fidelity.md`), and that nothing shows the Lesson ever ran as written. THE Runner SHALL not special-case the import, and SHALL still offer Run.
+
+### Requirement 24: Ship the real capture index and say when it is partial
+
+**User Story:** As a teacher, I want an embed that has a Wayback capture to be reported as recoverable, and I want the App to say when its index is incomplete.
+
+#### Acceptance Criteria
+
+1. THE repository SHALL contain the Capture_Index built by `npm run build:index` under `app/public/index/`, and each entry SHALL hold only the Trinket_ID, the type, the capture timestamp, the exact original URL including its query string, and the HTTP status.
+2. THE Index_Builder SHALL query each recognized Type_Segment with `matchType=prefix`, `filter=statuscode:200`, `filter=mimetype:text/html`, `to=20260830235959`, `collapse=urlkey` and `sort=reverse`, one request at a time, so that each URL key returns its newest eligible capture.
+3. THE Index_Builder SHALL keep for each Trinket_ID the capture with HTTP status 200 and media type `text/html` and the greatest timestamp below the Capture_Cutoff. A capture at or after the Capture_Cutoff SHALL never be kept, and an ID with no eligible capture SHALL not be written.
+4. THE Index_Builder SHALL cache each raw CDX page under `scripts/.cache/` and SHALL resume from the cache on a re-run without repeating a cached request.
+5. THE Index_Builder SHALL send a `User-Agent` that names this project and no personal detail, and SHALL retry HTTP 503 and 504 with exponential backoff and a long retry cap.
+6. THE Index_Builder SHALL stop trying after a configurable total time (default 25 minutes), SHALL write what completed, and SHALL write into the manifest `complete: false` and the exact `missing` list of types and pages. WHEN every page of every type completed, THE manifest SHALL hold `complete: true` and an empty `missing` list.
+7. THE manifest SHALL record the entry count per type, and `docs/index-build.md` SHALL record the totals per type, the number of rows skipped by reason, and the rule in criterion 3.
+8. WHEN the manifest says `complete: false`, THE App SHALL show a notice that the index is partial and name what is missing.
+9. FOR ALL sets of CDX rows, every entry written SHALL be found by the Index_Lookup using its own Trinket_ID, SHALL have a timestamp below the Capture_Cutoff, and SHALL be the greatest eligible timestamp among the rows for that ID (property).
+
+### Requirement 25: Check the archive live for an embed that is not in the index
+
+**User Story:** As a teacher, I want an embed missing from the shipped index to be checked against the archive, and I want the App to say what that check does and does not show.
+
+#### Acceptance Criteria
+
+1. WHEN an Embed_Reference has a recognized or unspecified type and the Index_Lookup returns `not captured` because the Trinket_ID is not in the loaded shard, THE App SHALL send a Live_Check for it to `https://archive.org/wayback/available` and to no other host.
+2. THE App SHALL treat a response as `found` only when it reports an available snapshot with status 200, a 14-digit timestamp below the Capture_Cutoff, and an original URL that is a valid trinket embed URL with the same ID. A response with `error`, an HTTP failure, a timeout or a malformed body SHALL be `unavailable`. An empty `archived_snapshots` without `error` SHALL be `nothing found`.
+3. WHEN the Live_Check_Outcome is `found`, THE App SHALL mark the reference `recoverable` and SHALL say that it was found by live check and is not in the shipped index.
+4. WHEN the Live_Check_Outcome is `nothing found`, THE App SHALL keep the status `not captured` and SHALL say that the reference is not in the App's index, that the live check found nothing, that the live check misses captures whose original URL had a query string, and that this is not proof that no capture exists.
+5. WHEN the Live_Check_Outcome is `unavailable`, THE App SHALL assign `lookup unavailable` and say that the reference is not in the index and that the live check could not be completed.
+6. THE App SHALL not send a Live_Check for a reference that is `recoverable` from the index, for a type conflict with an indexed entry, or for an unrecognized type.
+7. THE App SHALL state beside the paste box that the live check is the only third-party request the page makes, and the `connect-src` of the page SHALL list `https://archive.org` for it and no other new host.
+8. THE App SHALL limit the Live_Check to 100 references per paste, 4 in flight, 10 seconds each, and SHALL report a reference beyond the limit as `lookup unavailable` with that reason.
+
+### Requirement 26: State the recovery odds as measured
+
+#### Acceptance Criteria
+
+1. THE first screen SHALL state: of 60 embed IDs sampled from public GitHub files, the archive answered for 41, and 9 of those 41 had a usable capture.
+2. THE first screen and `README.md` SHALL not describe the 41 as a random sample and SHALL not give 22 % without the 60, 41 and 9.
+
+### Requirement 27: Extend the fetch proxy and the browser verification
+
+#### Acceptance Criteria
+
+1. THE Fetch_Proxy SHALL cache successful responses, SHALL rate limit each client, SHALL cap the upstream body size, SHALL be an Allow_List-only fetch (no open relay), SHALL run locally for tests and SHALL deploy as a Cloudflare Worker with steps in `proxy/README.md`.
+2. THE App SHALL be fully usable through the Manual_Adapter when no proxy is configured.
+3. THE Verify_Script SHALL cover: a lookup of one ID present in the built Capture_Index (status only, no lesson fetched or stored), the Live_Check wording for found, nothing found and unavailable with the network call mocked, and the Fidelity_Fixtures of Requirements 22 and 23.
 
 ## Non-Goals
 

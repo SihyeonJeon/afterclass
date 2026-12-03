@@ -60,6 +60,8 @@ export interface RunnerEnv {
   assets?: (name: string) => unknown;
   /** Text written to the output pane right after it is cleared for a run (for example, notes about assets). */
   startNotes?: () => string;
+  /** Text added to the error shown when a run stops with `error` (for example, why an image was missing). */
+  errorNote?: (error: RunError) => string | undefined;
   /** Shows an in-page prompt, resolves with the entered text. Rejects on cancel. */
   promptForInput(promptText: string): Promise<string>;
   /** Called with a short description when the run state changes. Optional. */
@@ -259,6 +261,16 @@ export function mapSkulptError(
   return out;
 }
 
+/**
+ * Address `Sk.imageProxy` returns for what the Runner holds for a name: a string as it is, a
+ * loaded image by its `src`, anything else the empty data URI (no request, the load fails).
+ */
+export function assetAddress(have: unknown): string {
+  if (typeof have === "string") return have;
+  const src = typeof have === "object" && have !== null ? (have as { src?: unknown }).src : undefined;
+  return typeof src === "string" && src !== "" ? src : "data:,";
+}
+
 /** Plain-text rendering of a RunError for the output pane. */
 export function formatRunError(e: RunError): string {
   const where =
@@ -390,12 +402,12 @@ export async function runProgram(
       // Always a function, so a lesson's asset name never turns into a request by the engine.
       assets: (name: string) => runEnv.assets?.(name),
     };
-    // The image module would otherwise request the name it is given as a URL. Point it at a
-    // data URI, which fails without any request, unless the Runner has the image.
-    (sk as { imageProxy?: unknown }).imageProxy = (name: string) => {
-      const have = runEnv.assets?.(name);
-      return typeof have === "string" ? have : "data:,";
-    };
+    // `loadImage` of the processing module and the image module ask this function for the
+    // address to load a name from. Without it they request the name itself. The answer is the
+    // archived address when the Runner holds the image (the Runner keeps loaded `Image`
+    // objects, so the address is their `src`), and a data URI otherwise, which fails without any
+    // request.
+    (sk as { imageProxy?: unknown }).imageProxy = (name: string) => assetAddress(runEnv.assets?.(name));
     sk.lastYield = Date.now();
 
     await sk.misceval.asyncToPromise(
@@ -420,6 +432,14 @@ export async function runProgram(
       return { status: "stopped" };
     }
     const error = mapSkulptError(thrown, names, main.name);
+    try {
+      const extra = runEnv.errorNote?.(error);
+      if (extra !== undefined && extra !== "") {
+        error.runtimeNote = error.runtimeNote !== undefined ? `${error.runtimeNote}\n${extra}` : extra;
+      }
+    } catch {
+      // a note must never hide the error itself
+    }
     runEnv.output.append(formatRunError(error));
     runEnv.onState?.("error");
     return { status: "error", error };

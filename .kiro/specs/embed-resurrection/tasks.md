@@ -281,45 +281,45 @@ Conventions for every task:
 - [x] 14. Checkpoint - app and runner
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 15. Implement the Node scripts
-  - [ ] 15.1 Create `core/src/backoff.ts`, `scripts/config.ts` and `scripts/ia-client.ts`
+- [x] 15. Implement the Node scripts
+  - [x] 15.1 Create `core/src/backoff.ts`, `scripts/config.ts` and `scripts/ia-client.ts`
     - `core/src/backoff.ts`: pure exponential delay function and retry cap constants, shared by the script and the proxy. Add it to the layout list in `.kiro/steering/structure.md`
     - `config.ts` reads the contact URL from an environment variable or a gitignored config file; no URL is hard-coded
-    - `ia-client.ts`: `User-Agent` naming the project plus the contact URL; stop before any request if the contact URL is missing; at most 2 requests in flight (shared across all callers); retry 503 and 504 with backoff up to the cap, then report URL and last status; CDX timeout of at least `CDX_REQUEST_TIMEOUT_MS`; disk cache under `scripts/.cache/` keyed by request URL, returning cached responses without a request
+    - `ia-client.ts`: `User-Agent` naming the project, plus the contact URL when one is configured (revised: no personal details, and no stop when it is missing; see Requirement 11.2); at most 2 requests in flight (shared across all callers); retry 502, 503 and 504 with backoff up to the cap, then report URL and last status; CDX timeout of at least `CDX_REQUEST_TIMEOUT_MS`; disk cache under `scripts/.cache/` keyed by request URL, returning cached responses without a request
     - _Requirements: 11.1, 11.2, 11.3, 11.4, 11.5, 11.6, 11.7, 11.8_
 
-  - [ ]* 15.2 Write tests for the IA client with mocked network
+  - [x]* 15.2 Write tests for the IA client with mocked network
     - Header content, missing contact URL, concurrency never above 2, retry then give-up, cache hit sends no request, and a property test that the backoff delay never decreases across attempts and respects the cap
     - File: `tests/scripts/ia-client.test.ts`
     - _Requirements: 11.1, 11.2, 11.3, 11.4, 11.5, 11.7, 11.8_
 
-  - [ ] 15.3 Create `scripts/build-index.ts`
+  - [x] 15.3 Create `scripts/build-index.ts`
     - For each recognized type segment, query `url=trinket.io/embed/<type>/` with `matchType=prefix`, `filter=statuscode:200`, `collapse=urlkey`, `fl=original,timestamp` and increasing `page` until a page has no rows, through the shared client
     - Parse rows with `core` helpers; skip malformed URLs and non-14-digit timestamps and log the skipped count; keep the newest timestamp per ID; write `manifest.json` (shard prefixes, entry count, build date) and one shard per 2-hex prefix as sorted 4-tuples to `app/public/index/`; deterministic output; no lesson content
     - Separate the pure row-to-shards logic from the I/O so it can be tested
     - _Requirements: 10.1, 10.2, 10.3, 10.4, 10.5, 10.6, 10.7, 10.8_
 
-  - [ ]* 15.4 Write tests for the index builder logic
+  - [x]* 15.4 Write tests for the index builder logic
     - Property test that the newest capture per ID is kept, a determinism test (same rows give identical bytes), and a round-trip test that every written entry is found by `resolveReferences` using its own ID
     - File: `tests/scripts/build-index.test.ts`
     - _Requirements: 10.5, 10.8, 10.9_
 
-- [ ] 16. Implement the fetch proxy
-  - [ ] 16.1 Create `proxy/src/allow.ts`
+- [x] 16. Implement the fetch proxy
+  - [x] 16.1 Create `proxy/src/allow.ts`
     - Thin wrapper over `core/wayback-url.validate`; no separate URL logic
     - _Requirements: 12.1, 12.7, 12.10_
 
-  - [ ]* 16.2 Write property test for the allow-list
+  - [x]* 16.2 Write property test for the allow-list
     - **Property 16: Allow-list accepts exactly the capture URL shape**
     - **Validates: Requirements 12.1, 12.2, 12.3, 12.4, 12.9, 12.10**
     - File: `tests/proxy/allow.property.test.ts`, with fixed accepted and rejected examples alongside
 
-  - [ ] 16.3 Create `proxy/src/handler.ts`
+  - [x] 16.3 Create `proxy/src/handler.ts`
     - Accept GET and OPTIONS only (405 otherwise); reject non-allow-listed URLs with 403 before any fetch; fetch with redirect handling set to manual and return 502 when the upstream redirects to a URL the allow-list rejects; add CORS headers to every response; send the shared `User-Agent`, cap upstream requests at 2 in flight, and retry 503 and 504 using `core/backoff`
     - Take the request URL, contact URL and fetch function as parameters so the handler is testable without a platform
     - _Requirements: 11.9, 12.2, 12.3, 12.4, 12.5, 12.6, 12.8_
 
-  - [ ]* 16.4 Write unit tests for the handler
+  - [x]* 16.4 Write unit tests for the handler
     - Mocked `fetch`: 403 for rejected URLs with no upstream call, 405 for other methods, 502 on off-allow-list redirect, CORS headers present, `User-Agent` sent, retry on 503
     - File: `tests/proxy/handler.test.ts`
     - _Requirements: 11.9, 12.2, 12.5, 12.6, 12.8_
@@ -516,6 +516,43 @@ Conventions for every task:
 
 - [x] 28. Final checkpoint - runtime fidelity
   - Run `npm test`, `npm run typecheck` and `npm run build`; ensure all pass, ask the user if questions arise.
+
+- [x] 29. Index builder changes and the real index (Requirements 10, 24)
+  - [x] 29.1 Update tasks 15.1 and 15.3 as Requirement 24 states: `fl` with status and media type, `to`, `sort=reverse`, the Capture_Cutoff, five-element tuples, `complete`/`missing`/`totalsByType` in the manifest, time budget, resume from cache; pure row logic in `core/src/index-build.ts`
+    - _Requirements: 24.1, 24.2, 24.3, 24.4, 24.5, 24.6, 24.7, 24.9_
+  - [x] 29.2 Run `npm run build:index`, commit the result under `app/public/index/`, move the sample index to `tests/fixtures/index/`, write `docs/index-build.md` with the totals per type
+    - _Requirements: 24.1, 24.7_
+  - [x] 29.3 Show the partial notice in the App when the manifest says `complete: false`
+    - _Requirements: 24.8_
+
+- [x] 30. Live check (Requirements 2, 25)
+  - [x] 30.1 `core/src/live-check.ts` and `app/src/adapters/live-check.ts`; wire into `app/src/main.ts`; wording per outcome in `app/src/ui/results.ts`; note beside the paste box; `connect-src` adds `https://archive.org`
+    - _Requirements: 2.9, 25.1, 25.2, 25.3, 25.4, 25.5, 25.6, 25.7, 25.8_
+  - [x]* 30.2 Tests: parse outcomes (including `error` key as unavailable, post-cutoff snapshot, wrong ID), CSP, wording, no check for indexed references
+    - _Requirements: 25.2, 25.7_
+
+- [x] 31. Engine default per type and new fixtures (Requirements 22)
+  - [x] 31.1 Add multi-file fixtures `turtle-color-variables` (sibling module, integer variables, tuple variable) and `processing-loadimage`; extend the generator and the measurement
+    - _Requirements: 22.1, 22.2_
+  - [x] 31.2 Add the `?engine=` override, measure each fixture under each default, record the comparison in `docs/runtime-fidelity.md`, set `DEFAULT_ENGINE_BY_TYPE`
+    - _Requirements: 22.3, 22.4, 22.5, 22.6_
+
+- [x] 32. Archived images for `loadImage`, and the circular import note (Requirement 23)
+  - [x] 32.1 Fix `Sk.imageProxy`, add `errorNote`, wording with the mode off and on
+    - _Requirements: 23.1, 23.2, 23.3_
+  - [x] 32.2 `scanCircularImports` and the classifier note
+    - _Requirements: 23.4_
+
+- [x] 33. First-screen odds wording (Requirement 26)
+  - [x] 33.1 State 60 sampled, 41 answered, 9 usable
+    - _Requirements: 26.1, 26.2_
+
+- [x] 34. Browser verification (Requirement 27)
+  - [x] 34.1 Extend `tests/e2e/verify-app.ts`: real-index lookup, live-check wording with a mocked network, the new fixtures
+    - _Requirements: 27.3_
+
+- [x] 35. Final checkpoint for tasks 15, 16 and 29-34
+  - Run `npm test`, `npm run typecheck`, `npm run build`, `npm run verify:runtime`; report what failed.
 
 ## Notes
 

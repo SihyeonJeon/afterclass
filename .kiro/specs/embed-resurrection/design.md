@@ -528,6 +528,36 @@ Consolidates everything measured in this section so no claim floats free of its 
 - **Unit/example tests**: Sense HAT shim call coverage (supported calls return the fixed Emulated_Values; unsupported calls raise `AttributeError` and are named by `scanSenseHatCalls`); LED matrix cell rendering via DOM property assignment, not `innerHTML`; `buildRunnerCsp` output contains exactly one new origin; Processing canvas creation/Stop-timing against the `processing-sketch.py` fixture, parameterized by whichever engine(s) are shipped; the fixed-fixture classifier/Engine_Table agreement test described above; per-engine regression runs of the existing Requirement 5 example tests.
 - **E2E (`tests/e2e/`, `npm run test:e2e`)**: the Verify_Script (`tests/e2e/verify-runtime-fidelity.ts`) runs every Fidelity_Fixture under every shipped engine in a real browser, writes the Engine_Table data consumed by the agreement test above, and exits non-zero if any fixture did not run (Req 21.5). Its own report-writing step reuses the same "counts sum to total" invariant as Property 23 below, by calling the same pure report-builder the property test exercises — so the e2e script and the property test share one implementation of "did the counts add up," rather than each re-deriving it.
 
+## Revision: engine default, archived images, real index, live check, proxy (Requirements 22-27)
+
+### Engine default per type (Req 22)
+
+`chooseEngine(constructs, type)` in `core/src/fidelity.ts` takes the lesson type. `DEFAULT_ENGINE_BY_TYPE` is `python: fork`, `python3: stock`. Each `ENGINE_CHOICE` entry records what the rows show for one construct: `fork` (only the fork produced the expected result), `stock` (only stock did) or `either`. A lesson gets the other engine only when its scanned constructs require it and do not also require the type default's opposite; a lesson that needs both gets the type default. Constructs the line scan cannot see (integer or tuple colours through variables, `loadImage` of an asset) have entries marked unscanned: for `python` the fork default covers them.
+
+Fixtures carry `expectedOutput`. `judgeOutput` turns a run that ended without an error but printed other text into `OutputMismatch`. This was added after an app check showed the fork printing `café` as `cafÃ©` in a literal that also had a backslash escape, which a "finished without error" measure had passed. That measurement produced the stock entries for non-ASCII literals and f-strings.
+
+The Runner reads an optional `?engine=stock|fork` query parameter on `runner.html`, used only by the Verify_Script to force an engine for the comparison; it chooses between two static same-origin engines and loads nothing else. The comparison table in `docs/runtime-fidelity.md` has one row per fixture: forced stock, forced fork, old default, current rule.
+
+### Archived images reach `loadImage` (Req 23)
+
+Cause found: the Runner set `Sk.imageProxy` to return the asset only when it was a string, and archived images are held as `Image` objects, so every `loadImage` call got `data:,` and ended in `IOError: [Errno 2] No such file or directory`. The proxy function now returns the archived URL string for a loaded asset (the `src` of the preloaded image) and `data:,` otherwise. `RunnerEnv.errorNote(error)` lets the Runner append a note to a failed run's output. With the mode off and assets used, the note reads "This lesson needs N images that Trinket hosted..." and names the control. With the mode on and an image that failed, the note names it.
+
+`core/src/fidelity.ts` gains `scanCircularImports(files)`: a file other than `main.py` that imports `main`, while `main.py` imports that file. The classifier adds a note and keeps `runs with notes`. The note says "when a name is used before it is defined" because CPython runs some circular shapes without error (checked on three shapes by hand). Nothing in the Runner changes for that lesson.
+
+### Index format changes (Req 24)
+
+Tuples become `[id, type, timestamp, originalUrl, status]`; the decoder accepts exactly five elements. Only 10 and 12 character IDs are written; 24-character IDs (6,021 distinct ones in the crawl) are skipped and counted, because the reference parser does not read them. The manifest gains `complete: boolean`, `missing: string[]` (entries like `python:page 3` or `glowscript`), `totalsByType`, and `captureCutoff`. A pure `core/src/index-build.ts` holds the row parsing and the best-capture choice (`chooseBest`): eligible rows are status 200, `text/html`, valid trinket embed URL, timestamp below `20260831000000`; the greatest timestamp wins, ties go to the smaller original URL text. `scripts/build-index.ts` does the I/O: sequential pages through `ia-client` with a disk cache, resumable, a total time budget, and a manifest written even when partial. Each row's type is read from its own address, not from the query that returned it (the `python` prefix also returned `python3` addresses). The query uses `sort=reverse` and `to=20260830235959` so that `collapse=urlkey` keeps the newest eligible capture per URL key; without them it keeps the oldest, and the newest may be the shutdown notice.
+
+The sample index used by the fixture scenarios moves to `tests/fixtures/index/`. The e2e server serves it at `/index/` for fixture scenarios and serves `dist/index/` for the real-index scenario.
+
+### Live check (Req 25)
+
+`core/src/live-check.ts` (pure): `buildAvailabilityUrl(originalUrl)`, `parseAvailability(json, trinketId)` returning a `LiveCheckOutcome`, and `liveCheckTargets(reference)` (the original URLs to try: the one type, or `python` then `python3` for a bare ID). `app/src/adapters/live-check.ts` does the `fetch` with a 10 s abort, 4 in flight and a 100-reference cap. `applyLiveCheck(results, outcomes)` in core produces the final `LookupResult` with a `basis` field (`index`, `live check found`, `live check nothing`, `live check unavailable`) that the UI turns into text. The status set stays three values.
+
+### Proxy (Req 27)
+
+`proxy/src/handler.ts` is platform-free: it takes `(request, deps)` with injected `fetch`, `cache` (get/put), `now`, `contactUrl`, `limiter`. `proxy/src/worker.ts` binds it to Cloudflare Workers (`caches.default`, `CF-Connecting-IP`, a `CONTACT_URL` variable). `proxy/src/local.ts` runs it on `node:http` for local use. Size cap 2 MB checked on `Content-Length` and while reading. Rate limit: a fixed window per client key, 30 requests per minute, in memory per isolate (documented as best effort). `proxy/README.md` has the deployment steps.
+
 ## Correctness Properties
 
 *A property is a characteristic or behavior that should hold true across all valid executions of a system — essentially, a formal statement about what the system should do. Properties serve as the bridge between human-readable specifications and machine-verifiable correctness guarantees.*

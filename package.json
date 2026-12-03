@@ -16,7 +16,8 @@
     "verify:runtime": "npm run build && tsx tests/e2e/verify-app.ts --runtime",
     "verify:app": "npm run build && tsx tests/e2e/verify-app.ts",
     "build:index": "tsx scripts/build-index.ts",
-    "test:e2e": "playwright test --config tests/e2e/playwright.config.ts"
+    "test:e2e": "playwright test --config tests/e2e/playwright.config.ts",
+    "proxy:local": "tsx proxy/src/local.ts"
   },
   "dependencies": {
     "fflate": "^0.8.2"

@@ -18,6 +18,7 @@ const entry: IndexEntry = {
   type: 'python',
   newestCaptureTimestamp: '20240115123456',
   originalUrl: 'https://trinket.io/embed/python/007ce36640?toggleCode=true',
+  httpStatus: 200,
 };
 const lesson: Lesson = {
   files: [{ name: 'main.py', content: 'print("hi")' }],

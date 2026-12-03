@@ -1,8 +1,8 @@
 /**
  * Regression checks for each shipped engine (task 22.4, Req 16.7, 16.9).
  * Original lessons written for this project. Each check runs through the built Runner
- * under the stock engine and under the fork engine; the fork variant adds one line that
- * only the fork runs (an integer turtle colour), which is how the Runner is made to pick it.
+ * under the stock engine and under the fork engine, each forced with `runner.html?engine=`
+ * (the Runner's default for `python` is the fork, so the stock engine has to be asked for).
  */
 
 import type { Browser } from "@playwright/test";
@@ -10,18 +10,13 @@ import type { EngineName } from "../../core/src/engine-report";
 import { RUNNER_STOP_TIMEOUT_MS } from "../../core/src/limits";
 import { ENGINE_LABEL } from "../../core/src/fidelity";
 import { runInRunner, type RunnerServers } from "./runner-session";
+import { LESSON_DEFECT_FIXTURES, RUNTIME_FIXTURES } from "../fixtures/runtime/index";
 
 export interface RegressionResult {
   engine: EngineName;
   check: string;
   passed: boolean;
   detail: string;
-}
-
-const FORK_LINES = "import turtle\nturtle.Turtle().color(255, 0, 0)\n";
-
-function forEngine(engine: EngineName, code: string): string {
-  return engine === "fork" ? FORK_LINES + code : code;
 }
 
 export async function runRegressionChecks(browser: Browser, servers: RunnerServers): Promise<RegressionResult[]> {
@@ -36,10 +31,10 @@ export async function runRegressionChecks(browser: Browser, servers: RunnerServe
     try {
       const r = await runInRunner(browser, servers, {
         files: [
-          { name: "main.py", content: forEngine(engine, "import helper\nprint(helper.greet('x'))\n") },
+          { name: "main.py", content: "import helper\nprint(helper.greet('x'))\n" },
           { name: "helper.py", content: "def greet(n):\n    return 'hello ' + n\n" },
         ],
-      });
+      }, { engine });
       add("imports between lesson files", r.observed.kind === "finished normally" && r.output.includes("hello x"), JSON.stringify(r.observed) + r.output.slice(0, 120));
       add(`runner uses the ${engine} engine (${label})`, r.engineNote.includes(label), r.engineNote);
       // Sandbox and requests are properties of the page, checked on this run.
@@ -60,10 +55,10 @@ export async function runRegressionChecks(browser: Browser, servers: RunnerServe
     try {
       const r = await runInRunner(browser, servers, {
         files: [
-          { name: "main.py", content: forEngine(engine, "f = open('data.txt')\nprint(f.read().strip())\nf.close()\n") },
+          { name: "main.py", content: "f = open('data.txt')\nprint(f.read().strip())\nf.close()\n" },
           { name: "data.txt", content: "from a lesson file\n" },
         ],
-      });
+      }, { engine });
       add("open() of a lesson file", r.observed.kind === "finished normally" && r.output.includes("from a lesson file"), JSON.stringify(r.observed) + r.output.slice(0, 120));
     } catch (e) {
       add("open() of a lesson file", false, String(e).split("\n")[0] ?? "");
@@ -73,8 +68,8 @@ export async function runRegressionChecks(browser: Browser, servers: RunnerServe
       const r = await runInRunner(
         browser,
         servers,
-        { files: [{ name: "main.py", content: forEngine(engine, "name = input('Your name? ')\nprint('hi ' + name)\n") }] },
-        { inputs: ["Ada"] },
+        { files: [{ name: "main.py", content: "name = input('Your name? ')\nprint('hi ' + name)\n" }] },
+        { inputs: ["Ada"], engine },
       );
       add("input() prompting", r.observed.kind === "finished normally" && r.output.includes("hi Ada"), JSON.stringify(r.observed) + r.output.slice(0, 120));
     } catch (e) {
@@ -85,8 +80,8 @@ export async function runRegressionChecks(browser: Browser, servers: RunnerServe
       const r = await runInRunner(
         browser,
         servers,
-        { files: [{ name: "main.py", content: forEngine(engine, "n = 0\nwhile True:\n    n = n + 1\n") }] },
-        { stopAfterMs: 600, timeoutMs: 15_000 },
+        { files: [{ name: "main.py", content: "n = 0\nwhile True:\n    n = n + 1\n" }] },
+        { stopAfterMs: 600, timeoutMs: 15_000, engine },
       );
       add(
         `Stop within ${RUNNER_STOP_TIMEOUT_MS} ms (measured ${r.stopMs ?? "n/a"} ms)`,
@@ -171,6 +166,65 @@ export async function runRegressionChecks(browser: Browser, servers: RunnerServe
     );
   } catch (e) {
     addAsset("archived images", false, String(e).split("\n")[0] ?? "");
+  }
+  // Engine default per type (Req 22.4, 22.6): no construct in these lessons.
+  const addDefault = (check: string, passed: boolean, detail = ""): void => {
+    out.push({ engine: "fork", check, passed, detail: passed ? "" : detail });
+  };
+  try {
+    const py = await runInRunner(browser, servers, { files: [{ name: "main.py", content: "print('x')\n" }], language: "python" });
+    const py3 = await runInRunner(browser, servers, { files: [{ name: "main.py", content: "print('x')\n" }], language: "python3" });
+    addDefault("default engine: type python uses the fork, type python3 the stock engine", py.engineNote.includes(ENGINE_LABEL.fork) && py3.engineNote.includes(ENGINE_LABEL.stock), `${py.engineNote} | ${py3.engineNote}`);
+  } catch (e) {
+    addDefault("default engine per type", false, String(e).split("\n")[0] ?? "");
+  }
+
+  // loadImage reaches the archived images (Req 23.1, 23.2). The archive is a stand-in serving a 1x1 GIF.
+  const load = RUNTIME_FIXTURES.find((f) => f.name === "processing-loadimage");
+  if (load !== undefined) {
+    const lesson = { files: load.lesson.files, assetNames: load.lesson.assetNames, assetReferences: load.lesson.assetReferences };
+    const touched = (urls: string[]): string[] => urls.filter((u) => u.startsWith("https://web.archive.org/") || u.includes("assets.example.test"));
+    try {
+      const off = await runInRunner(browser, servers, lesson, { fakeArchive: "image", timeoutMs: 25_000 });
+      addDefault(
+        "loadImage with archived images off: no request, and the message says the lesson needs 1 image that Trinket hosted and names the control",
+        off.observed.kind === "finished with a failure" &&
+          touched(off.requests).length === 0 &&
+          off.output.includes("This lesson needs 1 image that Trinket hosted") &&
+          off.output.includes("load archived images from web.archive.org"),
+        `requests=${touched(off.requests).join(",")} output=${off.output.slice(0, 300)}`,
+      );
+      const on = await runInRunner(browser, servers, { ...lesson, archivedImageMode: true }, { fakeArchive: "image", timeoutMs: 25_000 });
+      const req = touched(on.requests);
+      addDefault(
+        "loadImage with archived images on: the archived address is requested and the sketch finishes",
+        on.observed.kind === "finished normally" && req.length >= 1 && req.every((u) => u === "https://web.archive.org/web/20200102030405im_/https://assets.example.test/fixture/badge.png"),
+        `requests=${req.join(",")} result=${JSON.stringify(on.observed)} output=${on.output.slice(0, 200)}`,
+      );
+      const failing = await runInRunner(browser, servers, { ...lesson, archivedImageMode: true }, { fakeArchive: "fail", timeoutMs: 25_000 });
+      addDefault(
+        "loadImage with archived images on and the archive failing: the image is named",
+        failing.output.includes("badge.png") && failing.output.includes("web.archive.org"),
+        `output=${failing.output.slice(0, 300)}`,
+      );
+    } catch (e) {
+      addDefault("loadImage and archived images", false, String(e).split("\n")[0] ?? "");
+    }
+  }
+
+  // A module that imports main (Req 23.4): the note is shown, Run is still offered, and the run is not special-cased.
+  const circ = LESSON_DEFECT_FIXTURES.find((f) => f.name === "circular-import");
+  if (circ !== undefined) {
+    try {
+      const r = await runInRunner(browser, servers, { files: circ.lesson.files }, { timeoutMs: 20_000 });
+      addDefault(
+        "circular import through main: note shown, Run offered, the run ends in the lesson's own AttributeError",
+        /A module imports main \(events\.py\).*also fails in standard Python/.test(r.importsNote) && r.observed.kind === "finished with a failure" && r.observed.errorType === "AttributeError",
+        `note=${r.importsNote.slice(0, 120)} result=${JSON.stringify(r.observed)}`,
+      );
+    } catch (e) {
+      addDefault("circular import through main", false, String(e).split("\n")[0] ?? "");
+    }
   }
   return out;
 }

@@ -29,7 +29,8 @@ import {
 import { RUNNER_STOP_TIMEOUT_MS } from "../../core/src/limits";
 import { FIXTURES, type Fixture } from "../fixtures/index";
 import { buildVerifyReport, renderVerifyReportText } from "../../core/src/engine-report";
-import { measureFixtureTable, measureRunnerRows, measureVariants, writeDocTables, writeEngineTable } from "./engine-table";
+import { measureFixtureTable, measureLessonDefects, measureRunnerRows, measureVariants, writeDocTables, writeEngineTable } from "./engine-table";
+import { measureDefaultComparison, renderComparisonMarkdown } from "./default-comparison";
 import { launch, serveHarness } from "./runtime-measure";
 import { serveRunner } from "./runner-session";
 import { RUNTIME_FIXTURES } from "../fixtures/runtime/index";
@@ -102,18 +103,26 @@ function listen(server: Server): Promise<string> {
   });
 }
 
-/** Serves dist/ at "/" and again at SUB_PATH. Like Pages: CORS *, no directory listing. */
-async function serveDist(): Promise<Served> {
+const FIXTURE_INDEX = join(ROOT, "tests", "fixtures", "index");
+
+/**
+ * Serves dist/ at "/" and again at SUB_PATH. Like Pages: CORS *, no directory listing.
+ * With `fixtureIndex` the files under /index/ come from tests/fixtures/index/ (the made-up IDs
+ * of the fixtures) instead of the real index in dist/. Without it, the built index is served.
+ */
+async function serveDist(fixtureIndex = false): Promise<Served> {
   const server = createServer((req, res) => {
     void (async () => {
       const url = new URL(req.url ?? "/", "http://x");
       let path = decodeURIComponent(url.pathname);
       if (path.startsWith(SUB_PATH)) path = "/" + path.slice(SUB_PATH.length);
       if (path.endsWith("/")) path += "index.html";
-      const file = normalize(join(DIST, path));
+      const overlay = fixtureIndex && path.startsWith("/index/");
+      const root = overlay ? FIXTURE_INDEX : DIST;
+      const file = normalize(join(root, overlay ? path.slice("/index/".length) : path));
       res.setHeader("Access-Control-Allow-Origin", "*");
       res.setHeader("Cache-Control", "no-store");
-      if (!file.startsWith(DIST + sep) || !existsSync(file) || !statSync(file).isFile()) {
+      if (!file.startsWith(root + sep) || !existsSync(file) || !statSync(file).isFile()) {
         res.statusCode = 404;
         res.setHeader("Content-Type", "text/plain");
         res.end("not found");
@@ -557,9 +566,10 @@ async function phoneScenario(browser: Browser, appOrigin: string, sample: Recove
 
   await step("phone results and lesson", async () => {
     await page.goto(`${appOrigin}/`);
-    await page.locator("#paste-sample").click();
+    await page.locator("#paste-input").fill(FIXTURES.filter((f) => f.expectedExtraction === "ok").map((f) => f.originalUrl).join("\n"));
+    await page.locator("#paste-submit").click();
     await page.locator(".result-row").first().waitFor();
-    await overflow("sample results", page);
+    await overflow("results", page);
 
     // Keyboard reaches a Recover button without a mouse.
     await page.locator("#paste-input").focus();
@@ -608,6 +618,189 @@ async function phoneScenario(browser: Browser, appOrigin: string, sample: Recove
   await s.context.close();
 }
 
+
+/* ---------- scenarios: first screen, real index, live check ---------- */
+
+const ODDS_TEXT =
+  "Of 60 embed IDs sampled from public GitHub files, the archive answered for 41, and 9 of those 41 had a usable capture.";
+
+async function firstScreenScenario(browser: Browser, origin: string): Promise<void> {
+  group("First screen wording");
+  const s = await newSession(browser, [origin]);
+  const page = await s.context.newPage();
+  await step("first screen", async () => {
+    await page.goto(`${origin}/`);
+    const body = (await page.locator("main").textContent()) ?? "";
+    check("recovery odds read: 60 sampled, 41 answered, 9 of those 41 usable", body.replace(/\s+/g, " ").includes(ODDS_TEXT), body.slice(0, 400));
+    check('the 41 is not called "a random sample"', !/random sample of 41/i.test(body));
+    const note = (await page.locator("#live-check-note").textContent()) ?? "";
+    check(
+      "the paste box says the live check is the only third-party request, naming archive.org",
+      note.includes("archive.org") && note.includes("only third-party request"),
+      note,
+    );
+    const csp = (await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute("content")) ?? "";
+    const connect = csp.split("; ").find((d) => d.startsWith("connect-src")) ?? "";
+    check("page CSP connect-src is the app and https://archive.org only", connect === "connect-src 'self' https://archive.org", connect);
+  });
+  assertSessionClean("first screen", s, [origin]);
+  await s.context.close();
+}
+
+/** An ID taken from the built index, so the check follows the index that ships. */
+function indexedId(prefix: string): { id: string; type: string; timestamp: string; url: string } | undefined {
+  const text = readFileSync(join(DIST, "index", `${prefix}.json`), "utf8");
+  const tuple = (JSON.parse(text) as [string, string, string, string, number][])[0];
+  return tuple === undefined ? undefined : { id: tuple[0], type: tuple[1], timestamp: tuple[2], url: tuple[3] };
+}
+
+async function realIndexScenario(browser: Browser, origin: string): Promise<void> {
+  group("Lookup in the built index (status only; no lesson is fetched or stored)");
+  const manifest = JSON.parse(readFileSync(join(DIST, "index", "manifest.json"), "utf8")) as { entryCount: number; complete?: boolean; shardPrefixes: string[] };
+  check(`built index has entries (${manifest.entryCount})`, manifest.entryCount > 0);
+  const hit = indexedId("00");
+  if (hit === undefined) {
+    check("shard 00 has an entry to look up", false);
+    return;
+  }
+  const s = await newSession(browser, [origin]);
+  const page = await s.context.newPage();
+  await step("real index lookup", async () => {
+    await page.goto(`${origin}/`);
+    await page.locator("#paste-input").fill(`<iframe src="${hit.url}"></iframe>`);
+    await page.locator("#paste-submit").click();
+    const row = page.locator(".result-row");
+    await row.first().waitFor();
+    const badge = (await row.first().locator(".badge").textContent()) ?? "";
+    const note = (await row.first().locator(".result-note").textContent()) ?? "";
+    check(`indexed ID ${hit.id} (${hit.type}, ${hit.timestamp.slice(0, 8)}) shows exactly one status: recoverable`, (await row.count()) === 1 && badge === "recoverable", `rows=${await row.count()} badge=${badge}`);
+    check("the note says an archived capture exists in the index and has not been retrieved", note.includes("exists in the index") && note.includes("not been retrieved"), note);
+    check("the capture date shown is the indexed one", ((await row.first().textContent()) ?? "").includes(`${hit.timestamp.slice(0, 4)}-${hit.timestamp.slice(4, 6)}-${hit.timestamp.slice(6, 8)}`));
+    const urls = s.requests;
+    check("no live check was made for an indexed ID", !urls.some((u) => u.includes("archive.org")), urls.filter((u) => u.includes("archive.org")).join(", "));
+    check("only the shard needed was requested, and no CDX request", urls.filter((u) => u.includes("/index/")).every((u) => /\/index\/(manifest|[0-9a-f]{2})\.json$/.test(u)) && !urls.some((u) => u.includes("cdx")));
+  });
+  assertSessionClean("real index lookup", s, [origin]);
+  await s.context.close();
+
+  // The sample button: its indexed IDs resolve against the built index.
+  const s2 = await newSession(browser, [origin], { block: false });
+  const p2 = await s2.context.newPage();
+  await p2.route("https://archive.org/wayback/available**", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ archived_snapshots: {} }) }));
+  await step("sample button", async () => {
+    await p2.goto(`${origin}/`);
+    await p2.locator("#paste-sample").click();
+    await p2.locator(".result-row").first().waitFor();
+    await p2.locator(".result-row .badge").nth(2).waitFor();
+    const badges = await p2.locator(".result-row .badge").allTextContents();
+    check(`sample shows recoverable for its indexed IDs and one more status for the made-up one (${badges.join(", ")})`, badges.filter((b) => b === "recoverable").length >= 2 && badges.length >= 3, badges.join(","));
+  });
+  await s2.context.close();
+}
+
+type Answer = { kind: "json"; body: unknown } | { kind: "abort" } | { kind: "status"; status: number };
+
+async function liveCheckScenario(browser: Browser, origin: string): Promise<void> {
+  group("Live check wording, with the archive's answer mocked");
+  const MISS_A = "deadbeef01";
+  const MISS_B = "deadbeef02";
+  const MISS_C = "deadbeef03";
+  const MISS_D = "deadbeef04";
+  const idsInIndex = (id: string): boolean => {
+    try {
+      return readFileSync(join(DIST, "index", `${id.slice(0, 2)}.json`), "utf8").includes(`"${id}"`);
+    } catch {
+      return false;
+    }
+  };
+  check("the made-up IDs are not in the built index", ![MISS_A, MISS_B, MISS_C, MISS_D].some(idsInIndex));
+
+  const answers: Record<string, Answer> = {
+    [MISS_A]: {
+      kind: "json",
+      body: { archived_snapshots: { closest: { status: "200", available: true, timestamp: "20230607045248", url: `http://web.archive.org/web/20230607045248/https://trinket.io/embed/python/${MISS_A}` } } },
+    },
+    [MISS_B]: { kind: "json", body: { archived_snapshots: {} } },
+    [MISS_C]: { kind: "abort" },
+    [MISS_D]: { kind: "json", body: { archived_snapshots: {}, error: { code: "timeout", message: "client timeout at 5.0 seconds" } } },
+  };
+  const s = await newSession(browser, [origin]);
+  const asked: string[] = [];
+  await s.context.route("https://archive.org/wayback/available**", (route) => {
+    const u = new URL(route.request().url());
+    asked.push(u.href);
+    const target = u.searchParams.get("url") ?? "";
+    const id = Object.keys(answers).find((k) => target.endsWith(`/${k}`));
+    const a = id === undefined ? undefined : answers[id];
+    if (a === undefined) return route.fulfill({ status: 500, body: "unexpected" });
+    if (a.kind === "abort") return route.abort("failed");
+    if (a.kind === "status") return route.fulfill({ status: a.status, body: "" });
+    return route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(a.body) });
+  });
+  const page = await s.context.newPage();
+  await step("live check results", async () => {
+    await page.goto(`${origin}/`);
+    await page.locator("#paste-input").fill([MISS_A, MISS_B, MISS_C, MISS_D].map((i) => `https://trinket.io/embed/python/${i}`).join("\n"));
+    await page.locator("#paste-submit").click();
+    await page.locator(".result-row").nth(3).waitFor();
+    const row = (id: string) => page.locator(".result-row", { hasText: id });
+    const badge = async (id: string) => (await row(id).locator(".badge").textContent()) ?? "";
+    const note = async (id: string) => (await row(id).locator(".result-note").textContent()) ?? "";
+
+    check("found by live check: status recoverable", (await badge(MISS_A)) === "recoverable", await badge(MISS_A));
+    const nA = await note(MISS_A);
+    check("found by live check: wording says found by live check and not in the shipped index", nA.includes("Found by live check") && nA.includes("not in our shipped index"), nA);
+    check("found by live check: a Recover button is offered", (await row(MISS_A).getByRole("button", { name: `Recover this lesson: ${MISS_A}` }).count()) === 1);
+
+    check("nothing found: status not captured", (await badge(MISS_B)) === "not captured", await badge(MISS_B));
+    const nB = await note(MISS_B);
+    check(
+      "nothing found: says not in our index, live check found nothing, misses query-string captures, and is not proof",
+      nB.includes("Not in our index, and the live check found nothing.") && nB.includes("query string") && nB.includes("not proof that no capture exists"),
+      nB,
+    );
+    check("nothing found: never says no archived copy exists", !/no archived copy (was found|exists)/i.test(nB));
+
+    for (const id of [MISS_C, MISS_D]) {
+      check(`live check unavailable (${id === MISS_C ? "request fails" : "archive reports an error"}): status lookup unavailable`, (await badge(id)) === "lookup unavailable", await badge(id));
+      const n = await note(id);
+      check("live check unavailable: says it could not be completed and we do not know", n.includes("the live check could not be completed") && n.includes("We do not know whether a capture exists"), n);
+      check("live check unavailable: does not say not captured", !/not captured/i.test(n));
+    }
+    const summary = (await page.locator("#results-mount .hint").first().textContent()) ?? "";
+    check("summary counts one recoverable, one not captured, two lookup unavailable", /1 recoverable, 1 not captured, 2 lookup unavailable/.test(summary), summary);
+
+    check("every live request went to https://archive.org/wayback/available only", asked.length > 0 && asked.every((u) => u.startsWith("https://archive.org/wayback/available?")), asked.join(", "));
+    const foreign = s.requests.filter((u) => {
+      const o = originOf(u);
+      return o !== null && o !== origin && o !== "https://archive.org";
+    });
+    check("no other third-party request was made", foreign.length === 0, foreign.join(", "));
+  });
+  await s.context.close();
+
+  // A partial index is said so.
+  const s2 = await newSession(browser, [origin]);
+  const p2 = await s2.context.newPage();
+  await s2.context.route("https://archive.org/wayback/available**", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ archived_snapshots: {} }) }));
+  await p2.route("**/index/manifest.json", async (route) => {
+    const res = await route.fetch();
+    const m = (await res.json()) as Record<string, unknown>;
+    await route.fulfill({ response: res, json: { ...m, complete: false, missing: ["html: page 1 (last status 502)"] } });
+  });
+  await step("partial index notice", async () => {
+    await p2.goto(`${origin}/`);
+    await p2.locator("#paste-input").fill(`https://trinket.io/embed/python/${MISS_B}`);
+    await p2.locator("#paste-submit").click();
+    await p2.locator(".result-row").first().waitFor();
+    const notice = p2.locator("#index-notice");
+    const text = (await notice.textContent()) ?? "";
+    check("a partial index is announced and names what is missing", (await notice.isVisible()) && text.includes("partial") && text.includes("html: page 1 (last status 502)"), text);
+    check("the miss text also names the partial index", ((await p2.locator(".result-note").first().textContent()) ?? "").includes("The shipped index is partial"));
+  });
+  await s2.context.close();
+}
+
 /* ---------- main ---------- */
 
 async function main(): Promise<void> {
@@ -615,8 +808,10 @@ async function main(): Promise<void> {
     console.error("dist/ is missing. Run `npm run build` first.");
     process.exit(2);
   }
-  const app = await serveDist();
-  console.log(`Serving dist/ at ${app.origin}/ and ${app.origin}${SUB_PATH}`);
+  const app = await serveDist(true);
+  const real = await serveDist(false);
+  console.log(`Serving dist/ at ${app.origin}/ and ${app.origin}${SUB_PATH} (index files from tests/fixtures/index/)`);
+  console.log(`Serving dist/ with the built index at ${real.origin}/`);
 
   let browser: Browser;
   try {
@@ -625,6 +820,7 @@ async function main(): Promise<void> {
     console.error("Could not launch Chromium here. Nothing was verified.");
     console.error(e instanceof Error ? e.message : String(e));
     app.server.close();
+    real.server.close();
     process.exit(3);
   }
   console.log(`Browser: Chromium ${browser.version()} (headless)`);
@@ -637,9 +833,13 @@ async function main(): Promise<void> {
     await snippetScenario(browser, app.origin, recovered);
     await subPathScenario(browser, app.origin);
     await phoneScenario(browser, app.origin, recovered.find((r) => r.fx.name === "print-lesson"));
+    await firstScreenScenario(browser, real.origin);
+    await realIndexScenario(browser, real.origin);
+    await liveCheckScenario(browser, real.origin);
   } finally {
     await browser.close();
     app.server.close();
+    real.server.close();
   }
 
   const failed = results.filter((r) => !r.ok);
@@ -657,9 +857,13 @@ async function runtimeMain(): Promise<void> {
     const variants = await measureVariants(browser, origin);
     const runnerServers = await serveRunner();
     let regression: Awaited<ReturnType<typeof runRegressionChecks>> = [];
+    let comparison: Awaited<ReturnType<typeof measureDefaultComparison>> = [];
+    let defects: Awaited<ReturnType<typeof measureLessonDefects>> = [];
     let runnerOutcomes: Awaited<ReturnType<typeof measureRunnerRows>> = [];
     try {
       runnerOutcomes = await measureRunnerRows(browser, runnerServers, new Date().toISOString().slice(0, 10));
+      comparison = await measureDefaultComparison(browser, runnerServers);
+      defects = await measureLessonDefects(browser, runnerServers);
       regression = await runRegressionChecks(browser, runnerServers);
     } finally {
       runnerServers.close();
@@ -671,10 +875,16 @@ async function runtimeMain(): Promise<void> {
       runnerRows: runnerReport.rows,
       runnerCounts: runnerReport.counts,
       runnerNotRun: runnerReport.notRun,
+      defaultComparison: comparison,
+      lessonDefects: defects,
     });
     const report = buildVerifyReport(outcomes);
-    writeDocTables(report, variants, regression, runnerReport);
-    console.log("Regression checks per shipped engine:");
+    writeDocTables(report, variants, regression, runnerReport, comparison, defects);
+    console.log("Engine default comparison (Runner, every fixture, forced engines):");
+    console.log(renderComparisonMarkdown(comparison));
+    console.log("\nLesson-defect fixtures (circular import):");
+    for (const d of defects) console.log(`${d.fixture}: ${JSON.stringify(d.result)}; note shown: ${d.noteShown}`);
+    console.log("\nRegression checks per shipped engine:");
     for (const r of regression) console.log(`regression ${r.engine}: ${r.passed ? "passed" : "FAILED"}: ${r.check}${r.passed ? "" : ` (${r.detail})`}`);
     console.log("\nRunner rows (what a visitor gets, with the predicted class):");
     console.log(renderVerifyReportText(runnerReport));

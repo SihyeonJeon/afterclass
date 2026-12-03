@@ -19,6 +19,7 @@ function result(id: string, status: LookupResult['status'] = 'recoverable'): Loo
     type: 'python',
     newestCaptureTimestamp: '20240115123456',
     originalUrl: `https://trinket.io/embed/python/${id}`,
+    httpStatus: 200,
   };
   return {
     reference: { trinketId: id, typeSegment: 'python', occurrenceCount: 2 },

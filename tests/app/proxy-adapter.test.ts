@@ -7,6 +7,7 @@ const entry: IndexEntry = {
   type: 'python',
   newestCaptureTimestamp: '20240101000000',
   originalUrl: 'https://trinket.io/embed/python/007ce36640?toggleCode=true',
+  httpStatus: 200,
 };
 const target = `https://web.archive.org/web/20240101000000id_/${entry.originalUrl}`;
 

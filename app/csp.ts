@@ -1,7 +1,10 @@
 /**
  * Content-Security-Policy for app/index.html (build tooling only; not bundled into the app).
- * connect-src allows the app origin and the configured proxy origin, nothing else.
+ * connect-src allows the app origin, the configured proxy origin and https://archive.org (the
+ * live check, Req 25), nothing else.
  */
+import { LIVE_CHECK_ORIGIN } from '../core/src/live-check';
+
 export function proxyOrigin(proxyUrl: string | undefined): string | undefined {
   const raw = proxyUrl?.trim();
   if (!raw) return undefined;
@@ -19,7 +22,7 @@ export function proxyOrigin(proxyUrl: string | undefined): string | undefined {
 
 export function buildCsp(proxyUrl: string | undefined, dev = false): string {
   const origin = proxyOrigin(proxyUrl);
-  const connect = ["'self'", ...(origin ? [origin] : []), ...(dev ? ['ws:', 'http:'] : [])];
+  const connect = ["'self'", LIVE_CHECK_ORIGIN, ...(origin ? [origin] : []), ...(dev ? ['ws:', 'http:'] : [])];
   const directives = [
     "default-src 'none'",
     "script-src 'self'",

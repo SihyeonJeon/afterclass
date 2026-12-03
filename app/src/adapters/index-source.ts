@@ -37,7 +37,27 @@ function decodeManifest(json: unknown): IndexManifest | null {
     return null;
   }
   if (typeof buildDate !== "string") return null;
-  return { shardPrefixes: shardPrefixes as string[], entryCount, buildDate };
+  const out: IndexManifest = { shardPrefixes: shardPrefixes as string[], entryCount, buildDate };
+  // Completeness fields are optional so an older manifest still loads; a wrong type is a bad manifest.
+  if ("complete" in o) {
+    if (typeof o.complete !== "boolean") return null;
+    out.complete = o.complete;
+  }
+  if ("missing" in o) {
+    if (!Array.isArray(o.missing) || !o.missing.every((m) => typeof m === "string")) return null;
+    out.missing = o.missing as string[];
+  }
+  if ("totalsByType" in o) {
+    const t = o.totalsByType;
+    if (typeof t !== "object" || t === null || Array.isArray(t)) return null;
+    if (!Object.values(t).every((n) => typeof n === "number")) return null;
+    out.totalsByType = t as Record<string, number>;
+  }
+  if ("captureCutoff" in o) {
+    if (typeof o.captureCutoff !== "string") return null;
+    out.captureCutoff = o.captureCutoff;
+  }
+  return out;
 }
 
 export function createIndexSource(options: IndexSourceOptions = {}): IndexSource {

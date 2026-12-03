@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createIndexSource, type FetchLike } from '../../app/src/adapters/index-source';
 
 const base = 'https://example.test/app/';
-const good = [['007ce36640', 'python', '20240101000000', 'https://trinket.io/embed/python/007ce36640']];
+const good = [['007ce36640', 'python', '20240101000000', 'https://trinket.io/embed/python/007ce36640?toggleCode=true', 200]];
 const manifest = { shardPrefixes: ['00'], entryCount: 1, buildDate: '2026-01-01' };
 
 function setup(routes: Record<string, () => { ok?: boolean; status?: number; json?: unknown } | Error>) {
@@ -31,6 +31,19 @@ describe('index source', () => {
     expect(urls.some((u) => u.includes('cdx'))).toBe(false);
   });
 
+  it('reads the completeness fields of a partial manifest', async () => {
+    const partial = { ...manifest, complete: false, missing: ['html: page 1 (last status 502)'], totalsByType: { python: 1 }, captureCutoff: '20260831000000' };
+    const { source } = setup({ [`${base}index/manifest.json`]: () => ({ json: partial }) });
+    expect(await source.loadManifest()).toEqual({ ok: true, manifest: partial });
+  });
+
+  it('rejects malformed completeness fields', async () => {
+    const url = `${base}index/manifest.json`;
+    for (const bad of [{ complete: 'no' }, { missing: 'x' }, { missing: [1] }, { totalsByType: [] }, { totalsByType: { python: 'x' } }, { captureCutoff: 5 }]) {
+      expect(await setup({ [url]: () => ({ json: { ...manifest, ...bad } }) }).source.loadManifest()).toEqual({ ok: false });
+    }
+  });
+
   it('fails the manifest on HTTP error, thrown fetch, bad JSON shape', async () => {
     const url = `${base}index/manifest.json`;
     expect(await setup({ [url]: () => ({ ok: false, status: 503 }) }).source.loadManifest()).toEqual({ ok: false });
@@ -46,7 +59,7 @@ describe('index source', () => {
     expect(await setup({ [url]: () => ({ ok: false, status: 500 }) }).source.loadShard('ab')).toEqual({ ok: false });
     expect(await setup({ [url]: () => ({ ok: true, status: 204, json: [] }) }).source.loadShard('ab')).toEqual({ ok: false });
     expect(await setup({ [url]: () => new Error('x') }).source.loadShard('ab')).toEqual({ ok: false });
-    for (const bad of [{}, [['bad']], [good[0], 5]]) {
+    for (const bad of [{}, [['bad']], [good[0], 5], [['007ce36640', 'python', '20240101000000', 'https://trinket.io/embed/python/007ce36640']]]) {
       expect(await setup({ [url]: () => ({ json: bad }) }).source.loadShard('ab')).toEqual({ ok: false });
     }
   });

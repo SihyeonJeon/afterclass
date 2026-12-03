@@ -15,6 +15,14 @@ export interface IndexManifest {
   shardPrefixes: string[];
   entryCount: number;
   buildDate: string;
+  /** False when the crawl did not finish; `missing` then names what is absent. Absent in old manifests. */
+  complete?: boolean;
+  /** Types or pages the crawl did not get, for example `python: page 3`. */
+  missing?: string[];
+  /** Entries written per type. */
+  totalsByType?: Record<string, number>;
+  /** Captures at or after this timestamp were never eligible. */
+  captureCutoff?: string;
 }
 
 export type ShardLoadResult =
@@ -43,12 +51,13 @@ function isTypeSegment(value: unknown): value is TypeSegment {
 }
 
 /**
- * Decodes one shard tuple `[id, type, timestamp, originalUrl]` into an
+ * Decodes one shard tuple `[id, type, timestamp, originalUrl, httpStatus]` into an
  * IndexEntry. Returns null for anything malformed. Shared with the index builder.
  */
 export function decodeShardTuple(tuple: unknown): IndexEntry | null {
-  if (!Array.isArray(tuple) || tuple.length !== 4) return null;
-  const [id, type, timestamp, originalUrl] = tuple as unknown[];
+  if (!Array.isArray(tuple) || tuple.length !== 5) return null;
+  const [id, type, timestamp, originalUrl, httpStatus] = tuple as unknown[];
+  if (typeof httpStatus !== "number" || !Number.isInteger(httpStatus) || httpStatus < 100 || httpStatus > 599) return null;
   if (typeof id !== "string" || !/^(?:[0-9a-f]{10}|[0-9a-f]{12})$/.test(id)) return null;
   if (!isTypeSegment(type)) return null;
   if (typeof timestamp !== "string" || !TIMESTAMP_RE.test(timestamp)) return null;
@@ -58,14 +67,15 @@ export function decodeShardTuple(tuple: unknown): IndexEntry | null {
     type,
     newestCaptureTimestamp: timestamp,
     originalUrl,
+    httpStatus,
   };
 }
 
 /** Encodes an IndexEntry as a shard tuple (inverse of decodeShardTuple). */
 export function encodeShardTuple(
   entry: IndexEntry,
-): [string, TypeSegment, string, string] {
-  return [entry.trinketId, entry.type, entry.newestCaptureTimestamp, entry.originalUrl];
+): [string, TypeSegment, string, string, number] {
+  return [entry.trinketId, entry.type, entry.newestCaptureTimestamp, entry.originalUrl, entry.httpStatus];
 }
 
 /** Decodes a parsed shard JSON value. Returns null if it is not an array of valid tuples. */

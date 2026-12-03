@@ -9,6 +9,8 @@ import type { EmbedReference, LookupResult, ReferenceStatus } from "../../../cor
 export interface ResultsOptions {
   /** Called when the visitor chooses "Recover this lesson" on a recoverable row. */
   onSelectRecoverable(result: LookupResult): void;
+  /** Names what the shipped index is missing, when it is partial. */
+  indexPartial?: string[];
 }
 
 export function describeType(ref: EmbedReference): string {
@@ -23,19 +25,50 @@ export function describeCount(n: number): string {
   return n === 1 ? "appears once" : `appears ${n} times`;
 }
 
-/** The plain-language explanation shown under the badge. */
-export function describeStatus(result: LookupResult): string {
+export interface DescribeOptions {
+  /** Set when the shipped index is partial: names what is missing. */
+  indexPartial?: string[];
+}
+
+/** Text added when the manifest says the index is partial. */
+export function partialIndexSentence(missing: readonly string[]): string {
+  return `The shipped index is partial (missing: ${missing.join("; ")}), so a miss in it means less.`;
+}
+
+/** Added to the partial-index notice. */
+export const PARTIAL_INDEX_ADVICE = "Embeds not found in it are checked live at archive.org.";
+
+/** What the live check cannot see, said wherever the live check found nothing. */
+export const LIVE_CHECK_LIMIT_TEXT =
+  "The live check misses captures whose original address had a query string, such as ?toggleCode=true, so this is not proof that no capture exists.";
+
+/** The plain-language explanation shown under the badge. Says what was checked and no more. */
+export function describeStatus(result: LookupResult, options: DescribeOptions = {}): string {
+  const partial = options.indexPartial !== undefined && options.indexPartial.length > 0 ? ` ${partialIndexSentence(options.indexPartial)}` : "";
   switch (result.status) {
     case "recoverable":
-      return "An archived capture exists in the index. It has not been retrieved or run yet.";
+      return result.basis === "live check found"
+        ? "Found by live check at the Internet Archive. This embed is not in our shipped index. The capture has not been retrieved or run yet."
+        : "An archived capture exists in the index. It has not been retrieved or run yet.";
     case "not captured": {
-      const base =
-        "No archived copy was found, so this lesson cannot be recovered by this app.";
-      return result.capturedType !== undefined
-        ? `${base} The index holds this ID as type "${result.capturedType}", which differs from the type in your reference.`
-        : base;
+      if (result.capturedType !== undefined) {
+        return `Not recoverable as written: the index holds this ID as type "${result.capturedType}", which differs from the type in your reference.`;
+      }
+      if (result.basis === "live check nothing") {
+        return `Not in our index, and the live check found nothing. ${LIVE_CHECK_LIMIT_TEXT} This app cannot recover this lesson from what it found.${partial}`;
+      }
+      if (result.reference.typeSegment === "unrecognized") {
+        return "This embed type is not one the app recognizes, so no archived copy was looked for.";
+      }
+      return `Not in our index. The live check was not made for this embed.${partial}`;
     }
     case "lookup unavailable":
+      if (result.basis === "live check unavailable") {
+        return `Not in our index, and the live check could not be completed${result.liveCheckReason !== undefined ? ` (${result.liveCheckReason})` : ""}. We do not know whether a capture exists. Try again later.${partial}`;
+      }
+      if (result.basis === "live check skipped") {
+        return `Not in our index. This embed was not live-checked because ${result.liveCheckReason ?? "the live check was skipped"}. We do not know whether a capture exists.`;
+      }
       return "The capture index could not be loaded, so this embed was not checked. That does not mean it has no archived copy. Check your connection, then choose \"Look for these embeds\" again.";
   }
 }
@@ -81,14 +114,14 @@ function renderRow(doc: Document, result: LookupResult, options: ResultsOptions)
 
   const note = doc.createElement("p");
   note.className = "result-note";
-  note.textContent = describeStatus(result);
+  note.textContent = describeStatus(result, options.indexPartial !== undefined ? { indexPartial: options.indexPartial } : {});
 
   li.append(head, note);
 
   if (status === "recoverable" && result.entry !== undefined) {
     const when = doc.createElement("p");
     when.className = "hint";
-    when.textContent = `Newest indexed capture: ${formatTimestamp(result.entry.newestCaptureTimestamp)}.`;
+    when.textContent = `${result.basis === "live check found" ? "Capture found by live check" : "Newest indexed capture"}: ${formatTimestamp(result.entry.newestCaptureTimestamp)}.`;
 
     const button = doc.createElement("button");
     button.type = "button";

@@ -42,7 +42,7 @@ describe('fidelity display (Req 21.6, 21.7)', () => {
     const v = classifyLessonFidelity({ files: [{ name: 'main.py', content: 'print(1)\n' }], language: 'python' });
     const t = text(fidelityElements(document, v, 'Type note.'));
     expect(t).toContain('Fidelity class: runs.');
-    expect(t).toContain('Skulpt 1.2.0');
+    expect(t).toContain("Trinket's Skulpt fork 0.11.1.34");
     expect(t).toMatch(/A label predicts/);
   });
 });

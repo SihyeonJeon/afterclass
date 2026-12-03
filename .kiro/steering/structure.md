@@ -11,7 +11,7 @@ app/                   Vite web app (UI, runner, theme). Imports from core/ only
     ui/                paste box, results list, status badges, provenance panel
     runner/            Skulpt wrapper, engine loader (stock + fork), editor, output pane,
                        turtle canvas, Sense HAT emulator, Processing canvas, archived images
-    adapters/          manual.ts (paste/drop), proxy.ts (fetch via proxy)
+    adapters/          manual.ts (paste/drop), proxy.ts (fetch via proxy), index-source.ts, live-check.ts
     theme/             CSS, tokens, reduced-motion rules
   runner.html          static runner page; hosts the sandboxed lesson iframe
   public/
@@ -29,25 +29,32 @@ core/                  Pure TypeScript library. No DOM, no network, no Node-only
     adapter.ts         CaptureAdapter interface and error types
     index-lookup.ts    index types and lookup
     backoff.ts         retry/backoff policy shared by proxy and scripts (pure)
+    user-agent.ts      User-Agent text shared by proxy and scripts (pure)
+    index-build.ts     CDX row -> index entry rules, best capture per ID, shard text (pure)
+    live-check.ts      availability API: URL, answer reading, outcomes (pure)
     fidelity.ts        per-lesson-type fidelity classification
     batch.ts           per-reference status aggregation, summary text, report object
     types.ts
 scripts/               Node build scripts
+  config.ts            contact URL (env or gitignored file), User-Agent
   build-index.ts       CDX crawl -> app/public/index/ (manifest + shards)
   ia-client.ts         polite client: User-Agent, 2 concurrent, backoff, disk cache
   .cache/              gitignored response cache
 proxy/                 Serverless fetch proxy
-  src/handler.ts       allow-list check + fetch + CORS headers
+  src/handler.ts       allow-list check + fetch + cache + rate limit + CORS headers
+  src/worker.ts        Cloudflare Worker entry; src/local.ts runs it locally
+  wrangler.toml, README.md   deployment steps
   src/allow.ts         URL allow-list (shared logic imports from core/wayback-url)
 tests/
   core/                Vitest + fast-check properties and unit tests
   proxy/               allow-list tests
   scripts/             ia-client retry/concurrency tests (mocked network)
   fixtures/            original lessons, wrapped in trinketObject page shape
+                       (index/: sample index for the fixture IDs, used by the e2e server only)
                        (runtime/: the Fidelity_Fixtures for the engine measurement)
   e2e/                 browser checks: verify-app.ts (paste -> recover -> run -> replacement link),
                        verify-app.ts --runtime (engine table, Runner rows, regression checks)
-docs/                  encoding scheme, adapter contract, index format, fidelity notes
+docs/                  encoding scheme, adapter contract, index format, index-build totals, fidelity notes
 .github/workflows/     CI (test) and Pages deploy
 LICENSE                MIT
 README.md

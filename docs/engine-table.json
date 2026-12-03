@@ -111,7 +111,9 @@
       "engine": "fork",
       "engineVersion": "trinketapp/skulpt-dist 0.11.1.34",
       "result": {
-        "kind": "finished normally"
+        "kind": "finished with a failure",
+        "errorType": "OutputMismatch",
+        "message": "printed \"party ð time, cafÃ© \\\\ â\\n\" instead of the expected text"
       },
       "runDate": "2026-12-03"
     },
@@ -136,11 +138,93 @@
         "message": "TypeError: Cannot read properties of undefined (reading 'tp$name')"
       },
       "runDate": "2026-12-03"
+    },
+    {
+      "fixture": "turtle-color-variables",
+      "engine": "stock",
+      "engineVersion": "Skulpt 1.2.0",
+      "result": {
+        "kind": "finished with a failure",
+        "errorType": "ValueError",
+        "message": "bad color sequence"
+      },
+      "runDate": "2026-12-03"
+    },
+    {
+      "fixture": "turtle-color-variables",
+      "engine": "fork",
+      "engineVersion": "trinketapp/skulpt-dist 0.11.1.34",
+      "result": {
+        "kind": "finished normally"
+      },
+      "runDate": "2026-12-03"
+    },
+    {
+      "fixture": "turtle-color-tuple-variable",
+      "engine": "stock",
+      "engineVersion": "Skulpt 1.2.0",
+      "result": {
+        "kind": "finished with a failure",
+        "errorType": "ValueError",
+        "message": "bad color sequence"
+      },
+      "runDate": "2026-12-03"
+    },
+    {
+      "fixture": "turtle-color-tuple-variable",
+      "engine": "fork",
+      "engineVersion": "trinketapp/skulpt-dist 0.11.1.34",
+      "result": {
+        "kind": "finished normally"
+      },
+      "runDate": "2026-12-03"
+    },
+    {
+      "fixture": "processing-loadimage",
+      "engine": "stock",
+      "engineVersion": "Skulpt 1.2.0",
+      "result": {
+        "kind": "finished with a failure",
+        "errorType": "ExternalError",
+        "message": "TypeError: Cannot set properties of undefined (setting 'logger')"
+      },
+      "runDate": "2026-12-03"
+    },
+    {
+      "fixture": "processing-loadimage",
+      "engine": "fork",
+      "engineVersion": "trinketapp/skulpt-dist 0.11.1.34",
+      "result": {
+        "kind": "finished with a failure",
+        "errorType": "IOError",
+        "message": "[Errno 2] No such file or directory: 'badge.png'"
+      },
+      "runDate": "2026-12-03"
+    },
+    {
+      "fixture": "fstring-print",
+      "engine": "stock",
+      "engineVersion": "Skulpt 1.2.0",
+      "result": {
+        "kind": "finished normally"
+      },
+      "runDate": "2026-12-03"
+    },
+    {
+      "fixture": "fstring-print",
+      "engine": "fork",
+      "engineVersion": "trinketapp/skulpt-dist 0.11.1.34",
+      "result": {
+        "kind": "finished with a failure",
+        "errorType": "SyntaxError",
+        "message": "bad input"
+      },
+      "runDate": "2026-12-03"
     }
   ],
   "counts": {
-    "finished normally": 7,
-    "finished with a failure": 5,
+    "finished normally": 9,
+    "finished with a failure": 11,
     "did not finish": 0
   },
   "notRun": [],
@@ -158,9 +242,7 @@
       "engine": "fork",
       "variant": "Python 2 language flag (Sk.python2)",
       "result": {
-        "kind": "finished with a failure",
-        "errorType": "SyntaxError",
-        "message": "invalid string (possibly contains a unicode character)"
+        "kind": "finished normally"
       }
     },
     {
@@ -227,7 +309,7 @@
     },
     {
       "engine": "stock",
-      "check": "Stop within 2000 ms (measured 206 ms)",
+      "check": "Stop within 2000 ms (measured 203 ms)",
       "passed": true,
       "detail": ""
     },
@@ -275,7 +357,7 @@
     },
     {
       "engine": "fork",
-      "check": "Stop within 2000 ms (measured 204 ms)",
+      "check": "Stop within 2000 ms (measured 202 ms)",
       "passed": true,
       "detail": ""
     },
@@ -287,7 +369,7 @@
     },
     {
       "engine": "fork",
-      "check": "processing: Stop ends the draw loop within 2000 ms (measured 2 ms)",
+      "check": "processing: Stop ends the draw loop within 2000 ms (measured 1 ms)",
       "passed": true,
       "detail": ""
     },
@@ -312,6 +394,36 @@
     {
       "engine": "fork",
       "check": "archived images: a link that records the mode opens with it on, and the control to turn it off is shown",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "engine": "fork",
+      "check": "default engine: type python uses the fork, type python3 the stock engine",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "engine": "fork",
+      "check": "loadImage with archived images off: no request, and the message says the lesson needs 1 image that Trinket hosted and names the control",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "engine": "fork",
+      "check": "loadImage with archived images on: the archived address is requested and the sketch finishes",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "engine": "fork",
+      "check": "loadImage with archived images on and the archive failing: the image is named",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "engine": "fork",
+      "check": "circular import through main: note shown, Run offered, the run ends in the lesson's own AttributeError",
       "passed": true,
       "detail": ""
     }
@@ -339,8 +451,8 @@
     },
     {
       "fixture": "turtle-handlers",
-      "engine": "stock",
-      "engineVersion": "Skulpt 1.2.0",
+      "engine": "fork",
+      "engineVersion": "trinketapp/skulpt-dist 0.11.1.34",
       "result": {
         "kind": "finished normally"
       },
@@ -369,19 +481,304 @@
     },
     {
       "fixture": "sensehat-basic",
+      "engine": "fork",
+      "engineVersion": "trinketapp/skulpt-dist 0.11.1.34",
+      "result": {
+        "kind": "finished normally"
+      },
+      "runDate": "2026-12-03",
+      "predictedClass": "runs with notes"
+    },
+    {
+      "fixture": "turtle-color-variables",
+      "engine": "fork",
+      "engineVersion": "trinketapp/skulpt-dist 0.11.1.34",
+      "result": {
+        "kind": "finished normally"
+      },
+      "runDate": "2026-12-03",
+      "predictedClass": "runs"
+    },
+    {
+      "fixture": "turtle-color-tuple-variable",
+      "engine": "fork",
+      "engineVersion": "trinketapp/skulpt-dist 0.11.1.34",
+      "result": {
+        "kind": "finished normally"
+      },
+      "runDate": "2026-12-03",
+      "predictedClass": "runs"
+    },
+    {
+      "fixture": "processing-loadimage",
+      "engine": "fork",
+      "engineVersion": "trinketapp/skulpt-dist 0.11.1.34",
+      "result": {
+        "kind": "finished normally"
+      },
+      "runDate": "2026-12-03",
+      "predictedClass": "runs with notes"
+    },
+    {
+      "fixture": "fstring-print",
       "engine": "stock",
       "engineVersion": "Skulpt 1.2.0",
       "result": {
         "kind": "finished normally"
       },
       "runDate": "2026-12-03",
-      "predictedClass": "runs with notes"
+      "predictedClass": "runs"
     }
   ],
   "runnerCounts": {
-    "finished normally": 6,
+    "finished normally": 10,
     "finished with a failure": 0,
     "did not finish": 0
   },
-  "runnerNotRun": []
+  "runnerNotRun": [],
+  "defaultComparison": [
+    {
+      "fixture": "turtle-color-form",
+      "stock": {
+        "kind": "finished with a failure",
+        "errorType": "ValueError",
+        "message": "bad color sequence"
+      },
+      "fork": {
+        "kind": "finished normally"
+      },
+      "oldDefault": {
+        "engine": "fork",
+        "result": {
+          "kind": "finished normally"
+        }
+      },
+      "newDefault": {
+        "engine": "fork",
+        "result": {
+          "kind": "finished normally"
+        }
+      }
+    },
+    {
+      "fixture": "addshape-image",
+      "stock": {
+        "kind": "finished with a failure",
+        "errorType": "TypeError",
+        "message": "addshape() takes 1 positional argument but 3 were  given"
+      },
+      "fork": {
+        "kind": "finished normally"
+      },
+      "oldDefault": {
+        "engine": "fork",
+        "result": {
+          "kind": "finished normally"
+        }
+      },
+      "newDefault": {
+        "engine": "fork",
+        "result": {
+          "kind": "finished normally"
+        }
+      }
+    },
+    {
+      "fixture": "turtle-handlers",
+      "stock": {
+        "kind": "finished normally"
+      },
+      "fork": {
+        "kind": "finished normally"
+      },
+      "oldDefault": {
+        "engine": "stock",
+        "result": {
+          "kind": "finished normally"
+        }
+      },
+      "newDefault": {
+        "engine": "fork",
+        "result": {
+          "kind": "finished normally"
+        }
+      }
+    },
+    {
+      "fixture": "processing-sketch",
+      "stock": {
+        "kind": "finished with a failure",
+        "errorType": "ExternalError",
+        "message": "TypeError: Cannot set properties of undefined (setting 'logger')"
+      },
+      "fork": {
+        "kind": "finished normally"
+      },
+      "oldDefault": {
+        "engine": "fork",
+        "result": {
+          "kind": "finished normally"
+        }
+      },
+      "newDefault": {
+        "engine": "fork",
+        "result": {
+          "kind": "finished normally"
+        }
+      }
+    },
+    {
+      "fixture": "emoji-print",
+      "stock": {
+        "kind": "finished normally"
+      },
+      "fork": {
+        "kind": "finished with a failure",
+        "errorType": "OutputMismatch",
+        "message": "printed \"party ð time, cafÃ© \\\\ â\\n\" instead of the expected text"
+      },
+      "oldDefault": {
+        "engine": "stock",
+        "result": {
+          "kind": "finished normally"
+        }
+      },
+      "newDefault": {
+        "engine": "stock",
+        "result": {
+          "kind": "finished normally"
+        }
+      }
+    },
+    {
+      "fixture": "sensehat-basic",
+      "stock": {
+        "kind": "finished normally"
+      },
+      "fork": {
+        "kind": "finished normally"
+      },
+      "oldDefault": {
+        "engine": "stock",
+        "result": {
+          "kind": "finished normally"
+        }
+      },
+      "newDefault": {
+        "engine": "fork",
+        "result": {
+          "kind": "finished normally"
+        }
+      }
+    },
+    {
+      "fixture": "turtle-color-variables",
+      "stock": {
+        "kind": "finished with a failure",
+        "errorType": "ValueError",
+        "message": "bad color sequence"
+      },
+      "fork": {
+        "kind": "finished normally"
+      },
+      "oldDefault": {
+        "engine": "stock",
+        "result": {
+          "kind": "finished with a failure",
+          "errorType": "ValueError",
+          "message": "bad color sequence"
+        }
+      },
+      "newDefault": {
+        "engine": "fork",
+        "result": {
+          "kind": "finished normally"
+        }
+      }
+    },
+    {
+      "fixture": "turtle-color-tuple-variable",
+      "stock": {
+        "kind": "finished with a failure",
+        "errorType": "ValueError",
+        "message": "bad color sequence"
+      },
+      "fork": {
+        "kind": "finished normally"
+      },
+      "oldDefault": {
+        "engine": "stock",
+        "result": {
+          "kind": "finished with a failure",
+          "errorType": "ValueError",
+          "message": "bad color sequence"
+        }
+      },
+      "newDefault": {
+        "engine": "fork",
+        "result": {
+          "kind": "finished normally"
+        }
+      }
+    },
+    {
+      "fixture": "processing-loadimage",
+      "stock": {
+        "kind": "finished with a failure",
+        "errorType": "ExternalError",
+        "message": "TypeError: Cannot set properties of undefined (setting 'logger')"
+      },
+      "fork": {
+        "kind": "finished normally"
+      },
+      "oldDefault": {
+        "engine": "fork",
+        "result": {
+          "kind": "finished normally"
+        }
+      },
+      "newDefault": {
+        "engine": "fork",
+        "result": {
+          "kind": "finished normally"
+        }
+      }
+    },
+    {
+      "fixture": "fstring-print",
+      "stock": {
+        "kind": "finished normally"
+      },
+      "fork": {
+        "kind": "finished with a failure",
+        "errorType": "SyntaxError",
+        "message": "bad input"
+      },
+      "oldDefault": {
+        "engine": "stock",
+        "result": {
+          "kind": "finished normally"
+        }
+      },
+      "newDefault": {
+        "engine": "stock",
+        "result": {
+          "kind": "finished normally"
+        }
+      }
+    }
+  ],
+  "lessonDefects": [
+    {
+      "fixture": "circular-import",
+      "result": {
+        "kind": "finished with a failure",
+        "errorType": "AttributeError",
+        "message": "'<invalid type>' object has no attribute 'register'"
+      },
+      "predictedClass": "runs with notes",
+      "noteShown": true,
+      "runOffered": true
+    }
+  ]
 }

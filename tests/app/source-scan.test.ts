@@ -80,7 +80,13 @@ describe('source scan: HTML injection sinks (Req 13.9)', () => {
 const ALLOWED_HOSTS = new Set(['trinket.io', 'web.archive.org', 'www.w3.org']);
 const URL_RE = /https?:\/\/[^\s"'`<>)\]]+/g;
 
-function badUrls(texts: string[]): string[] {
+/**
+ * The live check's host. It is the one third-party request the main page makes (Req 25.7), so
+ * only the note that tells the visitor about it may spell its address.
+ */
+const LIVE_CHECK_HOST_FILES = ['app/src/ui/paste.ts'];
+
+function badUrls(texts: string[], extraAllowed: readonly string[] = []): string[] {
   const bad: string[] = [];
   for (const t of texts) {
     for (const m of t.match(URL_RE) ?? []) {
@@ -90,7 +96,7 @@ function badUrls(texts: string[]): string[] {
       } catch {
         host = m;
       }
-      if (!ALLOWED_HOSTS.has(host)) bad.push(m);
+      if (!ALLOWED_HOSTS.has(host) && !extraAllowed.includes(host)) bad.push(m);
     }
   }
   return bad;
@@ -113,9 +119,14 @@ describe('source scan: no third-party loads', () => {
   it('string literals in app code name only Trinket, Wayback or namespace hosts', () => {
     const problems: string[] = [];
     for (const f of APP_TS) {
-      problems.push(...badUrls(codeTokens(f).strings).map((u) => `${rel(f)}: ${u}`));
+      problems.push(...badUrls(codeTokens(f).strings, LIVE_CHECK_HOST_FILES.includes(rel(f)) ? ['archive.org'] : []).map((u) => `${rel(f)}: ${u}`));
     }
     expect(problems).toEqual([]);
+  });
+
+  it('the live check host appears in app code only in the visitor-facing note', () => {
+    const files = APP_TS.filter((f) => codeTokens(f).strings.some((t) => /https?:\/\/archive\.org/.test(t)));
+    expect(files.map(rel)).toEqual(LIVE_CHECK_HOST_FILES);
   });
 
   it('app code does not create script elements or import from a URL', () => {

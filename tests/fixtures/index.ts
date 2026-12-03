@@ -199,7 +199,7 @@ export const FIXTURES: readonly Fixture[] = [
         // that expects output must not use them.)
         content: "n = 7\nprint(f\"n is {n}\")\n",
       },
-    ]),
+    ], "python3"),
     { expectedOutput: "n is 7\n", expectedExtraction: "ok", expectedRun: "output" },
   ),
 

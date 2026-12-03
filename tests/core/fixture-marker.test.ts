@@ -2,8 +2,8 @@
  * Repository scan (Requirements 14.2, 14.5).
  *
  * Every `trinketObject = {...}` under tests/fixtures/ must carry `"__fixture": true`, and
- * every index shard under app/public/index/ may hold only the four-tuple
- * [ID, type, timestamp, original URL]. Nothing here executes or renders the pages.
+ * every index shard under app/public/index/ and tests/fixtures/index/ may hold only the
+ * five-tuple [ID, type, timestamp, original URL, HTTP status]. Nothing here executes or renders the pages.
  */
 import { describe, expect, it } from "vitest";
 import { readdirSync, readFileSync, statSync } from "node:fs";
@@ -12,7 +12,7 @@ import { decodeShard, decodeShardTuple } from "../../core/src/index-lookup";
 
 const ROOT = join(__dirname, "..", "..");
 const FIXTURE_DIR = join(ROOT, "tests", "fixtures");
-const INDEX_DIR = join(ROOT, "app", "public", "index");
+const INDEX_DIRS = [join(ROOT, "app", "public", "index"), join(ROOT, "tests", "fixtures", "index")];
 
 const MARKER = "trinketObject";
 const MARKER_KEY = '"__fixture":true';
@@ -99,15 +99,17 @@ export function findIndexProblems(fileName: string, text: string): string[] {
   if (text.includes(MARKER)) problems.push("index file mentions trinketObject");
   if (fileName === "manifest.json") {
     const keys = typeof json === "object" && json !== null ? Object.keys(json).sort() : [];
-    if (keys.join(",") !== "buildDate,entryCount,shardPrefixes") {
+    if (keys.join(",") !== "buildDate,captureCutoff,complete,entryCount,missing,shardPrefixes,totalsByType") {
       problems.push(`manifest keys are ${keys.join(",")}`);
     }
     return problems;
   }
   if (!Array.isArray(json)) return [...problems, "shard is not an array"];
   json.forEach((tuple, i) => {
-    if (!Array.isArray(tuple) || tuple.length !== 4) problems.push(`entry ${i} is not a four-tuple`);
-    else if (!tuple.every((v) => typeof v === "string")) problems.push(`entry ${i} has a non-string field`);
+    if (!Array.isArray(tuple) || tuple.length !== 5) problems.push(`entry ${i} is not a five-tuple`);
+    else if (!tuple.slice(0, 4).every((v) => typeof v === "string") || typeof tuple[4] !== "number") problems.push(`entry ${i} has a field of the wrong type`);
+    else if (!String(tuple[3]).startsWith("https://trinket.io/embed/")) problems.push(`entry ${i} is not a trinket embed location`);
+    else if (tuple[4] !== 200) problems.push(`entry ${i} has status ${String(tuple[4])}`);
     else if (decodeShardTuple(tuple) === null) problems.push(`entry ${i} is not a valid tuple`);
   });
   if (problems.length === 0 && decodeShard(json) === null) problems.push("shard rejected by decodeShard");
@@ -146,13 +148,17 @@ describe("scan logic (in-memory)", () => {
     expect(findMarkerProblems('trinketObject = {"code":"abc')).toHaveLength(1);
     expect(findMarkerProblems('trinketObject = {"__fi')).toEqual([]);
   });
-  it("flags index entries beyond the four-tuple", () => {
-    const ok = '[["00aa000011","python","20190304101112","https://trinket.io/embed/python/00aa000011"]]';
+  it("flags index entries beyond the five-tuple", () => {
+    const ok = '[["00aa000011","python","20190304101112","https://trinket.io/embed/python/00aa000011",200]]';
     expect(findIndexProblems("00.json", ok)).toEqual([]);
-    const extra = '[["00aa000011","python","20190304101112","https://trinket.io/embed/python/00aa000011","code"]]';
+    const extra = '[["00aa000011","python","20190304101112","https://trinket.io/embed/python/00aa000011",200,"code"]]';
+    expect(findIndexProblems("00.json", '[["00aa000011","python","20190304101112","https://example.org/x",200]]')).not.toEqual([]);
+    expect(findIndexProblems("00.json", '[["00aa000011","python","20190304101112","https://trinket.io/embed/python/00aa000011",404]]')).not.toEqual([]);
     expect(findIndexProblems("00.json", extra)).not.toEqual([]);
     expect(findIndexProblems("00.json", '[{"id":"00aa000011"}]')).not.toEqual([]);
     expect(findIndexProblems("manifest.json", '{"shardPrefixes":[],"entryCount":0,"buildDate":"x","code":"y"}')).not.toEqual([]);
+    const manifest = '{"shardPrefixes":[],"entryCount":0,"buildDate":"x","complete":true,"missing":[],"totalsByType":{},"captureCutoff":"20260831000000"}';
+    expect(findIndexProblems("manifest.json", manifest)).toEqual([]);
   });
 });
 
@@ -173,8 +179,8 @@ describe("repository scan", () => {
     expect(hits.length).toBeGreaterThan(0);
   });
 
-  it("index files hold only the four-tuple and no lesson content", () => {
-    const files = walk(INDEX_DIR);
+  it("index files hold only the five-tuple and no lesson content", () => {
+    const files = INDEX_DIRS.flatMap((d) => walk(d));
     expect(files.length).toBeGreaterThan(0);
     const bad = files.flatMap((f) =>
       findIndexProblems(f.slice(f.lastIndexOf("/") + 1), readFileSync(f, "utf8")).map(

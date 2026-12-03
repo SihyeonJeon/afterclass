@@ -127,6 +127,39 @@ export function assetsNote(assetNames: readonly string[]): string {
     : `${n} assets were hosted by Trinket and are not recovered.${list}`;
 }
 
+/**
+ * Lesson files (other than main.py) that import `main` while main.py imports them (Req 23.4).
+ * Names are file names without `.py`, in file order. Best effort, from the same line scan as
+ * `scanImports`. Never throws.
+ */
+export function scanCircularImports(files: readonly { name: string; content: string }[]): string[] {
+  try {
+    const main = files.find((f) => f.name === "main.py");
+    if (main === undefined) return [];
+    const mainImports = new Set(scanImports(main.content));
+    const out: string[] = [];
+    for (const f of files) {
+      if (f === main || !f.name.endsWith(".py") || f.name.includes("/")) continue;
+      const module = f.name.slice(0, -3);
+      if (mainImports.has(module) && scanImports(f.content).includes("main")) out.push(module);
+    }
+    return out;
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Note for a lesson with a circular import through `main`. It does not say the lesson fails: in
+ * standard Python the second import of main.py (as `main`) can succeed or fail depending on which
+ * names each file uses before the other defines them. It says that nothing shows the lesson ever
+ * ran as written, because that is what the check cannot know.
+ */
+export function circularImportNote(modules: readonly string[]): string {
+  const named = modules.map((m) => `${m}.py`).join(", ");
+  return `A module imports main (${named}), and main.py imports that module. This circular import also fails in standard Python when either file uses a name before the other has defined it; standard Python resolves it by running main.py a second time under the name main. Nothing shows this lesson ever ran as written, so a failure here may be the lesson's own.`;
+}
+
 /** Text shown after a run ends in an import error (Req 6.6). */
 export function importErrorNote(moduleName: string): string {
   return `The import of "${moduleName}" failed in the browser runtime. This comes from the browser runtime and not necessarily from the original lesson.`;
@@ -148,19 +181,50 @@ export type ConstructId =
   | "processing-module"
   | "turtle-handlers"
   | "emoji-literal"
-  | "sense-hat-module";
+  | "fstring-literal"
+  | "sense-hat-module"
+  /** Colour given as integers or a tuple through variables, often in a sibling module. Not found by the line scan. */
+  | "turtle-color-variable-form"
+  | "turtle-color-tuple-variable"
+  /** `loadImage` of a name in the lesson's asset list. Not found by the line scan. */
+  | "loadimage-asset";
+
+/**
+ * Constructs the line scan cannot see. Their entries document a measurement; the choice for a
+ * lesson that uses them comes from the type default, which is why the default is the fork.
+ */
+export const UNSCANNED_CONSTRUCTS: readonly ConstructId[] = ["turtle-color-variable-form", "turtle-color-tuple-variable", "loadimage-asset"];
 
 export interface EngineChoiceEntry {
   construct: ConstructId;
   /** The Fidelity_Fixture whose Engine_Table rows support the choice. */
   fixture: string;
-  engine: EngineKind;
+  /**
+   * What the rows show: `fork` when only the fork finished the fixture, `stock` when only the
+   * stock engine did, `either` when both did (then the default for the lesson type decides).
+   */
+  engine: EngineKind | "either";
   /** Why this engine; cites the rows by fixture and engine. */
   reason: string;
 }
 
-/** The engine used when no construct below requires another. */
+/** The engine used for the unmeasured type `python3`, and the fallback for any other type. */
 export const DEFAULT_ENGINE: EngineKind = "stock";
+
+/**
+ * Default engine per lesson type (Req 22). `python` lessons were written for Trinket's own
+ * engine, and in the Runner comparison (docs/runtime-fidelity.md, "Engine default comparison")
+ * the fork finished every fixture the stock engine finished and more. `python3` lessons ran on a
+ * server and no `python3` fixture was measured, so they stay on the stock engine.
+ */
+export const DEFAULT_ENGINE_BY_TYPE: Readonly<Record<string, EngineKind>> = {
+  python: "fork",
+  python3: "stock",
+};
+
+export function defaultEngineFor(type: string): EngineKind {
+  return DEFAULT_ENGINE_BY_TYPE[type] ?? DEFAULT_ENGINE;
+}
 
 export const ENGINE_CHOICE: readonly EngineChoiceEntry[] = [
   {
@@ -184,26 +248,53 @@ export const ENGINE_CHOICE: readonly EngineChoiceEntry[] = [
   {
     construct: "turtle-handlers",
     fixture: "turtle-handlers",
-    engine: "stock",
-    reason: "turtle-handlers: both engines finished normally, so the default engine is kept.",
+    engine: "either",
+    reason: "turtle-handlers: both engines finished normally, so the default for the lesson type decides.",
   },
   {
     construct: "emoji-literal",
     fixture: "emoji-print",
     engine: "stock",
     reason:
-      "emoji-print: both engines finished normally under the Runner's language flag. Under the Python 2 flag the fork failed (SyntaxError) and stock finished normally, so stock is kept.",
+      "emoji-print: both engines finished, but only the stock engine printed the expected text. In a string literal that has both non-ASCII characters and a backslash escape the fork printed mis-decoded bytes (café as cafÃ©); without the escape it printed them correctly. The scan flags every non-ASCII literal, which is wider than that measurement. Under a Python 2 flag the fork failed outright (SyntaxError).",
+  },
+  {
+    construct: "fstring-literal",
+    fixture: "fstring-print",
+    engine: "stock",
+    reason: "fstring-print: stock printed the expected text; the fork stopped with SyntaxError: bad input.",
+  },
+  {
+    construct: "turtle-color-variable-form",
+    fixture: "turtle-color-variables",
+    engine: "fork",
+    reason:
+      "turtle-color-variables (integers through variables, in a sibling module): stock failed (ValueError: bad color sequence), fork finished. The line scan cannot see this form, so for type python the fork is the default.",
+  },
+  {
+    construct: "turtle-color-tuple-variable",
+    fixture: "turtle-color-tuple-variable",
+    engine: "fork",
+    reason:
+      "turtle-color-tuple-variable (a tuple variable passed to color): stock failed (ValueError: bad color sequence), fork finished. The line scan cannot see this form either.",
+  },
+  {
+    construct: "loadimage-asset",
+    fixture: "processing-loadimage",
+    engine: "fork",
+    reason:
+      "processing-loadimage: stock cannot run the processing module (ExternalError); the fork ran it and loaded the archived image once archived image mode was on.",
   },
   {
     construct: "sense-hat-module",
     fixture: "sensehat-basic",
-    engine: "stock",
+    engine: "either",
     reason:
-      "sensehat-basic: neither engine's own sense_hat ran in the Runner's configuration (stock ImportError, fork ExternalError), so the Runner's emulator is registered with the default engine.",
+      "sensehat-basic: neither engine's own sense_hat ran in the Runner's configuration (stock ImportError, fork ExternalError); the Runner's emulator is registered with either engine and the Runner row finished normally under both.",
   },
 ];
 
-/** Constructs only the fork ran in the Engine_Table. */
+/** Constructs only the fork ran. */
 export const FORK_ONLY_CONSTRUCTS: readonly ConstructId[] = ENGINE_CHOICE.filter((e) => e.engine === "fork").map(
   (e) => e.construct,
 );
@@ -212,6 +303,8 @@ const INT_TRIPLE_ARG = /\.\s*(?:color|pencolor|fillcolor)\s*\(\s*(\d+)\s*,\s*(\d
 const TUPLE_ARG = /\.\s*(?:color|pencolor|fillcolor)\s*\(\s*\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*\)/;
 // Any addshape call: a side measurement (docs/runtime-fidelity.md) found the stock engine rejects both the one- and the two-argument form.
 const ADDSHAPE_TWO_ARGS = /\.\s*addshape\s*\(/;
+// An f-string prefix (f, F, rf, fr and capitals) directly before a quote. Over-matching only sends a lesson to the stock engine.
+const FSTRING_PREFIX = /(?<![\w.])(?:[fF][rR]?|[rR][fF])["']/;
 const ONCLICK_OR_ONKEY = /\.\s*(?:onclick|onkey|onkeypress|onkeyrelease)\s*\(/;
 
 function nonAsciiStringLiteral(code: string): boolean {
@@ -247,6 +340,7 @@ export function scanConstructs(code: string, imports: readonly string[] = scanIm
     if (imports.includes("processing")) found.push("processing-module");
     if (ONCLICK_OR_ONKEY.test(code)) found.push("turtle-handlers");
     if (nonAsciiStringLiteral(code)) found.push("emoji-literal");
+    if (code.split(/\r\n|\r|\n/).some((l) => FSTRING_PREFIX.test(l.replace(/#.*$/, "")))) found.push("fstring-literal");
     if (imports.includes("sense_hat")) found.push("sense-hat-module");
   } catch {
     // fall through with what was found
@@ -255,12 +349,33 @@ export function scanConstructs(code: string, imports: readonly string[] = scanIm
 }
 
 /**
- * Engine for a set of constructs: the fork when any construct only the fork ran is present,
- * otherwise the default (stock) engine. Pure.
+ * The old rule, kept only so the comparison in docs/runtime-fidelity.md can run it: the stock
+ * engine unless the line scan names a construct only the fork ran.
  */
-export function chooseEngine(constructs: readonly ConstructId[]): { engine: EngineKind; entries: EngineChoiceEntry[] } {
+export function chooseEngineByScan(constructs: readonly ConstructId[]): { engine: EngineKind; entries: EngineChoiceEntry[] } {
   const entries = ENGINE_CHOICE.filter((e) => constructs.includes(e.construct));
   const engine: EngineKind = entries.some((e) => e.engine === "fork") ? "fork" : DEFAULT_ENGINE;
+  return { engine, entries };
+}
+
+/**
+ * Engine for a lesson of `type` with the given constructs (Req 22). The type's default engine is
+ * used unless a construct entry shows only the other engine produced the expected result. For
+ * `python` that is the fork, except for constructs the rows show only the stock engine handles
+ * (f-strings, and non-ASCII string literals). Pure.
+ */
+export function chooseEngine(
+  constructs: readonly ConstructId[],
+  type: string = "python",
+): { engine: EngineKind; entries: EngineChoiceEntry[] } {
+  const entries = ENGINE_CHOICE.filter((e) => constructs.includes(e.construct));
+  const fallback = defaultEngineFor(type);
+  const needsFork = entries.some((e) => e.engine === "fork");
+  const needsStock = entries.some((e) => e.engine === "stock");
+  // One engine is required only when the other is not also required. A lesson that needs both
+  // (for example integer turtle colours and an f-string) gets the type default; neither engine
+  // ran that combination, and nothing here measured it.
+  const engine: EngineKind = needsFork && !needsStock ? "fork" : needsStock && !needsFork ? "stock" : fallback;
   return { engine, entries };
 }
 
@@ -360,7 +475,11 @@ const CONSTRUCT_LABEL: Record<ConstructId, string> = {
   "processing-module": "the processing module",
   "turtle-handlers": "turtle onclick/onkey handlers",
   "emoji-literal": "a non-ASCII string literal",
+  "fstring-literal": "an f-string",
   "sense-hat-module": "the sense_hat module",
+  "turtle-color-variable-form": "turtle colour given through variables",
+  "turtle-color-tuple-variable": "turtle colour given as a tuple variable",
+  "loadimage-asset": "loadImage of an asset",
 };
 
 /** Constructs whose rejection is recorded as `rejectedConstructs` entries by construct id. */
@@ -409,7 +528,7 @@ function classifyUnsafe(lesson: ClassifiableLesson, options: ClassifyOptions): L
   const code = files.map((f) => (typeof f?.content === "string" ? f.content : "")).join("\n");
   const imports = files.flatMap((f) => scanImports(typeof f?.content === "string" ? f.content : ""));
   const constructs = scanConstructs(code, imports);
-  const { engine } = chooseEngine(constructs);
+  const { engine } = chooseEngine(constructs, type);
   const out = emptyResult(engine);
 
   if (type !== "python" && type !== "python3") {
@@ -458,6 +577,8 @@ function classifyUnsafe(lesson: ClassifiableLesson, options: ClassifyOptions): L
         " Archived images load only if the visitor turns on archived image mode.",
     );
   }
+  const circular = scanCircularImports(files);
+  if (circular.length > 0) notes.push(circularImportNote(circular));
   if (imports.includes("sense_hat")) {
     notes.push(SENSE_HAT_NOTE);
     const unsupportedCalls = scanSenseHatCallNames(code);

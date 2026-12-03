@@ -1,0 +1,8 @@
+# Cloudflare Worker for the fetch proxy. Steps: proxy/README.md.
+name = "embed-resurrection-proxy"
+main = "src/worker.ts"
+compatibility_date = "2026-01-01"
+
+[vars]
+# CONTACT_URL = "https://example.org/your-project"   # optional, goes into the User-Agent
+# ALLOW_ORIGIN = "https://your-user.github.io"        # optional, the one site that may call the proxy

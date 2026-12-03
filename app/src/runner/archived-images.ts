@@ -107,3 +107,31 @@ export const MODE_OFF_LABEL = "load archived images from web.archive.org";
  */
 export const MODE_CONTROL_DESCRIPTION =
   "Loading archived images contacts the Internet Archive from your browser. The page's security policy always allows images from web.archive.org and nothing else; the page itself sends no request there until you turn this on.";
+
+/** Error types and messages a failed image load or a missing asset file produces in the engines. */
+const IMAGE_FAILURE_RE = /IOError|FileNotFound|No such file|ExternalError|not found|image/i;
+
+/**
+ * Text added to a failed run when the lesson uses assets Trinket hosted (Req 23.2, 23.3).
+ * Mode off: says how many images the lesson needs and names the control. Mode on: names the
+ * images that were requested and, when the preload already failed for some, those. Returns
+ * undefined when the lesson uses no asset or the error does not look like a missing image.
+ */
+export function imageFailureNote(
+  mode: boolean,
+  used: readonly AssetReference[],
+  error: { type: string; message: string },
+  failedNames: readonly string[],
+): string | undefined {
+  if (used.length === 0) return undefined;
+  const names = used.map((r) => r.name);
+  const mentionsAsset = names.some((n) => n !== "" && error.message.includes(n.split("/").pop() ?? n));
+  if (!mentionsAsset && !IMAGE_FAILURE_RE.test(`${error.type} ${error.message}`)) return undefined;
+  const count = used.length === 1 ? "1 image" : `${used.length} images`;
+  const list = names.filter((n) => n !== "").join(", ");
+  if (!mode) {
+    return `This lesson needs ${count} that Trinket hosted (${list}). Trinket's copies are gone and nothing was requested. To try the Internet Archive's copies, use the "${MODE_OFF_LABEL}" control, then run again. Not every image was archived.`;
+  }
+  const failed = failedNames.length > 0 ? ` These did not load from web.archive.org: ${failedNames.join(", ")}.` : "";
+  return `This lesson needs ${count} that Trinket hosted (${list}), requested from web.archive.org because archived image mode is on.${failed} An image the archive does not have stops the program here.`;
+}

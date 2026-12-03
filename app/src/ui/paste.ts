@@ -5,19 +5,20 @@
  */
 
 /**
- * Sample input. The IDs are fake ones from the project's own fixtures (the
- * sample index under app/public/index); 00aa000099 is in a loaded shard with no
- * entry, and deadbeef01 has no shard, so both show "not captured".
+ * Sample input. Two of the IDs are real embeds that are in the shipped index (locations only,
+ * no lesson text is stored); the third, deadbeef01, is made up and is not in the index, so it
+ * goes on to the live check. Only a status is shown until the visitor chooses to recover one.
  */
 export const SAMPLE_TEXT = [
-  "<!-- Sample fixtures written for this project. Not real lessons. -->",
-  '<iframe src="https://trinket.io/embed/python/00aa000011?toggleCode=true"></iframe>',
-  '<iframe src="https://trinket.io/embed/python/22cc000033"></iframe>',
-  "[Python3 example](https://trinket.io/embed/python3/55ff000066)",
-  "Repeated on purpose: https://trinket.io/embed/python/00aa000011",
-  "Not in the index: https://trinket.io/embed/python/00aa000099",
-  "Bare ID with no shard: deadbeef01",
+  "Indexed, type python: https://trinket.io/embed/python/003d561957",
+  "Indexed, type python3: https://trinket.io/embed/python3/003b3f819e",
+  "Repeated on purpose: https://trinket.io/embed/python/003d561957",
+  "Made up, not in the index: deadbeef01",
 ].join("\n");
+
+/** Said beside the paste box (Req 25.7). It is the page's only third-party request. */
+export const LIVE_CHECK_NOTE =
+  "Embeds are looked up in an index shipped with this page. For an embed that is not in it, this page asks archive.org (https://archive.org/wayback/available) whether it has a capture. That request is the only third-party request this page makes. It sends the embed address and no cookies.";
 
 export interface PasteOptions {
   /** Called with the current text when the visitor asks to look for embeds. */
@@ -48,11 +49,16 @@ export function mountPaste(root: HTMLElement, options: PasteOptions): PasteHandl
   hint.textContent =
     "For example https://trinket.io/embed/python/007ce36640, or a whole page with several embeds. Press Ctrl+Enter to look.";
 
+  const liveNote = doc.createElement("p");
+  liveNote.className = "hint";
+  liveNote.id = "live-check-note";
+  liveNote.textContent = LIVE_CHECK_NOTE;
+
   const input = doc.createElement("textarea");
   input.id = "paste-input";
   input.rows = 8;
   input.spellcheck = false;
-  input.setAttribute("aria-describedby", "paste-hint");
+  input.setAttribute("aria-describedby", "paste-hint live-check-note");
 
   const actions = doc.createElement("div");
   actions.className = "actions";
@@ -73,10 +79,10 @@ export function mountPaste(root: HTMLElement, options: PasteOptions): PasteHandl
   sampleNote.className = "hint";
   sampleNote.id = "sample-note";
   sampleNote.textContent =
-    "The sample fills the box with made-up embeds that match a small sample index. They are sample fixtures written for this project, not real lessons.";
+    "The sample fills the box with two real embeds that are in the shipped index and one made-up ID that is not. Nothing is fetched for them until you choose to recover one.";
 
   actions.append(submit, sample);
-  form.append(label, hint, input, actions, sampleNote);
+  form.append(label, hint, liveNote, input, actions, sampleNote);
   root.append(form);
 
   const run = (): void => options.onSubmit(input.value);

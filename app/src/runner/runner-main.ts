@@ -38,6 +38,7 @@ import {
   MODE_ON_LABEL,
   assetsUsedBy,
   createAssetLookup,
+  imageFailureNote,
   modeStateText,
   preloadArchivedImages,
 } from "./archived-images";
@@ -53,6 +54,16 @@ import {
 } from "./skulpt-wrapper";
 import { assetNamesForNote, chooseMainFile, formatCaptureTimestamp } from "./runner-model";
 import { makeStatus, parseHostCommand, type RunnerState } from "./messages";
+
+/**
+ * `runner.html?engine=stock` or `?engine=fork` makes the Runner use that engine. Only
+ * `npm run verify:runtime` uses it, to compare the two defaults on the same fixtures. It picks
+ * between two static same-origin engines and loads nothing else.
+ */
+function forcedEngine(): EngineKind | null {
+  const v = new URLSearchParams(location.search).get("engine");
+  return v === "stock" || v === "fork" ? v : null;
+}
 
 function must<T extends HTMLElement>(id: string): T {
   const el = document.getElementById(id);
@@ -111,6 +122,7 @@ let imageMode = false;
 let lessonCode = "";
 let assetLookup: ((name: string) => unknown) | undefined;
 let startNotesText = "";
+let failedImages: string[] = [];
 let usesProcessing = false;
 let senseBefore: string[] = [];
 let currentEngine: EngineKind = "stock";
@@ -222,6 +234,7 @@ async function prepareAssets(): Promise<void> {
     (name) => failures.push(name),
   );
   assetLookup = imageMode ? createAssetLookup(result.images) : undefined;
+  failedImages = failures;
   startNotesText = failures
     .map((n) => `[archived images] "${n}" could not be loaded from web.archive.org; the program continues without it.\n`)
     .join("");
@@ -276,7 +289,7 @@ function loadPayload(p: FragmentPayload): void {
   // Engine for this lesson, chosen from the constructs it uses (docs/runtime-fidelity.md).
   const allCode = p.files.map((f) => f.content).join("\n");
   lessonCode = allCode;
-  const kind: EngineKind = chooseEngine(scanConstructs(allCode)).engine;
+  const kind: EngineKind = forcedEngine() ?? chooseEngine(scanConstructs(allCode), p.language).engine;
   currentEngine = kind;
   usesSenseHat = fidelity.runOffered && scanImports(allCode).includes("sense_hat");
   els.senseHat.hidden = !usesSenseHat;
@@ -430,6 +443,7 @@ function initRuntime(): void {
     promptForInput: createInlinePrompt(els.promptHost),
     assets: (name) => assetLookup?.(name),
     startNotes: () => startNotesText,
+    errorNote: (error) => imageFailureNote(imageMode, assetsUsedBy(lessonCode, assetRefs), error, failedImages),
     onState(state) {
       const text = STATE_TEXT[state] ?? state;
       setRunState(text);

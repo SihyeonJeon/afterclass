@@ -1,6 +1,6 @@
 /**
  * Generates fixture capture pages under tests/fixtures/captures/ and a small
- * sample index (manifest + shards) under app/public/index/ from FIXTURES in
+ * sample index (manifest + shards) under tests/fixtures/index/ from FIXTURES in
  * tests/fixtures/index.ts.
  *
  * Run by hand after editing the fixture table:
@@ -14,14 +14,15 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { wrapLessonInCapturePage } from "../../core/src/extract";
-import { shardPrefixOf, encodeShardTuple, type IndexManifest } from "../../core/src/index-lookup";
+import { renderIndex } from "../../core/src/index-build";
 import type { IndexEntry } from "../../core/src/types";
 import { FIXTURES } from "./index";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = join(here, "..", "..");
 const capturesDir = join(repoRoot, "tests", "fixtures", "captures");
-const indexDir = join(repoRoot, "app", "public", "index");
+// The sample index is test data. The shipped index in app/public/index/ is built by `npm run build:index`.
+const indexDir = join(repoRoot, "tests", "fixtures", "index");
 
 mkdirSync(capturesDir, { recursive: true });
 mkdirSync(indexDir, { recursive: true });
@@ -61,33 +62,16 @@ for (const fixture of FIXTURES) {
     type: fixture.type,
     newestCaptureTimestamp: fixture.timestamp,
     originalUrl: fixture.originalUrl,
+    httpStatus: 200,
   });
 }
 
-const shardMap = new Map<string, IndexEntry[]>();
-for (const entry of entries) {
-  const prefix = shardPrefixOf(entry.trinketId);
-  const list = shardMap.get(prefix) ?? [];
-  list.push(entry);
-  shardMap.set(prefix, list);
-}
-
-const shardPrefixes = [...shardMap.keys()].sort();
-for (const prefix of shardPrefixes) {
-  const tuples = shardMap
-    .get(prefix)!
-    .slice()
-    .sort((a, b) => a.trinketId.localeCompare(b.trinketId))
-    .map(encodeShardTuple);
-  writeFileSync(join(indexDir, `${prefix}.json`), JSON.stringify(tuples), "utf8");
-}
-
-const manifest: IndexManifest = {
-  shardPrefixes,
-  entryCount: entries.length,
-  buildDate: "2026-01-01",
-};
-writeFileSync(join(indexDir, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n", "utf8");
+const sorted = entries.slice().sort((x, y) => (x.trinketId < y.trinketId ? -1 : 1));
+const totals: Record<string, number> = {};
+for (const e of sorted) totals[e.type] = (totals[e.type] ?? 0) + 1;
+const rendered = renderIndex(sorted, totals, [], "2026-01-01");
+for (const [name, text] of rendered.files) writeFileSync(join(indexDir, name), text, "utf8");
+const shardPrefixes = rendered.manifest.shardPrefixes;
 
 console.log(`Wrote ${entries.length} fixture capture page(s) to ${capturesDir}`);
 console.log(`Wrote ${shardPrefixes.length} shard(s) and manifest.json to ${indexDir}`);

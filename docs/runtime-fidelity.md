@@ -1,7 +1,8 @@
 # Runtime fidelity
 
 What the in-browser Python runtime does and does not run, measured. Every number here
-describes the original fixtures written for this project under `tests/fixtures/runtime/`.
+describes the original fixtures written for this project under `tests/fixtures/runtime/`
+(and the lesson-defect fixture), except the two outside checks described next.
 **Fixture results describe the fixtures only.** They do not show that any real lesson runs
 or prints what it printed on Trinket.
 
@@ -16,12 +17,42 @@ specified`. Two failed with `ImportError: No module named sense_hat`. That is on
 seven lessons. It is not a rate for all lessons and no lesson text from it is in this
 repository.
 
+## Outside re-check of the next build (one check, not a rate)
+
+The same seven real lessons were run again through the built Runner (headless Chromium), outside
+this repository. Four finished: two turtle lessons and both Sense HAT lessons, on the Runner's own
+Sense HAT emulator (two had finished before). Three stopped. The causes below were traced outside
+the repository and are written here without lesson text. This is one check on seven lessons.
+
+1. **A turtle lesson with a sibling module stopped with `ValueError: bad color sequence`.** It gave
+   `screen.bgcolor(r, g, b)` and `t.color(r, g, b)` three integers from 0 to 255 through variables
+   and never called `colormode()`; some calls were in the sibling module, and one passed a tuple
+   variable (`c = (r, g, b); t.color(c)`). The Runner's line scan looks for integer literals in the
+   call, so it did not see these forms and kept the stock engine. Fix: the default engine for type
+   `python` is now the fork, with stock only where a row shows it is needed (next sections). The
+   forms are now fixtures (`turtle-color-variables`, `turtle-color-tuple-variable`).
+2. **A Processing sketch stopped with `IOError: [Errno 2] No such file or directory` on
+   `loadImage("<asset name>.png")`**, also with archived images switched on, and with no request
+   to `web.archive.org`. Cause: the Runner set `Sk.imageProxy` (the hook both the `processing`
+   module's `loadImage` and the `image` module call to turn a name into an address) to return only
+   a string, but with the mode on the Runner holds loaded `Image` objects, so every name became
+   `data:,`. Fix: the hook returns the archived address (the `src` of the preloaded image). With
+   the mode off the hook still returns an address that fails without a request, and the failed
+   run now ends with "This lesson needs N images that Trinket hosted ..." naming the control.
+   Fixture: `processing-loadimage`.
+3. **A four-file turtle game stopped with `AttributeError: ... has no attribute 'on_click_func'`.**
+   A sibling module does `import main` while `main.py` imports that module. Nothing was changed to
+   make it run. The note shown for such a lesson is described under "Circular import through main".
+
 ## How the engines were measured
 
 `npm run verify:runtime` serves a minimal page (`tests/e2e/harness/`) from a local static
 server, opens it in headless Chromium once per fixture and engine, runs the fixture's
 `main.py`, and records one result: *finished normally*, *finished with a failure* (with
-error type and message), or *did not finish* (15 s limit). Both engines get the same
+error type and message), or *did not finish* (15 s limit). Every fixture has the exact text it
+must print. A run that ends without an error but prints something else is recorded as a failure
+with the error type `OutputMismatch`, so "finished normally" means "finished and printed what the
+fixture expects". Both engines get the same
 configuration the Runner uses: Python 3 language flag, `Sk.read` over the lesson files,
 `Sk.inBrowser = false`, `yieldLimit` 100 ms. The raw rows are in `docs/engine-table.json`.
 
@@ -45,16 +76,24 @@ configuration the Runner uses: Python 3 language flag, `Sk.read` over the lesson
 | processing-sketch | stock | Skulpt 1.2.0 | finished with a failure: ExternalError: TypeError: Cannot set properties of undefined (setting 'logger') | 2026-12-03 |
 | processing-sketch | fork | trinketapp/skulpt-dist 0.11.1.34 | finished normally | 2026-12-03 |
 | emoji-print | stock | Skulpt 1.2.0 | finished normally | 2026-12-03 |
-| emoji-print | fork | trinketapp/skulpt-dist 0.11.1.34 | finished normally | 2026-12-03 |
+| emoji-print | fork | trinketapp/skulpt-dist 0.11.1.34 | finished with a failure: OutputMismatch: printed "party ð time, cafÃ© \\ â\n" instead of the expected text | 2026-12-03 |
 | sensehat-basic | stock | Skulpt 1.2.0 | finished with a failure: ImportError: No module named sense_hat | 2026-12-03 |
 | sensehat-basic | fork | trinketapp/skulpt-dist 0.11.1.34 | finished with a failure: ExternalError: TypeError: Cannot read properties of undefined (reading 'tp$name') | 2026-12-03 |
+| turtle-color-variables | stock | Skulpt 1.2.0 | finished with a failure: ValueError: bad color sequence | 2026-12-03 |
+| turtle-color-variables | fork | trinketapp/skulpt-dist 0.11.1.34 | finished normally | 2026-12-03 |
+| turtle-color-tuple-variable | stock | Skulpt 1.2.0 | finished with a failure: ValueError: bad color sequence | 2026-12-03 |
+| turtle-color-tuple-variable | fork | trinketapp/skulpt-dist 0.11.1.34 | finished normally | 2026-12-03 |
+| processing-loadimage | stock | Skulpt 1.2.0 | finished with a failure: ExternalError: TypeError: Cannot set properties of undefined (setting 'logger') | 2026-12-03 |
+| processing-loadimage | fork | trinketapp/skulpt-dist 0.11.1.34 | finished with a failure: IOError: [Errno 2] No such file or directory: 'badge.png' | 2026-12-03 |
+| fstring-print | stock | Skulpt 1.2.0 | finished normally | 2026-12-03 |
+| fstring-print | fork | trinketapp/skulpt-dist 0.11.1.34 | finished with a failure: SyntaxError: bad input | 2026-12-03 |
 
-Fixtures run: 12. Finished normally: 7. Finished with a failure: 5. Did not finish: 0. Not run: 0.
+Fixtures run: 20. Finished normally: 9. Finished with a failure: 11. Did not finish: 0. Not run: 0.
 
 Side measurements that explain rows above (same harness, one setting changed):
 
 - emoji-print / stock, Python 2 language flag (Sk.python2): finished normally
-- emoji-print / fork, Python 2 language flag (Sk.python2): finished with a failure: SyntaxError: invalid string (possibly contains a unicode character)
+- emoji-print / fork, Python 2 language flag (Sk.python2): finished normally
 - sensehat-basic / fork, yieldLimit disabled (null): finished normally
 - processing-sketch / stock, no canvas container (Sk.canvas unset): finished with a failure: ExternalError: Error: Processing module: Canvas element not specified
 <!-- engine-table:end -->
@@ -71,13 +110,78 @@ an observed result disagree.
 | --- | --- | --- | --- | --- |
 | turtle-color-form | trinketapp/skulpt-dist 0.11.1.34 | runs | finished normally | 2026-12-03 |
 | addshape-image | trinketapp/skulpt-dist 0.11.1.34 | runs | finished normally | 2026-12-03 |
-| turtle-handlers | Skulpt 1.2.0 | runs | finished normally | 2026-12-03 |
+| turtle-handlers | trinketapp/skulpt-dist 0.11.1.34 | runs | finished normally | 2026-12-03 |
 | processing-sketch | trinketapp/skulpt-dist 0.11.1.34 | runs | finished normally | 2026-12-03 |
 | emoji-print | Skulpt 1.2.0 | runs | finished normally | 2026-12-03 |
-| sensehat-basic | Skulpt 1.2.0 | runs with notes | finished normally | 2026-12-03 |
+| sensehat-basic | trinketapp/skulpt-dist 0.11.1.34 | runs with notes | finished normally | 2026-12-03 |
+| turtle-color-variables | trinketapp/skulpt-dist 0.11.1.34 | runs | finished normally | 2026-12-03 |
+| turtle-color-tuple-variable | trinketapp/skulpt-dist 0.11.1.34 | runs | finished normally | 2026-12-03 |
+| processing-loadimage | trinketapp/skulpt-dist 0.11.1.34 | runs with notes | finished normally | 2026-12-03 |
+| fstring-print | Skulpt 1.2.0 | runs | finished normally | 2026-12-03 |
 
-Fixtures run: 6. Finished normally: 6. Finished with a failure: 0. Did not finish: 0. Not run: 0.
+Fixtures run: 10. Finished normally: 10. Finished with a failure: 0. Did not finish: 0. Not run: 0.
 <!-- runner-table:end -->
+
+## Engine default comparison
+
+Every fixture run through the built Runner twice, with the engine forced to stock and to fork
+(`runner.html?engine=`; only `npm run verify:runtime` uses the parameter). The two default columns
+are the forced row of the engine each rule would pick: the old rule (stock unless the line scan
+names a construct only the fork ran) and the current rule (fork for `python`, stock for
+`python3`, an entry only where a row shows the other engine is required).
+
+<!-- default-comparison:start -->
+| Fixture | Forced stock | Forced fork | Old default (stock + scan) picks, result | New default picks, result |
+| --- | --- | --- | --- | --- |
+| turtle-color-form | finished with a failure: ValueError: bad color sequence | finished normally | fork: finished normally | fork: finished normally |
+| addshape-image | finished with a failure: TypeError: addshape() takes 1 positional argument but 3 were  given | finished normally | fork: finished normally | fork: finished normally |
+| turtle-handlers | finished normally | finished normally | stock: finished normally | fork: finished normally |
+| processing-sketch | finished with a failure: ExternalError: TypeError: Cannot set properties of undefined (setting 'logger') | finished normally | fork: finished normally | fork: finished normally |
+| emoji-print | finished normally | finished with a failure: OutputMismatch: printed "party ð time, cafÃ© \\ â\n" instead of the expected text | stock: finished normally | stock: finished normally |
+| sensehat-basic | finished normally | finished normally | stock: finished normally | fork: finished normally |
+| turtle-color-variables | finished with a failure: ValueError: bad color sequence | finished normally | stock: finished with a failure: ValueError: bad color sequence | fork: finished normally |
+| turtle-color-tuple-variable | finished with a failure: ValueError: bad color sequence | finished normally | stock: finished with a failure: ValueError: bad color sequence | fork: finished normally |
+| processing-loadimage | finished with a failure: ExternalError: TypeError: Cannot set properties of undefined (setting 'logger') | finished normally | fork: finished normally | fork: finished normally |
+| fstring-print | finished normally | finished with a failure: SyntaxError: bad input | stock: finished normally | stock: finished normally |
+
+Finished normally out of 10: forced stock 4, forced fork 8, old default 8, new default 10.
+<!-- default-comparison:end -->
+
+## Lesson-defect fixtures
+
+A lesson whose own structure decides the result. Not part of the engine table.
+
+<!-- lesson-defects:start -->
+| Fixture | Runner result | Class predicted | Circular-import note shown | Run offered |
+| --- | --- | --- | --- | --- |
+| circular-import | finished with a failure: AttributeError: '<invalid type>' object has no attribute 'register' | runs with notes | yes | yes |
+<!-- lesson-defects:end -->
+
+## Decision: default engine per lesson type
+
+Counts from the table above (10 fixtures, each run through the Runner): **forced stock 4, forced
+fork 8, the old rule (stock unless the scan names a fork-only construct) 8, the current rule 10.**
+
+- **Type `python`: the fork is the default.** It finished every fixture whose result depended on
+  an engine-only construct (integer and tuple colours, `addshape`, the `processing` module and its
+  `loadImage`), including the three forms the line scan cannot see. These lessons were written for
+  Trinket's engine, and the fork is that engine.
+- **Stock is used where a row shows the fork cannot produce the expected result**: an f-string (the
+  fork stops with `SyntaxError: bad input`, `fstring-print`), and a string literal with non-ASCII
+  characters and a backslash escape (the fork prints mis-decoded bytes, `café` as `cafÃ©`,
+  `emoji-print`; the same literal without an escape printed correctly). The scan flags every
+  non-ASCII string literal, which is wider than what was measured. It sends such a lesson to the
+  stock engine, where it printed correctly.
+- **Type `python3`: the stock engine stays the default.** No `python3` fixture was measured. Those
+  lessons ran on a server on Trinket, so neither engine is known to match them.
+- A lesson that needs both (for example integer colours and an f-string) gets the type default.
+  Neither engine ran that combination and it was not measured.
+- Why the fork is not simply used everywhere: "forced fork" is 8 of 10, below the current rule,
+  because of the f-string and non-ASCII rows. Why stock is not the default: "forced stock" is 4 of 10.
+- The old measurement counted a run as normal when it ended without an error. It missed the
+  non-ASCII row, which an earlier app check caught (`cafÃ©` in the output). The expected-output
+  check above closes that hole for the fixtures; it cannot find a difference in a construct no
+  fixture exercises.
 
 ## Engine choice per fixture
 
@@ -85,9 +189,13 @@ Fixtures run: 6. Finished normally: 6. Finished with a failure: 0. Did not finis
 - **turtle-color-form** (turtle-color-int-form): Runner uses the **fork** engine. turtle-color-form: stock failed (ValueError: bad color sequence), fork finished normally. Engine_Table rows: turtle-color-form/stock: finished with a failure: ValueError: bad color sequence; turtle-color-form/fork: finished normally.
 - **addshape-image** (addshape-image): Runner uses the **fork** engine. addshape-image: stock failed (TypeError, addshape() argument count), fork finished normally. Engine_Table rows: addshape-image/stock: finished with a failure: TypeError: addshape() takes 1 positional argument but 3 were  given; addshape-image/fork: finished normally.
 - **processing-sketch** (processing-module): Runner uses the **fork** engine. processing-sketch: stock failed (ExternalError), fork finished normally. Engine_Table rows: processing-sketch/stock: finished with a failure: ExternalError: TypeError: Cannot set properties of undefined (setting 'logger'); processing-sketch/fork: finished normally.
-- **turtle-handlers** (turtle-handlers): Runner uses the **stock** engine. turtle-handlers: both engines finished normally, so the default engine is kept. Engine_Table rows: turtle-handlers/stock: finished normally; turtle-handlers/fork: finished normally.
-- **emoji-print** (emoji-literal): Runner uses the **stock** engine. emoji-print: both engines finished normally under the Runner's language flag. Under the Python 2 flag the fork failed (SyntaxError) and stock finished normally, so stock is kept. Engine_Table rows: emoji-print/stock: finished normally; emoji-print/fork: finished normally.
-- **sensehat-basic** (sense-hat-module): Runner uses the **stock** engine. sensehat-basic: neither engine's own sense_hat ran in the Runner's configuration (stock ImportError, fork ExternalError), so the Runner's emulator is registered with the default engine. Engine_Table rows: sensehat-basic/stock: finished with a failure: ImportError: No module named sense_hat; sensehat-basic/fork: finished with a failure: ExternalError: TypeError: Cannot read properties of undefined (reading 'tp$name').
+- **turtle-handlers** (turtle-handlers): either engine finished it, so the Runner uses the default for the lesson type (fork for `python`, stock for `python3`). turtle-handlers: both engines finished normally, so the default for the lesson type decides. Engine_Table rows: turtle-handlers/stock: finished normally; turtle-handlers/fork: finished normally.
+- **emoji-print** (emoji-literal): Runner uses the **stock** engine. emoji-print: both engines finished, but only the stock engine printed the expected text. In a string literal that has both non-ASCII characters and a backslash escape the fork printed mis-decoded bytes (café as cafÃ©); without the escape it printed them correctly. The scan flags every non-ASCII literal, which is wider than that measurement. Under a Python 2 flag the fork failed outright (SyntaxError). Engine_Table rows: emoji-print/stock: finished normally; emoji-print/fork: finished with a failure: OutputMismatch: printed "party ð time, cafÃ© \\ â\n" instead of the expected text.
+- **fstring-print** (fstring-literal): Runner uses the **stock** engine. fstring-print: stock printed the expected text; the fork stopped with SyntaxError: bad input. Engine_Table rows: fstring-print/stock: finished normally; fstring-print/fork: finished with a failure: SyntaxError: bad input.
+- **turtle-color-variables** (turtle-color-variable-form): Runner uses the **fork** engine. turtle-color-variables (integers through variables, in a sibling module): stock failed (ValueError: bad color sequence), fork finished. The line scan cannot see this form, so for type python the fork is the default. Engine_Table rows: turtle-color-variables/stock: finished with a failure: ValueError: bad color sequence; turtle-color-variables/fork: finished normally.
+- **turtle-color-tuple-variable** (turtle-color-tuple-variable): Runner uses the **fork** engine. turtle-color-tuple-variable (a tuple variable passed to color): stock failed (ValueError: bad color sequence), fork finished. The line scan cannot see this form either. Engine_Table rows: turtle-color-tuple-variable/stock: finished with a failure: ValueError: bad color sequence; turtle-color-tuple-variable/fork: finished normally.
+- **processing-loadimage** (loadimage-asset): Runner uses the **fork** engine. processing-loadimage: stock cannot run the processing module (ExternalError); the fork ran it and loaded the archived image once archived image mode was on. Engine_Table rows: processing-loadimage/stock: finished with a failure: ExternalError: TypeError: Cannot set properties of undefined (setting 'logger'); processing-loadimage/fork: finished with a failure: IOError: [Errno 2] No such file or directory: 'badge.png'.
+- **sensehat-basic** (sense-hat-module): either engine finished it, so the Runner uses the default for the lesson type (fork for `python`, stock for `python3`). sensehat-basic: neither engine's own sense_hat ran in the Runner's configuration (stock ImportError, fork ExternalError); the Runner's emulator is registered with either engine and the Runner row finished normally under both. Engine_Table rows: sensehat-basic/stock: finished with a failure: ImportError: No module named sense_hat; sensehat-basic/fork: finished with a failure: ExternalError: TypeError: Cannot read properties of undefined (reading 'tp$name').
 <!-- engine-choice:end -->
 
 ## Regression checks per shipped engine
@@ -106,7 +214,7 @@ Runner pick it. Written by `npm run verify:runtime`.
 | no third-party requests by default | stock | passed |
 | open() of a lesson file | stock | passed |
 | input() prompting | stock | passed |
-| Stop within 2000 ms (measured 206 ms) | stock | passed |
+| Stop within 2000 ms (measured 203 ms) | stock | passed |
 | imports between lesson files | fork | passed |
 | runner uses the fork engine (Trinket's Skulpt fork 0.11.1.34 (skulpt-dist)) | fork | passed |
 | sandbox attribute is allow-scripts only | fork | passed |
@@ -114,13 +222,18 @@ Runner pick it. Written by `npm run verify:runtime`.
 | no third-party requests by default | fork | passed |
 | open() of a lesson file | fork | passed |
 | input() prompting | fork | passed |
-| Stop within 2000 ms (measured 204 ms) | fork | passed |
+| Stop within 2000 ms (measured 202 ms) | fork | passed |
 | processing: canvas created inside the sandboxed Runner | fork | passed |
-| processing: Stop ends the draw loop within 2000 ms (measured 2 ms) | fork | passed |
+| processing: Stop ends the draw loop within 2000 ms (measured 1 ms) | fork | passed |
 | archived images: mode starts off and no request goes to web.archive.org or an asset address | fork | passed |
 | archived images: after opt-in the image is requested as web.archive.org/web/<timestamp>im_/<asset address> | fork | passed |
 | archived images: a failed image is named in the output and the program continues | fork | passed |
 | archived images: a link that records the mode opens with it on, and the control to turn it off is shown | fork | passed |
+| default engine: type python uses the fork, type python3 the stock engine | fork | passed |
+| loadImage with archived images off: no request, and the message says the lesson needs 1 image that Trinket hosted and names the control | fork | passed |
+| loadImage with archived images on: the archived address is requested and the sketch finishes | fork | passed |
+| loadImage with archived images on and the archive failing: the image is named | fork | passed |
+| circular import through main: note shown, Run offered, the run ends in the lesson's own AttributeError | fork | passed |
 <!-- regression:end -->
 
 ## Sense HAT emulator
@@ -206,9 +319,17 @@ never requests it.
 - Which engine: turtle `addshape` raised a `TypeError` under the stock engine for both the
   one-argument and two-argument forms (side measurement, 2026-12-03) and ran under the fork.
   A lesson that calls `addshape` therefore uses the fork. Image loading through the `image`
-  module goes through `Sk.imageProxy`; the Runner points it at the archived copy only while
-  the mode is on and otherwise at an address that fails without a request. That path was
-  not exercised in the browser.
+  module goes through `Sk.imageProxy`, and so does `loadImage` of the `processing` module. The
+  Runner points it at the archived address of the image it holds (the `src` of the preloaded
+  image) only while the mode is on, and otherwise at `data:,`, which fails without a request.
+  The `processing-loadimage` fixture and three regression rows exercise this path (mode off: no
+  request and a message naming the number of images and the control; mode on: one request for
+  `web.archive.org/web/<timestamp>im_/<asset address>`; mode on with the archive failing: the image
+  is named). The stock engine's own `image` module was not exercised, because no fixture uses it.
+- The 3-second wait: `loadImage` in `processing.sk` gives up after 3 seconds and raises the
+  `IOError`, so an archived image that takes longer than that to answer stops a sketch even
+  though the mode is on. The Runner preloads the image first, so a normal answer is already in
+  the browser's cache when the sketch asks.
 - Not verified: how many real assets have an Internet Archive image capture. No real asset
   was requested in any test; the browser checks answer `web.archive.org` requests locally
   with a 1x1 GIF.
@@ -222,6 +343,30 @@ the mode is on. What stops the page requesting them while the mode is off is app
 code (the Runner never creates an image element for an asset unless the mode is on). The
 control's description text says this. The policy does not allow any asset origin, so an
 asset address itself can never be loaded directly.
+
+## Circular import through main
+
+When a lesson file other than `main.py` imports `main` and `main.py` imports that file, the
+Fidelity_Note says so (class `runs with notes`, Run still offered, no special case in the Runner):
+"A module imports main (<file>), and main.py imports that module. This circular import also fails
+in standard Python when either file uses a name before the other has defined it; standard Python
+resolves it by running main.py a second time under the name main. Nothing shows this lesson ever
+ran as written, so a failure here may be the lesson's own."
+
+The sentence says "when", because the claim "this circular import also fails in standard Python"
+is not true for every shape. Checked with CPython 3.12 on three shapes by hand (not an automated
+test):
+
+| Shape | CPython 3.12 |
+| --- | --- |
+| `main.py` calls `events.register()` at top level; `events.py` has `import main` and reads `main.on_click_func` at import time | fails: `AttributeError: partially initialized module 'events' has no attribute 'register'` |
+| `main.py` only defines names; `events.py` has `import main` | runs, and the body of `main.py` runs twice (as `main`, then as `__main__`) |
+| `events.py` has `import main` and reads `main.on_click_func` only inside a function that `main.py` calls under `if __name__ == "__main__"` | runs |
+
+The fixture `circular-import` has the first shape. Through the Runner it ends with
+`AttributeError`, and CPython fails on it too (a different attribute is named). That is one
+fixture. It does not show that the real lesson fails in CPython; the outside lesson was not
+available to run there.
 
 ## Fidelity classes
 
@@ -239,22 +384,22 @@ asset address itself can never be loaded directly.
   and no Run control is offered.
 
 Recorded facts in the current build: the stock engine rejects the integer turtle colour form,
-`addshape` and `processing`; the fork engine rejects none of the fixtures' constructs under the
-Runner's Python 3 language flag. The fork rejects a non-ASCII string literal (`SyntaxError:
+`addshape` and `processing`. The fork rejects a non-ASCII string literal (`SyntaxError:
 invalid string (possibly contains a unicode character)`) only under the Python 2 language flag,
-which the Runner does not use, so no construct is recorded as a non-ASCII rejection and the
-rule is exercised in tests with injected facts.
+which the Runner does not use. Under the Runner's flag it prints some non-ASCII literals wrongly
+and rejects f-strings; both are handled by choosing the stock engine for such lessons (see the
+decision above), so no construct is recorded as rejected on the engine the Runner picks.
 
 The class is a prediction from a static scan of the source (best effort: it reads lines, not
 the program). It does not show that a lesson prints what it printed on Trinket.
 
 ## What still fails or is not verified
 
-- **No fixture is classified `cannot run here`.** The six Fidelity_Fixtures all run, so the
+- **No fixture is classified `cannot run here`.** The ten Fidelity_Fixtures all run, so the
   agreement test checks the `runs` and `runs with notes` branches against browser results. The
   `cannot run here` branch is checked by property and unit tests, and by the raw engine probes
   for the missing-module list, not by a browser run of the Runner.
-- **The agreement check covers six original lessons.** It says nothing about the rate at which
+- **The agreement check covers ten original lessons.** It says nothing about the rate at which
   real lessons run. The outside check (seven lessons, two finished) is the only measurement on
   real lessons and predates this work; it was not repeated with the fork, the emulator or the
   Processing canvas.

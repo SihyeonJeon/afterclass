@@ -5,12 +5,14 @@ import { parseReferences } from '../../core/src/parse-refs';
 import { resolveReferences } from '../../core/src/index-lookup';
 import type { LookupResult } from '../../core/src/types';
 import { createIndexSource } from './adapters/index-source';
+import { runLiveChecks } from './adapters/live-check';
+import { needsLiveCheck } from '../../core/src/live-check';
 import { announce } from './ui/live-region';
 import { mountPaste } from './ui/paste';
 import { batchState } from './ui/batch-state';
 import { mountBatchSummary } from './ui/batch';
 import { createLessonWorkspace } from './ui/lesson';
-import { renderResults, summarizeStatuses } from './ui/results';
+import { PARTIAL_INDEX_ADVICE, partialIndexSentence, renderResults, summarizeStatuses } from './ui/results';
 
 /** Called when the visitor picks a recoverable result. Set in boot() to the lesson workspace. */
 let onSelectRecoverable: (result: LookupResult) => void = () => {};
@@ -40,8 +42,12 @@ function boot(): void {
   const source = createIndexSource();
   const message = document.createElement('p');
   message.className = 'hint';
+  const indexNotice = document.createElement('p');
+  indexNotice.className = 'panel index-notice';
+  indexNotice.id = 'index-notice';
+  indexNotice.hidden = true;
   const resultsBody = document.createElement('div');
-  resultsMount.append(message, resultsBody);
+  resultsMount.append(message, indexNotice, resultsBody);
 
   let seq = 0;
 
@@ -69,14 +75,30 @@ function boot(): void {
     message.textContent = `Checking ${refs.length} ${refs.length === 1 ? 'embed' : 'embeds'} against the archive index...`;
     announce(message.textContent);
     resultsMount!.hidden = false;
-    const results = await resolveReferences(refs, source);
+    const indexResults = await resolveReferences(refs, source);
     if (mine !== seq) return; // a newer lookup superseded this one
+    const manifest = await source.loadManifest();
+    const missing = manifest.ok && manifest.manifest.complete === false ? (manifest.manifest.missing ?? []) : [];
+    if (missing.length > 0) {
+      indexNotice.textContent = partialIndexSentence(missing) + ' ' + PARTIAL_INDEX_ADVICE;
+      indexNotice.hidden = false;
+    } else {
+      indexNotice.hidden = true;
+    }
+    const toCheck = indexResults.filter(needsLiveCheck).length;
+    if (toCheck > 0) {
+      message.textContent = `${toCheck} ${toCheck === 1 ? 'embed is' : 'embeds are'} not in the index. Asking archive.org whether it has a capture...`;
+      announce(message.textContent);
+    }
+    const results = toCheck > 0 ? await runLiveChecks(indexResults) : indexResults;
+    if (mine !== seq) return;
     resetLessons();
     batchState.reset(results);
     paste.setBusy(false);
     emptyState!.hidden = true;
     renderResults(resultsBody, results, {
       onSelectRecoverable: (r) => onSelectRecoverable(r),
+      indexPartial: missing,
     });
     message.textContent = summarizeStatuses(results);
     announce(message.textContent);

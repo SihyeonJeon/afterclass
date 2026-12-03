@@ -20,7 +20,12 @@ export interface IndexEntry {
   trinketId: string;
   type: TypeSegment;
   newestCaptureTimestamp: string;    // 14 digits, as text
+  /** The exact original URL of the capture, query string included. */
   originalUrl: string;
+  /** HTTP status of the capture. The Index_Builder keeps only 200. */
+  httpStatus: number;
+  /** Set by the app for an entry found by the live check instead of the shipped index. */
+  foundBy?: "index" | "live check";
 }
 
 export interface LookupResult {
@@ -33,6 +38,10 @@ export interface LookupResult {
    * type that IS captured, so the UI can suggest trying it.
    */
   capturedType?: TypeSegment;
+  /** How the status was reached when the live check had a part in it. Absent for a plain index answer. */
+  basis?: "live check found" | "live check nothing" | "live check unavailable" | "live check skipped";
+  /** Why the live check could not answer, when `basis` is "live check unavailable" or "live check skipped". */
+  liveCheckReason?: string;
 }
 
 export interface LessonFile {

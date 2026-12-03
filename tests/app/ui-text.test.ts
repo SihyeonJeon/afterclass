@@ -18,6 +18,7 @@ const RECOVERABLE: LookupResult = {
     type: 'python',
     newestCaptureTimestamp: '20240115123456',
     originalUrl: 'https://trinket.io/embed/python/00aa000011',
+    httpStatus: 200,
   },
 };
 const NOT_CAPTURED: LookupResult = { reference: ref('22cc000033'), status: 'not captured' };
@@ -53,15 +54,63 @@ describe('renderResults', () => {
     expect(c.querySelector('li')!.textContent).toContain('Status: not captured');
   });
 
-  it('"not captured" copy says plainly that the lesson cannot be recovered', () => {
+  it('"not captured" never says that no archived copy exists', () => {
+    for (const result of [
+      NOT_CAPTURED,
+      { ...NOT_CAPTURED, basis: 'live check nothing' as const },
+      { ...NOT_CAPTURED, capturedType: 'python3' as const },
+      { reference: ref('22cc000033', { typeSegment: 'unrecognized', rawTypeSegment: 'x' }), status: 'not captured' as const },
+    ]) {
+      const note = render([result]).querySelector('.result-note')!.textContent!;
+      expect(note).not.toMatch(/No archived copy was found|no archived copy exists|has no archived copy/i);
+    }
+  });
+
+  it('"not captured" after the live check found nothing says what was checked and what that does not show', () => {
+    const note = render([{ ...NOT_CAPTURED, basis: 'live check nothing' }]).querySelector('.result-note')!.textContent!;
+    expect(note).toContain('Not in our index, and the live check found nothing.');
+    expect(note).toContain('misses captures whose original address had a query string');
+    expect(note).toContain('not proof that no capture exists');
+    expect(note).toContain('cannot recover this lesson from what it found');
+  });
+
+  it('"not captured" without a live check says the live check was not made', () => {
     const note = render([NOT_CAPTURED]).querySelector('.result-note')!.textContent!;
-    expect(note).toBe('No archived copy was found, so this lesson cannot be recovered by this app.');
+    expect(note).toContain('Not in our index. The live check was not made for this embed.');
+  });
+
+  it('a partial index is named in the miss text', () => {
+    const container = document.createElement('div');
+    renderResults(container, [{ ...NOT_CAPTURED, basis: 'live check nothing' }], { onSelectRecoverable: () => {}, indexPartial: ['html: page 1 (last status 502)'] });
+    expect(container.textContent).toContain('The shipped index is partial (missing: html: page 1 (last status 502))');
+  });
+
+  it('"recoverable" found by live check says so and that it is not in the shipped index', () => {
+    const live: LookupResult = { ...RECOVERABLE, basis: 'live check found' };
+    const c = render([live]);
+    expect(c.querySelector('.result-note')!.textContent).toContain('Found by live check');
+    expect(c.querySelector('.result-note')!.textContent).toContain('not in our shipped index');
+    expect(c.textContent).toContain('Capture found by live check: 2024-01-15.');
+    expect(c.querySelector('.badge')!.textContent).toBe('recoverable');
+  });
+
+  it('"lookup unavailable" after a live check that could not finish says we do not know', () => {
+    const note = render([{ reference: ref('55ff000066'), status: 'lookup unavailable', basis: 'live check unavailable', liveCheckReason: 'the request failed or timed out' }])
+      .querySelector('.result-note')!.textContent!;
+    expect(note).toContain('Not in our index, and the live check could not be completed (the request failed or timed out).');
+    expect(note).toContain('We do not know whether a capture exists.');
+  });
+
+  it('"lookup unavailable" for an embed past the live check limit says why', () => {
+    const note = render([{ reference: ref('55ff000066'), status: 'lookup unavailable', basis: 'live check skipped', liveCheckReason: 'the live check is limited to 100 embeds per paste' }])
+      .querySelector('.result-note')!.textContent!;
+    expect(note).toContain('limited to 100 embeds per paste');
+    expect(note).toContain('We do not know whether a capture exists.');
   });
 
   it('"not captured" with a type mismatch names the captured type', () => {
     const note = render([{ ...NOT_CAPTURED, capturedType: 'python3' }])
       .querySelector('.result-note')!.textContent!;
-    expect(note).toContain('cannot be recovered');
     expect(note).toContain('type "python3"');
   });
 

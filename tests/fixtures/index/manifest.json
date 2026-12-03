@@ -1,0 +1,24 @@
+{
+  "shardPrefixes": [
+    "00",
+    "11",
+    "22",
+    "33",
+    "44",
+    "55",
+    "66",
+    "77",
+    "88",
+    "99",
+    "aa"
+  ],
+  "entryCount": 11,
+  "buildDate": "2026-01-01",
+  "complete": true,
+  "missing": [],
+  "totalsByType": {
+    "python": 10,
+    "python3": 1
+  },
+  "captureCutoff": "20260831000000"
+}

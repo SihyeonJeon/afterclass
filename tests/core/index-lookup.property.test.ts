@@ -50,6 +50,7 @@ const entryArb: fc.Arbitrary<IndexEntry> = fc.record({
   type: typeArb,
   newestCaptureTimestamp: timestampArb,
   originalUrl: fc.constant('https://trinket.io/embed/python/x'),
+  httpStatus: fc.constant(200),
 });
 
 const refArb: fc.Arbitrary<EmbedReference> = fc.record({

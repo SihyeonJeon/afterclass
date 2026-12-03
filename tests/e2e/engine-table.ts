@@ -10,7 +10,8 @@ import { extractLesson } from "../../core/src/extract";
 import { ENGINE_CHOICE, classifyLessonFidelity } from "../../core/src/fidelity";
 import { runInRunner, type RunnerServers } from "./runner-session";
 import { buildVerifyReport, describeResult, ENGINE_NAMES, renderEngineTableMarkdown, type EngineName, type ObservedResult, type VerifyOutcome } from "../../core/src/engine-report";
-import { RUNTIME_FIXTURES } from "../fixtures/runtime/index";
+import { LESSON_DEFECT_FIXTURES, RUNTIME_FIXTURES } from "../fixtures/runtime/index";
+import { judgeOutput, renderComparisonMarkdown, runFixtureForced, type ComparisonRow } from "./default-comparison";
 import { ENGINE_VERSION, measure, ROOT, type MeasureOptions } from "./runtime-measure";
 
 /** Source of the Fork_Engine candidate. Recorded in docs/engine-table.json. */
@@ -54,8 +55,8 @@ export async function measureFixtureTable(
           continue;
         }
         const files = ex.lesson.files;
-        const m = await measure(browser, origin, engine, files, files[0]!.name, HARNESS_OPTIONS[fx.name] ?? {});
-        outcomes.push({ ...base, result: m.result });
+        const m = await measure(browser, origin, engine, files, (files.find((f) => f.name === "main.py") ?? files[0]!).name, HARNESS_OPTIONS[fx.name] ?? {});
+        outcomes.push({ ...base, result: judgeOutput(m.result, m.output, fx.expectedOutput) });
       } catch (e) {
         // A fixture that fails to run is recorded; the remaining fixtures continue.
         outcomes.push({
@@ -105,7 +106,7 @@ export async function measureVariants(browser: Browser, origin: string): Promise
     const fx = RUNTIME_FIXTURES.find((f) => f.name === c.fixture)!;
     const ex = extractLesson(readFileSync(join(FIXTURE_CAPTURES, `${fx.name}.html`), "utf8"));
     if (!ex.ok) continue;
-    const m = await measure(browser, origin, c.engine, ex.lesson.files, ex.lesson.files[0]!.name, c.options);
+    const m = await measure(browser, origin, c.engine, ex.lesson.files, (ex.lesson.files.find((f) => f.name === "main.py") ?? ex.lesson.files[0]!).name, c.options);
     out.push({ fixture: c.fixture, engine: c.engine, variant: c.variant, result: m.result });
   }
   return out;
@@ -128,6 +129,8 @@ export function writeDocTables(
   variants: readonly VariantRow[],
   regression: readonly { engine: string; check: string; passed: boolean; detail: string }[] = [],
   runnerReport?: ReturnType<typeof buildVerifyReport>,
+  comparison?: readonly ComparisonRow[],
+  defects?: readonly DefectRow[],
 ): void {
   let doc = readFileSync(RUNTIME_DOC_PATH, "utf8");
   const rows = renderEngineTableMarkdown(report.rows);
@@ -146,7 +149,8 @@ export function writeDocTables(
       .filter((r): r is NonNullable<typeof r> => r !== undefined)
       .map((r) => `${r.fixture}/${r.engine}: ${describeResult(r.result)}`)
       .join("; ");
-    return `- **${e.fixture}** (${e.construct}): Runner uses the **${e.engine}** engine. ${e.reason} Engine_Table rows: ${rowRefs}.`;
+    const who = e.engine === "either" ? "either engine finished it, so the Runner uses the default for the lesson type (fork for `python`, stock for `python3`)" : `Runner uses the **${e.engine}** engine`;
+    return `- **${e.fixture}** (${e.construct}): ${who}. ${e.reason} Engine_Table rows: ${rowRefs}.`;
   }).join("\n");
   doc = replaceDocSection(doc, "engine-choice", choice);
   if (runnerReport !== undefined && doc.includes("<!-- runner-table:start -->")) {
@@ -162,7 +166,40 @@ export function writeDocTables(
     for (const r of regression) lines.push(`| ${r.check} | ${r.engine} | ${r.passed ? "passed" : `failed: ${r.detail.replace(/\|/g, "/")}`} |`);
     doc = replaceDocSection(doc, "regression", lines.join("\n"));
   }
+  if (comparison !== undefined && doc.includes("<!-- default-comparison:start -->")) {
+    doc = replaceDocSection(doc, "default-comparison", renderComparisonMarkdown(comparison));
+  }
+  if (defects !== undefined && doc.includes("<!-- lesson-defects:start -->")) {
+    const lines = ["| Fixture | Runner result | Class predicted | Circular-import note shown | Run offered |", "| --- | --- | --- | --- | --- |"];
+    for (const d of defects) lines.push(`| ${d.fixture} | ${describeResult(d.result).replace(/\|/g, "/")} | ${d.predictedClass} | ${d.noteShown ? "yes" : "no"} | ${d.runOffered ? "yes" : "no"} |`);
+    doc = replaceDocSection(doc, "lesson-defects", lines.join("\n"));
+  }
   writeFileSync(RUNTIME_DOC_PATH, doc, "utf8");
+}
+
+/** A fixture whose own structure decides the result (a circular import). */
+export interface DefectRow {
+  fixture: string;
+  result: ObservedResult;
+  predictedClass: string;
+  noteShown: boolean;
+  runOffered: boolean;
+}
+
+export async function measureLessonDefects(browser: Browser, servers: RunnerServers): Promise<DefectRow[]> {
+  const rows: DefectRow[] = [];
+  for (const fx of LESSON_DEFECT_FIXTURES) {
+    const verdict = classifyLessonFidelity({ files: fx.lesson.files, language: fx.lesson.language, assetNames: [], assetReferences: [] });
+    const r = await runInRunner(browser, servers, { files: fx.lesson.files, name: fx.lesson.name }, { timeoutMs: 20_000 });
+    rows.push({
+      fixture: fx.name,
+      result: r.observed,
+      predictedClass: verdict.fidelityClass,
+      noteShown: /circular import also fails in standard Python/.test(r.importsNote),
+      runOffered: r.state !== "",
+    });
+  }
+  return rows;
 }
 
 /**
@@ -191,20 +228,7 @@ export async function measureRunnerRows(
       runDate: today,
       predictedClass: verdict.fidelityClass,
     } as const;
-    try {
-      const r = await runInRunner(browser, servers, { files: fx.lesson.files, name: fx.lesson.name }, { timeoutMs: 20_000 });
-      out.push({ ...base, result: r.observed });
-    } catch (e) {
-      // A fixture that fails to run is recorded and the rest continue.
-      out.push({
-        ...base,
-        result: {
-          kind: "finished with a failure",
-          errorType: "HarnessError",
-          message: e instanceof Error ? (e.message.split("\n")[0] ?? "").slice(0, 200) : String(e).slice(0, 200),
-        },
-      });
-    }
+    out.push({ ...base, result: await runFixtureForced(browser, servers, fx, undefined) });
   }
   return out;
 }
