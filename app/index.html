@@ -20,7 +20,7 @@
     </header>
 
     <main id="main" tabindex="-1">
-      <div class="first-screen">
+      <div class="first-screen" id="first-screen">
         <section id="paste-mount" class="first-main" aria-labelledby="paste-heading">
           <h2 id="paste-heading">Paste your embeds</h2>
           <!-- Paste area is mounted here by main.ts. -->
@@ -28,9 +28,12 @@
 
         <section id="demo-start-mount" class="first-side dead-screen" aria-labelledby="demo-start-heading">
           <h2 id="demo-start-heading">See a lesson come back</h2>
-          <div class="tombstone" role="group" aria-label="A dead embed address, as an example">
-            <p class="tomb-label">No signal</p>
-            <p class="tomb-address"><s>trinket.io/embed/python/dead000001</s></p>
+          <div id="demo-frame" class="tombstone frame" data-state="dead" role="group" aria-label="The demonstration frame. It shows no signal until the demonstration lesson comes back in it.">
+            <div class="tomb-dead">
+              <p class="tomb-label">No signal</p>
+              <p class="tomb-address"><s>trinket.io/embed/python/dead000001</s></p>
+            </div>
+            <div id="demo-slot" class="runner-mount demo-slot"></div>
           </div>
           <!-- The demonstration button is mounted here by main.ts. -->
         </section>

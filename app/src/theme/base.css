@@ -155,6 +155,16 @@ label { display: block; font-weight: 700; margin-bottom: 0.25rem; }
 .tomb-address s { text-decoration-thickness: 2px; text-decoration-color: var(--danger); }
 .dead-screen .primary { margin-top: 1rem; }
 
+/* The demonstration happens in this frame (Req 36): the dead text sits over the slot and fades when the frame is lit. */
+.tomb-dead { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; gap: 0.35rem; padding: 1.5rem 1rem; transition: opacity 0.7s ease-out, visibility 0s linear 0s; }
+.frame[data-state="lit"] .tomb-dead { opacity: 0; visibility: hidden; transition: opacity 0.7s ease-out, visibility 0s linear 0.7s; }
+.demo-slot { margin: 0; width: 100%; position: relative; z-index: 1; }
+.demo-slot:empty { display: none; }
+.tombstone.frame[data-state="lit"] { padding: 0; }
+.tombstone.frame[data-state="lit"] { min-height: 0; }
+/* While the demonstration is shown the frame takes the whole width of the first screen. */
+.first-screen[data-demo="on"] .first-side { grid-column: 1 / -1; }
+
 /* Grain over a dead frame. Static; it drifts only while the frame is dead (motion means "no signal"). */
 .tombstone::after, .frame::after {
   content: "";
@@ -266,6 +276,18 @@ label { display: block; font-weight: 700; margin-bottom: 0.25rem; }
   button, .button { width: 100%; }
   .stages > li { padding-left: 2.2rem; }
   .lesson-panel dl { grid-template-columns: 1fr; }
+}
+
+/* Batch table as blocks on a phone: one block per embed, each value with its label (Req 34.5). */
+@media (max-width: 40rem) {
+  .batch-table { min-width: 0; display: block; }
+  .batch-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .batch-table tbody, .batch-table tr, .batch-table th, .batch-table td { display: block; width: 100%; }
+  .batch-table tr { border: 1px solid var(--border); border-radius: var(--radius); margin: 0 0 0.75rem; padding: 0.25rem 0; background: var(--surface); }
+  .batch-table th, .batch-table td { border: 0; padding: 0.25rem 0.75rem; }
+  .batch-table th[scope="row"] { font-family: var(--font-mono); font-size: 1.05rem; }
+  .batch-table td::before, .batch-table th[scope="row"]::before { content: attr(data-label) ": "; font-weight: 700; color: var(--muted); font-family: var(--font-body); }
+  .batch-table caption { display: block; }
 }
 
 @media (prefers-reduced-motion: reduce) {

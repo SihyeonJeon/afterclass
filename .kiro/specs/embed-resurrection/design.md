@@ -283,13 +283,13 @@ export interface BatchRow {
 
 export interface BatchReport {
   rows: BatchRow[];
-  revivedCount: number;      // X
+  readCount: number;         // R (rows read from a capture), classCounts per class beside it
   totalCount: number;        // Y
-  summaryText: string;       // "X of Y revived"
+  summaryText: string;       // "R of T read from a capture (a runs here, ...)" since Req 34
 }
 
 export function buildBatchReport(rows: BatchRow[]): BatchReport;
-export function summarize(revivedCount: number, totalCount: number): string;
+export function summarize(readCount: number, totalCount: number, counts?: ClassCounts): string;
 ```
 
 `BatchReport` deliberately omits `LessonFile.content` from `BatchRow` (Req 9.7, 14.3) — only metadata and the already-encoded `replacementUrl` (which itself contains the lesson, but that is the visitor's own export, not server-held storage) appear in the serialized report.
@@ -576,6 +576,34 @@ The demo is a normal pass through the pipeline with three substitutions, all inj
 
 Typeface: a variable-weight display serif with a lit-from-below character for headings and a plain humanist sans for text and UI; both vendored as woff2 under `app/public/fonts/` with SIL OFL texts. The motif is the dead frame: the demonstration and every recovered lesson sit in a frame that is drawn first as a pale, cracked outline with the lesson area dim, then lit when the result arrives (a CSS transition on opacity and an outline, 700 ms, none under reduced motion). No pill badges, no single-accent-border boxes; statuses are plain words with a glyph and a ruled separator.
 
+## Revision: archived image rule, runner page, exact states, identity, demonstration frame (Requirements 32-36)
+
+### Archived image rule (Req 32)
+
+`core/src/asset-images.ts` (pure): `imageAttempts(captureTimestamp, assetUrl)` returns up to three `{ kind: "latest" | "lesson" | "shutdown", label, url }`: `web/2im_/<url>`, `web/<lesson timestamp>im_/<url>`, `web/<CAPTURE_CUTOFF>im_/<url>`, with duplicates and non-14-digit timestamps removed. `core/src/wayback-url.ts` gains `buildLatestAssetImageUrl`.
+
+`app/src/runner/archived-images.ts` replaces the sequential preload with `preloadArchivedImages(options)`: a pool of at most 6 workers over all assets of the lesson (`assetRefs`, not only the names found in the source), each asset trying its attempts in order with an 8 s timer per attempt and a 15 s budget per asset. The image loader, the timer and an `AbortSignal` are injected, so unit tests use fake timers. The result holds, per asset, `{ name, outcome: "loaded" | "failed", attempt?: kind, url?, tried: n }`, and `onProgress({ loaded, failed, total })` fires after each asset settles. `createAssetLookup` answers by the exact name, then by the last path part. `assetsUsedBy` stays for the failure note and falls back to all assets when no name appears literally (names built at run time).
+
+Runner: `run()` disables Run, shows "N of M images loaded" in `#run-state` and `#assets-progress`, and announces only the start and the end. Stop during loading aborts the signal, and `run()` returns without starting the program. After the preload the asset list shows `<name>: loaded (latest capture | capture from the lesson's date | capture nearest the shutdown)` or `not loaded (tried 3 captures)`, and one summary line (`summaryLine`) replaces the progress text in the images section. The output pane gets only a note per image that failed: the first build wrote the summary there and a fixture that compares the program's output failed on it.
+
+### Runner page policy and editor (Req 33)
+
+Processing.js 1.x (`processing.min.js`) appends one `<style>` whose text is fixed (an empty `@font-face` data URI named PjsEmptyFont). It violated `style-src 'self'` as `style-src-elem`. The Runner policy adds the element's `'sha256-...'` hash to `style-src` and nothing else. A test evaluates the string expression in the vendored file, hashes it and compares it with the policy. The data-URI font is not loaded unless text is drawn with it; if that raises a `font-src` violation the browser check will show it and `font-src` is left unchanged until it does.
+
+Gutter: the gutter is a flex item of the same row as the scroller, so it grew to its own content height and never had anything to scroll. `contain: size` makes its height come from the row (the textarea's), and extra bottom padding equal to a scrollbar lets the last line number reach the same position as the last line.
+
+### Exact states (Req 34)
+
+`FidelityClass` becomes `"runs here" | "runs with notes" | "cannot run here"`. `BatchRow` gains `fidelityClass?` and `identity?: "matched" | "unverified"`. `buildBatchReport` returns `readCount` (extracted rows), `classCounts`, `totalCount` and `summaryText` "R of T read from a capture (a runs here, b runs with notes, c cannot run here)". The python3 type sentence is shown once: `typeTextFor(verdict, typeNote)` returns "" when the verdict's notes already contain it. The batch table sets `data-label` on each cell; below 40 rem the CSS shows rows as blocks.
+
+### Identity (Req 35)
+
+`core/src/identity.ts`: `checkIdentity(selectedId, { shortCode?, objectId? })` returns `{ kind: "match", by } | { kind: "mismatch", pageId, by } | { kind: "unmatched" }`; `pageOwnId` returns the ID to look up for an own entry (shortCode if it has an ID shape, else objectId if 24 hex). The Lesson type gains `shortCode?` and `objectId?`, read by the Extractor. `lesson.ts` calls the check before `showRecovered`: mismatch renders a notice with "Treat it as its own entry"; unmatched renders a notice with "Use it anyway, unverified" and then proceeds with `identity: "unverified"`. The workspace takes `lookUpId(id)` and `addEntry(result, text)` from `main.ts`, which looks the page's ID up (index, then live check), adds the result to the batch and the list, and opens a panel that starts with the page text.
+
+### Demonstration frame (Req 36)
+
+`#demo-frame` (class `tombstone frame`, `data-state="dead"`) in `index.html` holds `.tomb-dead` (the "No signal" text, absolutely positioned over the slot) and `#demo-slot`. `DemoHooks` gains `frame` and `slot`; `lesson.ts` mounts the Runner in the slot and sets `frame.dataset.state` to `lit` when the Runner has the lesson. `mountDemo.start()` sets it back to dead, sets `data-demo="on"` on the first screen (the dead-screen section takes the full width) and scrolls the frame into view. The transition is the existing 0.7 s opacity/outline one and is disabled under reduced motion.
+
 ## Correctness Properties
 
 *A property is a characteristic or behavior that should hold true across all valid executions of a system — essentially, a formal statement about what the system should do. Properties serve as the bridge between human-readable specifications and machine-verifiable correctness guarantees.*
@@ -684,7 +712,7 @@ For any URL built by `wayback-url.build` from a valid timestamp and an original 
 
 ### Property 17: Batch status counts are consistent
 
-For any batch of `LookupResult`s turned into `BatchRow`s, the counts of `recoverable`, `not captured` and `lookup unavailable` rows sum to the total row count Y, and the number of rows whose `extraction` is a successful `ExtractionResult` (X, used in the "X of Y revived" summary) is less than or equal to the number of `recoverable` rows.
+For any batch of `LookupResult`s turned into `BatchRow`s, the counts of `recoverable`, `not captured` and `lookup unavailable` rows sum to the total row count Y, and the number of rows whose `extraction` is a successful `ExtractionResult` (R, used in the "R of T read from a capture" summary) is less than or equal to the number of `recoverable` rows.
 
 **Validates: Requirements 9.2, 9.8, 9.9**
 

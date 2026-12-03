@@ -19,7 +19,9 @@
     "test:e2e": "npm run build && playwright test --config tests/e2e/playwright.config.ts",
     "proxy:local": "tsx proxy/src/local.ts",
     "screens": "npm run build && tsx tests/e2e/screenshots.ts",
-    "build:docs": "tsx scripts/build-docs.ts"
+    "build:docs": "tsx scripts/build-docs.ts",
+    "audit:lesson": "tsx tests/e2e/audit-lesson.ts",
+    "check:judge-path": "tsx tests/e2e/judge-path.ts"
   },
   "dependencies": {
     "fflate": "^0.8.2"

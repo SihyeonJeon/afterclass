@@ -5,7 +5,8 @@
  * `buildBatchReport` drops it when it builds the report.
  */
 
-import type { BatchRow } from "../../../core/src/batch";
+import type { BatchRow, IdentityState } from "../../../core/src/batch";
+import { classifyLessonFidelity } from "../../../core/src/fidelity";
 import type { FragmentPayload } from "../../../core/src/fragment";
 import type { EmbedReference, ExtractionError, LookupResult } from "../../../core/src/types";
 
@@ -24,6 +25,8 @@ export type RecoveryOutcome =
       payload: FragmentPayload;
       /** Output of encodeFragment(payload), without the leading "#". */
       fragment: string;
+      /** Whether the page was matched to this embed's ID, or used after the visitor chose to (Req 35). */
+      identity: IdentityState;
     };
 
 export interface BatchEntry {
@@ -42,7 +45,9 @@ export interface BatchState {
   entries(): BatchEntry[];
   markAwaitingCapture(key: string): void;
   markFailed(key: string, error: ExtractionError): void;
-  markRecovered(key: string, payload: FragmentPayload, fragment: string): void;
+  markRecovered(key: string, payload: FragmentPayload, fragment: string, identity?: IdentityState): void;
+  /** Adds one more entry (a page treated as its own entry, Req 35.4). A key that exists is kept. */
+  add(result: LookupResult): string;
   setReplacementUrl(key: string, url: string | undefined): void;
   /** Rows for buildBatchReport (core/src/batch.ts). */
   rows(): BatchRow[];
@@ -86,6 +91,14 @@ function toRow(entry: BatchEntry): BatchRow {
     extraction,
   };
   if (entry.replacementUrl !== undefined) row.replacementUrl = entry.replacementUrl;
+  if (o.phase === "recovered") {
+    // The class is predicted for the type of the embed in the index, as the panel does.
+    row.fidelityClass = classifyLessonFidelity(
+      { files: o.payload.files, language: o.payload.language, assetNames: o.payload.assetNames ?? [], assetReferences: o.payload.assetReferences ?? [] },
+      entry.result.entry !== undefined ? { type: entry.result.entry.type } : {},
+    ).fidelityClass;
+    row.identity = o.identity;
+  }
   return row;
 }
 
@@ -116,8 +129,16 @@ export function createBatchState(): BatchState {
     entries: () => [...map.values()],
     markAwaitingCapture: (key) => update(key, (e) => ({ ...e, outcome: { phase: "awaiting-capture" } })),
     markFailed: (key, error) => update(key, (e) => ({ ...e, outcome: { phase: "failed", error } })),
-    markRecovered: (key, payload, fragment) =>
-      update(key, (e) => ({ ...e, outcome: { phase: "recovered", payload, fragment } })),
+    markRecovered: (key, payload, fragment, identity = "matched") =>
+      update(key, (e) => ({ ...e, outcome: { phase: "recovered", payload, fragment, identity } })),
+    add(result) {
+      const key = referenceKey(result.reference);
+      if (!map.has(key)) {
+        map.set(key, { result, outcome: { phase: "not-attempted" } });
+        notify();
+      }
+      return key;
+    },
     setReplacementUrl: (key, url) =>
       update(key, (e) => {
         const { replacementUrl: _old, ...rest } = e;

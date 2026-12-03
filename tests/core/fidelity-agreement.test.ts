@@ -16,7 +16,7 @@ const table = JSON.parse(readFileSync(join(__dirname, "..", "..", "docs", "engin
 };
 
 function agrees(predicted: FidelityClass, observed: EngineTableRow["result"]["kind"]): boolean {
-  if (predicted === "runs" || predicted === "runs with notes") return observed === "finished normally";
+  if (predicted === "runs here" || predicted === "runs with notes") return observed === "finished normally";
   return observed === "finished with a failure";
 }
 
@@ -47,9 +47,9 @@ describe("predicted fidelity class agrees with the browser result for every Fide
   });
 
   it("the agreement rule: runs and runs with notes agree only with finished normally", () => {
-    expect(agrees("runs", "finished normally")).toBe(true);
+    expect(agrees("runs here", "finished normally")).toBe(true);
     expect(agrees("runs with notes", "finished normally")).toBe(true);
-    expect(agrees("runs", "finished with a failure")).toBe(false);
+    expect(agrees("runs here", "finished with a failure")).toBe(false);
     expect(agrees("runs with notes", "did not finish")).toBe(false);
     expect(agrees("cannot run here", "finished with a failure")).toBe(true);
     expect(agrees("cannot run here", "finished normally")).toBe(false);

@@ -10,7 +10,7 @@ import {
 } from "../../core/src/fidelity";
 import { SUPPORTED_CALLS } from "../../app/src/runner/sense-hat";
 
-const CLASSES = ["runs", "runs with notes", "cannot run here"];
+const CLASSES = ["runs here", "runs with notes", "cannot run here"];
 
 // Plain lines that change nothing about how a lesson classifies.
 const filler = fc.constantFrom("x = 1", "print('hello')", "for i in range(3):\n    print(i)", "import turtle", "import random", "# note");
@@ -84,11 +84,11 @@ describe("Property 23: fidelity classification rules", () => {
           if (s.python3) expect(r.notes.join(" ")).toContain("unknown");
           if (s.senseHat) expect(r.notes.join(" ")).toContain("emulated values");
         } else {
-          expect(r.fidelityClass).toBe("runs");
+          expect(r.fidelityClass).toBe("runs here");
           expect(r.notes).toEqual([]);
         }
         // python3 is never plain `runs`.
-        if (s.python3) expect(r.fidelityClass).not.toBe("runs");
+        if (s.python3) expect(r.fidelityClass).not.toBe("runs here");
       }),
       { numRuns: 200 },
     );
@@ -106,7 +106,7 @@ describe("Property 23: fidelity classification rules", () => {
 
   it("a non-ASCII literal is `cannot run here` when the chosen engine is recorded as rejecting it, and not otherwise", () => {
     const lesson: ClassifiableLesson = { files: [{ name: "main.py", content: "print('party \u{1F389}')\n" }], language: "python" };
-    expect(classifyLessonFidelity(lesson).fidelityClass).toBe("runs");
+    expect(classifyLessonFidelity(lesson).fidelityClass).toBe("runs here");
     const facts = { ...ENGINE_FACTS, rejectedConstructs: { stock: ["emoji-literal"], fork: ["emoji-literal"] } };
     const r = classifyLessonFidelity(lesson, { facts });
     expect(r.fidelityClass).toBe("cannot run here");
@@ -116,12 +116,12 @@ describe("Property 23: fidelity classification rules", () => {
   it("a construct only the fork runs selects the fork and still runs", () => {
     const r = classifyLessonFidelity({ files: [{ name: "main.py", content: "import turtle\nt = turtle.Turtle()\nt.color(255, 0, 0)\n" }], language: "python" });
     expect(r.engine).toBe("fork");
-    expect(r.fidelityClass).toBe("runs");
+    expect(r.fidelityClass).toBe("runs here");
   });
 
   it("a processing lesson is `cannot run here` and names the module when no engine provides it", () => {
     const lesson: ClassifiableLesson = { files: [{ name: "main.py", content: "from processing import *\nrun()\n" }], language: "python" };
-    expect(classifyLessonFidelity(lesson).fidelityClass).toBe("runs");
+    expect(classifyLessonFidelity(lesson).fidelityClass).toBe("runs here");
     const facts = {
       ...ENGINE_FACTS,
       rejectedModules: { stock: ENGINE_FACTS.rejectedModules.stock, fork: [...ENGINE_FACTS.rejectedModules.fork, "processing"] },

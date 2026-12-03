@@ -170,6 +170,10 @@ function validate(value: unknown): { ok: true; lesson: Lesson } | { ok: false; f
     assetReferences,
   };
 
+  // Identity keys, kept only when they are strings (real captures: shortCode and a 24-character id).
+  if (typeof value["shortCode"] === "string" && value["shortCode"] !== "") lesson.shortCode = value["shortCode"];
+  if (typeof value["id"] === "string" && value["id"] !== "") lesson.objectId = value["id"];
+
   const updated = value["lastUpdated"];
   if (updated !== undefined && updated !== null) {
     if (typeof updated !== "string") return { ok: false, field: "lastUpdated" };
@@ -242,6 +246,13 @@ function escapeHtml(text: string): string {
 
 export interface WrapOptions {
   /**
+   * The identity keys written into the object. Default: derived from the embed ID in
+   * `provenance.originalUrl` (a 10 or 12 character ID becomes `shortCode` and a made-up 24
+   * character `id`; a 24 character ID becomes `id` and a made-up `shortCode`). `null` leaves
+   * the key out.
+   */
+  identity?: { shortCode?: string | null; id?: string | null };
+  /**
    * `plain`: `code` is the single source file as-is (variant A). The lesson must have
    * exactly one file. `files`: `code` is the entity-escaped JSON array of files (variant B).
    * Default: `plain` for a single-file lesson, otherwise `files`.
@@ -258,6 +269,29 @@ export interface WrapOptions {
 
 /** Text that follows the object in the generated page. The object ends right before `;` + this. */
 export const FIXTURE_PAGE_TRAILER = "\ndraftObject   = undefined;\nsomethingElse = null;\n</script>\n";
+
+function fixtureIdentity(
+  originalUrl: string,
+  given: { shortCode?: string | null; id?: string | null } | undefined,
+): { shortCode: string | null; id: string | null } {
+  const m = /\/embed\/[A-Za-z0-9]+\/([0-9a-f]{10}(?:[0-9a-f]{2}|[0-9a-f]{14})?)(?![0-9a-f])/.exec(originalUrl);
+  const embedId = m?.[1];
+  let shortCode = "0123456789";
+  let id = "0123456789abcdef01234567";
+  if (embedId !== undefined) {
+    if (embedId.length === 24) {
+      id = embedId;
+      shortCode = embedId.slice(0, 10);
+    } else {
+      shortCode = embedId;
+      id = (embedId.repeat(3) + "000000").slice(0, 24);
+    }
+  }
+  return {
+    shortCode: given?.shortCode === undefined ? shortCode : given.shortCode,
+    id: given?.id === undefined ? id : given.id,
+  };
+}
 
 /**
  * Test helper: write a capture page in the observed layout. The object is plain JSON
@@ -280,14 +314,15 @@ export function wrapLessonInCapturePage(
   } else {
     code = escapeHtml(JSON.stringify(lesson.files.map((f) => ({ name: f.name, content: f.content }))));
   }
+  const identity = fixtureIdentity(provenance.originalUrl, options.identity);
   const object: Record<string, unknown> = {
     __fixture: true,
-    id: 1,
+    ...(identity.id !== null ? { id: identity.id } : {}),
     code,
     lang: lesson.language,
     name: lesson.name,
     description: null,
-    shortCode: "0123456789ab",
+    ...(identity.shortCode !== null ? { shortCode: identity.shortCode } : {}),
     lastUpdated: lesson.lastUpdated ?? null,
     assets: lesson.assetNames.map((name, i) => ({
       id: i,

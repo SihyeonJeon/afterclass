@@ -6,6 +6,8 @@
  * Scenes, each at 1280x800 and 390x844:
  *   first-screen          the page as a visitor first sees it (viewport only)
  *   demo-finished         after "Watch a demonstration" (full page)
+ *   demo-frame            the same moment, viewport only: the dead frame of the first screen, now lit and running the lesson
+ *   identity-mismatch     a page that is for another lesson, pasted for an indexed real ID
  *   real-id-waiting       an indexed real ID, selected, waiting for the manual paste (full page)
  *   cannot-run            a project-written capture that imports numpy (cannot run here), pasted through the manual steps
  *   notes-lesson          a python3 capture: runs with notes (full page)
@@ -67,13 +69,14 @@ async function main(): Promise<void> {
       // Nothing may reach the archive while taking screenshots.
       await context.route("https://web.archive.org/**", (r) => r.abort("failed"));
       await context.route("https://archive.org/**", (r) => r.abort("failed"));
-      const snap = async (page: Page, name: string, fullPage: boolean): Promise<void> => {
+      const snap = async (page: Page, name: string, fullPage: boolean, focus?: string): Promise<void> => {
         // An iframe that was never in the viewport is not painted in a full-page shot, so show each one first.
         for (const f of await page.locator("iframe").all()) {
           await f.scrollIntoViewIfNeeded();
           await page.waitForTimeout(400);
         }
-        await page.evaluate("window.scrollTo(0, 0)");
+        if (focus !== undefined) await page.locator(focus).evaluate((e) => e.scrollIntoView({ block: "start" }));
+        else await page.evaluate("window.scrollTo(0, 0)");
         await page.waitForTimeout(900); // let the frame finish lighting up
         await page.screenshot({ path: join(OUT, `${name}-${size.tag}.png`), fullPage });
         const overflow = await page.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth");
@@ -93,6 +96,7 @@ async function main(): Promise<void> {
       await page.locator('#demo-stages-mount [data-stage="run"][data-state="done"]').waitFor({ timeout: 60_000 });
       const replacement = await page.locator("#demo-mount .replacement textarea").first().inputValue();
       await snap(page, "demo-finished", true);
+      await snap(page, "demo-frame", false, "#demo-frame");
 
       // 3. a real indexed ID waiting for the manual paste
       page = await context.newPage();
@@ -102,6 +106,10 @@ async function main(): Promise<void> {
       await page.locator(".manual-steps").waitFor();
       await snap(page, "real-id-waiting", true);
 
+      // 3b. a page for another lesson pasted for this ID (identity check)
+      await manualCapture(page, "identity-own.html");
+      await page.locator(".identity-notice").waitFor();
+      await snap(page, "identity-mismatch", true, ".identity-notice");
       // 4. a lesson that cannot run here (a capture page written in this script, pasted for a real indexed ID)
       await manualCapture(page, "", CANNOT_RUN_CAPTURE);
       await page.locator(".fidelity-note").waitFor();
@@ -112,7 +120,8 @@ async function main(): Promise<void> {
       await page.goto(`${served.origin}/`);
       await lookUp(page, REAL_ID_PY3);
       await page.getByRole("button", { name: /Recover this lesson/ }).first().click();
-      await manualCapture(page, "python3-lesson.html");
+      // The project fixture, with its shortCode set to the ID it is pasted for (the identity check, Req 35).
+      await manualCapture(page, "", readFileSync(join(CAPTURES, "python3-lesson.html"), "utf8").replace(/"shortCode":"[0-9a-f]+"/, '"shortCode":"003b3f819e"'));
       await page.locator(".fidelity-note").waitFor();
       await snap(page, "notes-lesson", true);
 

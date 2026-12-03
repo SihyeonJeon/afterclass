@@ -84,5 +84,16 @@ export function buildAssetImageUrl(timestamp: string, assetUrl: string): string 
   return `${WAYBACK_PREFIX}${timestamp}im_/${assetUrl}`;
 }
 
+/**
+ * Build `https://web.archive.org/web/2im_/<assetUrl>`. The timestamp `2` makes the archive
+ * redirect to its latest capture of the asset (Req 32.1). The asset URL is used as given.
+ */
+export function buildLatestAssetImageUrl(assetUrl: string): string {
+  return `${WAYBACK_PREFIX}${LATEST_TIMESTAMP}im_/${assetUrl}`;
+}
+
+/** Timestamp the archive resolves to its latest capture. */
+export const LATEST_TIMESTAMP = '2';
+
 /** Origin the Runner may load archived images from, and nothing else (Req 19.10). */
 export const ARCHIVED_IMAGE_ORIGIN = 'https://web.archive.org';

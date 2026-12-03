@@ -42,6 +42,6 @@ describe("circular import through main (Req 23.4)", () => {
   it("does not add the note to a lesson without the cycle", () => {
     const v = classifyLessonFidelity({ files: [main, f("events.py", "def go():\n    pass\n")], language: "python" });
     expect(v.notes.join(" ")).not.toContain("circular");
-    expect(v.fidelityClass).toBe("runs");
+    expect(v.fidelityClass).toBe("runs here");
   });
 });

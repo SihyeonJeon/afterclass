@@ -1,0 +1,29 @@
+{
+  "name": "release-checker",
+  "description": "Walks the judge path in a clean copy of the working tree: install, typecheck, test, build, open the demonstration in headless Chromium at two sizes. Reports each step. Does not touch the repository.",
+  "prompt": "file://./prompts/release-checker.md",
+  "tools": [
+    "read",
+    "shell"
+  ],
+  "allowedTools": [
+    "read",
+    "shell"
+  ],
+  "toolsSettings": {
+    "shell": {
+      "deniedCommands": [
+        "git commit.*",
+        "git add.*",
+        "git reset.*",
+        "git clean.*",
+        "git push.*",
+        "git checkout.*"
+      ]
+    }
+  },
+  "resources": [
+    "file://package.json"
+  ],
+  "includeMcpJson": false
+}

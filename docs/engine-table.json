@@ -381,7 +381,7 @@
     },
     {
       "engine": "fork",
-      "check": "archived images: after opt-in the image is requested as web.archive.org/web/<timestamp>im_/<asset address>",
+      "check": "archived images: after opt-in the image is requested as web.archive.org/web/2im_/<asset address> (the latest capture, first attempt)",
       "passed": true,
       "detail": ""
     },
@@ -423,7 +423,7 @@
     },
     {
       "engine": "fork",
-      "check": "real-length asset addresses, mode on: every used asset is requested from web.archive.org as im_/<address>, none directly",
+      "check": "real-length asset addresses, mode on: every used asset is requested from web.archive.org as 2im_/<address> (latest capture first), none directly",
       "passed": true,
       "detail": ""
     },
@@ -438,6 +438,120 @@
       "check": "circular import through main: note shown, Run offered, the run ends in the lesson's own AttributeError",
       "passed": true,
       "detail": ""
+    },
+    {
+      "engine": "fork",
+      "check": "archived images: attempt 1 (latest) answered 500 text/html, attempt 2 (the lesson's timestamp) answered image/png; each asset asks the latest capture first, then the lesson's, never the third",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "engine": "fork",
+      "check": "archived images: the result per asset says which attempt loaded, and the images section has one summary line (the program output stays clean)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "engine": "fork",
+      "check": "archived images: names built at run time ('prefix_' + str(i) + '.png') are requested and drawn; the sketch finishes with drawn pixels",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "engine": "fork",
+      "check": "runner page: no Content Security Policy violation for a Processing sketch with archived images",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "engine": "fork",
+      "check": "21 assets: at most 6 loaded at a time and more than one (peak 6)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "engine": "fork",
+      "check": "21 assets: progress is shown as 'N of 21 images loaded' and ends at 21 of 21",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "engine": "fork",
+      "check": "21 assets: the program starts only after every image has settled, and finishes",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "engine": "fork",
+      "check": "21 assets: it took a few seconds, not one request after the other (21 x 250 ms in series would be 5.25 s)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "engine": "fork",
+      "check": "runner page: no Content Security Policy violation for a turtle lesson with archived images",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "engine": "fork",
+      "check": "an image that never answers is given up after its time (waited 15085 ms, between 14 and 20 s), the other 20 load, the program runs",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "engine": "fork",
+      "check": "an image that never answers is named as not loaded in the asset list, the summary line and the output",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "engine": "fork",
+      "check": "archived images off with 21 assets: no request to web.archive.org or an asset address",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "engine": "fork",
+      "check": "runner page: no Content Security Policy violation for a plain lesson",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "engine": "fork",
+      "check": "runner page: no Content Security Policy violation for a turtle lesson",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "engine": "fork",
+      "check": "runner page: no Content Security Policy violation for a Processing lesson",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "engine": "fork",
+      "check": "editor at 1100 px: the line numbers move with the code (gutter scroll equals code scroll at 3 positions)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "engine": "fork",
+      "check": "editor at 1100 px: the last line number is inside the visible gutter after scrolling to the end, and two-digit numbers are not clipped",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "engine": "fork",
+      "check": "editor at 390 px: the line numbers move with the code (gutter scroll equals code scroll at 3 positions)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "engine": "fork",
+      "check": "editor at 390 px: the last line number is inside the visible gutter after scrolling to the end, and two-digit numbers are not clipped",
+      "passed": true,
+      "detail": ""
     }
   ],
   "runnerRows": [
@@ -449,7 +563,7 @@
         "kind": "finished normally"
       },
       "runDate": "2026-12-03",
-      "predictedClass": "runs"
+      "predictedClass": "runs here"
     },
     {
       "fixture": "addshape-image",
@@ -459,7 +573,7 @@
         "kind": "finished normally"
       },
       "runDate": "2026-12-03",
-      "predictedClass": "runs"
+      "predictedClass": "runs here"
     },
     {
       "fixture": "turtle-handlers",
@@ -469,7 +583,7 @@
         "kind": "finished normally"
       },
       "runDate": "2026-12-03",
-      "predictedClass": "runs"
+      "predictedClass": "runs here"
     },
     {
       "fixture": "processing-sketch",
@@ -479,7 +593,7 @@
         "kind": "finished normally"
       },
       "runDate": "2026-12-03",
-      "predictedClass": "runs"
+      "predictedClass": "runs here"
     },
     {
       "fixture": "emoji-print",
@@ -489,7 +603,7 @@
         "kind": "finished normally"
       },
       "runDate": "2026-12-03",
-      "predictedClass": "runs"
+      "predictedClass": "runs here"
     },
     {
       "fixture": "sensehat-basic",
@@ -509,7 +623,7 @@
         "kind": "finished normally"
       },
       "runDate": "2026-12-03",
-      "predictedClass": "runs"
+      "predictedClass": "runs here"
     },
     {
       "fixture": "turtle-color-tuple-variable",
@@ -519,7 +633,7 @@
         "kind": "finished normally"
       },
       "runDate": "2026-12-03",
-      "predictedClass": "runs"
+      "predictedClass": "runs here"
     },
     {
       "fixture": "processing-loadimage",
@@ -539,7 +653,7 @@
         "kind": "finished normally"
       },
       "runDate": "2026-12-03",
-      "predictedClass": "runs"
+      "predictedClass": "runs here"
     }
   ],
   "runnerCounts": {

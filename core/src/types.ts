@@ -67,6 +67,16 @@ export interface Lesson {
    * URL after the visitor opts in (Req 19).
    */
   assetReferences: AssetReference[];
+  /**
+   * `shortCode` of the lesson object when it is a string: in 7 of 7 real captures, the
+   * 10-character embed ID. Used only to check a pasted page against the embed it was pasted for.
+   */
+  shortCode?: string;
+  /**
+   * `id` of the lesson object when it is a string: in 7 of 7 real captures, a 24-character
+   * hexadecimal string. Whether it equals a 24-character embed ID is presumed, not verified.
+   */
+  objectId?: string;
 }
 
 export interface AssetReference {

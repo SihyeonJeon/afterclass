@@ -102,7 +102,8 @@ describe("extract properties", () => {
       fc.property(caseArb, ({ lesson, options }) => {
         const r = extractLesson(wrapLessonInCapturePage(lesson, prov, options));
         if (!r.ok) throw new Error(`${r.error.kind}: ${r.error.message}`);
-        expect(r.lesson).toEqual(lesson);
+        // The page carries the identity of its embed ID (shortCode, and a made-up 24-character id).
+        expect(r.lesson).toEqual({ ...lesson, shortCode: "007ce36640", objectId: "007ce36640007ce36640007c" });
       }),
       { numRuns: 300 },
     );

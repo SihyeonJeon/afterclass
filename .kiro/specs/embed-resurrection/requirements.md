@@ -62,6 +62,8 @@ The requirements below do not assume any of the unknown figures.
 - **Verify_Script**: The browser verification script `tests/e2e/verify-app.ts`.
 - **Index_Completeness**: Whether the Capture_Index holds every type and page the Index_Builder was asked to crawl. Recorded in the manifest as `complete` plus the list of `missing` types or pages.
 - **Capture_Cutoff**: The timestamp `20260831000000`. A capture at or after it is never eligible for the Capture_Index, because from September 2026 the live site answers HTTP 200 with a shutdown notice that holds no lesson object.
+- **Image_Attempt**: One request for an asset image: `https://web.archive.org/web/<timestamp>im_/<asset-url>` with a stated timestamp (Requirement 32).
+- **Identity_Check**: The comparison of the `shortCode` or `id` in a pasted capture page with the Trinket_ID of the embed it was pasted for (Requirement 35).
 - **Live_Check**: A request from the visitor's browser to `https://archive.org/wayback/available?url=...` for an Embed_Reference that is not in the Capture_Index. It is the only third-party request the main page makes.
 - **Live_Check_Outcome**: Exactly one of `found`, `nothing found` or `unavailable`.
 - **Default_Engine**: The engine the Runner uses for a Lesson of a given type when no construct rule names the other engine.
@@ -90,7 +92,7 @@ The requirements below do not assume any of the unknown figures.
 
 ### Requirement 2: Look up each reference in the capture index
 
-**User Story:** As a teacher, I want to see right away which embeds have an archived copy, so that I know which ones can be revived.
+**User Story:** As a teacher, I want to see right away which embeds have an archived copy, so that I know which ones can be recovered.
 
 #### Acceptance Criteria
 
@@ -225,7 +227,7 @@ The requirements below do not assume any of the unknown figures.
 #### Acceptance Criteria
 
 1. WHEN pasted text contains more than one Embed_Reference, THE App SHALL list every Embed_Reference with its Reference_Status.
-2. WHEN all Embed_References in a paste have been processed, THE Batch_Report SHALL show a summary of the form "X of Y revived", where Y is the number of distinct Embed_References and X is the number whose Lesson was extracted successfully.
+2. WHEN all Embed_References in a paste have been processed, THE Batch_Report SHALL show a summary of the form "R of T read from a capture (a runs here, b runs with notes, c cannot run here)" (Requirement 34.2 replaced the earlier form "X of Y revived"), where T is the number of distinct Embed_References and R is the number whose Lesson was extracted successfully.
 3. THE Batch_Report SHALL list, for each Embed_Reference, the Type_Segment, the Trinket_ID, the occurrence count, the Reference_Status, the extraction outcome and the Replacement_URL when one exists.
 4. WHEN the visitor activates the download control, THE App SHALL save the Batch_Report as a file in JSON format.
 5. WHILE some Embed_References in a batch have no Capture pasted, THE App SHALL show those Embed_References as awaiting a capture and SHALL keep the other Embed_References usable.
@@ -567,6 +569,68 @@ Measured background: the index build saw 6,021 distinct 24-character IDs that th
 2. THE `README.md` SHALL state what the project is and for whom; the measured numbers with their scope (60 sampled, 41 answered, 9 usable; index totals per type and the Capture_Cutoff; the fixture-based engine table, with no claim about real lessons beyond what is measured); how to use it (manual path first); what leaves the browser; how to run, test, rebuild the index and deploy the proxy; the licence and third-party notices; that recovered lessons belong to their authors, that the Internet Archive's terms of use govern its captures, that whoever recovers a lesson is responsible for having the right to reuse it; and a credit to the Internet Archive's Wayback Machine.
 3. THE CI workflow SHALL run typecheck, test and build on push and pull request, and the Pages workflow SHALL deploy `dist/` from `main` with the official Pages actions, every action pinned to a version.
 4. THE single Playwright check SHALL paste a fixture embed, see `recoverable`, supply the fixture capture, run the lesson, read the Replacement_URL, open it in a fresh page and confirm no request for lesson data, and SHALL be excluded from `npm test`.
+
+### Requirement 32: Load archived images by a rule that finds a usable capture
+
+**User Story:** As a teacher whose Processing or turtle lesson draws uploaded images, I want the archived images that exist to load, all of them, quickly, and I want to see what happened to each.
+
+Measured background (outside check of build c5f3112 with a real Processing lesson that used 3 PNG assets, all archived): `https://web.archive.org/web/<lesson capture timestamp>im_/<asset address>` redirected to the capture nearest in time, an HTTP 500 `text/html` capture from the same day, and the browser blocked it (`ERR_BLOCKED_BY_ORB`). The same asset with timestamp `2` (the archive redirects to its latest capture) or with the 2026-08-29 capture timestamp returned HTTP 200 `image/png`. The lesson built two file names at run time (`"prefix_" + str(i) + ".png"`) and only one of the three assets was requested, because the Runner preloaded only names that appear literally in the source. A turtle game with 21 assets was still loading after 12 seconds. An `<img>` element can observe only load or error; no CORS-readable API is available to ask the archive which capture is an image.
+
+#### Acceptance Criteria
+
+1. FOR each asset, THE Runner SHALL try these Image_Attempts in order and stop at the first that loads as an image: (a) timestamp `2` (the archive's latest capture), (b) the lesson's capture timestamp, (c) the Capture_Cutoff timestamp (the capture nearest the shutdown). An attempt whose timestamp equals an earlier one, or that is not 14 digits (except `2`), SHALL be left out.
+2. THE Runner SHALL record for each asset which attempt loaded, or that none did, and SHALL show it beside the asset in the asset list and in one summary line in the images section. The program's own output SHALL NOT receive that line; it receives only a note for each image that did not load.
+3. WHILE Archived_Image_Mode is on, THE Runner SHALL make every asset in the lesson's asset list available to `loadImage`, `addshape` and `open`, whether or not the name appears literally in the source.
+4. THE Runner SHALL load at most 6 images at a time, SHALL give each attempt at most 8 seconds and each asset at most 15 seconds in total, and SHALL treat an asset that exceeds its time as failed.
+5. WHILE images load, THE Runner SHALL show "N of M images loaded" (with ", F not loaded" added when some failed), SHALL keep Run disabled, and SHALL start the program once every asset has settled (loaded or failed).
+6. THE Stop control SHALL cancel the image loading, settle the rest as failed and not start the program.
+7. WHILE Archived_Image_Mode is off, THE Runner SHALL send no request (unchanged from Requirement 19.7).
+8. `docs/runtime-fidelity.md` SHALL state the rule and its limits: a latest capture newer than the lesson may differ from the image the author used; an asset whose three attempts all fail is reported as not loaded, and the archive may still hold a good capture at another time; up to 3 requests per asset; the successful address is requested a second time by the engine's own image loading.
+9. THE browser verification SHALL intercept the archive locally and check: the first attempt answered 500 `text/html` and the second 200 `image/png` (the second is the one reported as loaded); names built at run time are all requested and found by the program; 21 assets load with no more than 6 in flight, progress text is shown, and Run starts only after every asset has settled, including one that never answers.
+
+### Requirement 33: A runner page without policy violations, and an editor that scrolls
+
+#### Acceptance Criteria
+
+1. THE Runner page SHALL log no Content Security Policy violation when it runs a turtle, a Processing or a plain lesson.
+2. THE `style-src` of the Runner page SHALL NOT contain `'unsafe-inline'` in the built page. IF a vendored engine file inserts a fixed inline style element, THEN THE policy SHALL allow exactly that element by its SHA-256 hash, and a test SHALL compute the hash from the vendored file and fail when it differs.
+3. THE line-number gutter SHALL scroll with the code in the standalone Runner and in the sandboxed frame, down to the last line, at any number of lines, and a browser check SHALL compare the gutter and the code positions after scrolling.
+
+### Requirement 34: Exact words for exact states
+
+**User Story:** As a teacher, I want the page to say exactly what happened to each lesson, so that "revived" is never said of a lesson that cannot run.
+
+#### Acceptance Criteria
+
+1. THE App SHALL describe a Lesson with exactly one of: "read from a capture" (the Extractor returned a Lesson), and, within that, the Fidelity_Class "runs here", "runs with notes" or "cannot run here". The Fidelity_Class `runs` of Requirement 6 is renamed "runs here" everywhere (types, text, docs).
+2. THE App SHALL NOT use the word "revived" in the interface, the report or the documentation. The summary SHALL read "R of T read from a capture" followed by the counts of each Fidelity_Class, for example "2 of 5 read from a capture (1 runs here, 1 runs with notes, 0 cannot run here)".
+3. THE Batch_Report row SHALL carry the lesson state (not read yet, awaiting a capture, failed with the error kind, read from a capture) and, for a read Lesson, its Fidelity_Class and the identity result of Requirement 35.
+4. WHEN the Fidelity_Note of a lesson would state the same sentence twice (the python3 sentence as the type note and as a lesson note), THE App SHALL state it once, in the panel and in the Runner.
+5. AT 390 px wide THE batch table SHALL show one block per embed with a label for each value, and SHALL not need sideways scrolling.
+
+### Requirement 35: Check a pasted page against the embed it was pasted for
+
+Measured background (7 of 7 real captures): the lesson object has `shortCode`, equal to the 10-character embed ID, and `id`, a 24-character hexadecimal string. That a 24-character embed ID equals `id` is presumed and not verified.
+
+#### Acceptance Criteria
+
+1. THE Extractor SHALL return `shortCode` and `objectId` (from `id`) when they are strings, and SHALL ignore them otherwise.
+2. THE Identity_Check SHALL compare, case-insensitively, a 10- or 12-character selected ID with `shortCode`, and a 24-character selected ID with `objectId`. Equal is a match. Present and different is a mismatch. When the key that applies is absent, the result is "could not be matched" (even if the other key is present).
+3. ON a mismatch THE App SHALL say which lesson the page is for (its `shortCode`, or its `id`), SHALL NOT mark any lesson as read for the selected embed, SHALL NOT run it or build a link for it, and SHALL offer to treat the page as its own entry.
+4. WHEN the visitor chooses to treat the page as its own entry, THE App SHALL look up the ID of the page (its `shortCode`, else its `id`) as it does for a pasted ID. IF that ID is recoverable, THE App SHALL add it to the batch and open it with the page; OTHERWISE THE App SHALL say that the ID has no capture address to cite and use nothing.
+5. ON "could not be matched" THE App SHALL say so and continue only after the visitor acknowledges with a control labelled "Use it anyway, unverified". A lesson used this way SHALL carry "identity not verified" in its panel and in the report.
+6. THE Fixture captures SHALL carry the `shortCode` of their embed ID and a 24-character `id`; a fixture for the mismatch and one with neither key SHALL exist.
+7. FOR ALL selected IDs and lesson identities, the result SHALL be a function of those values only and SHALL never throw (property).
+
+### Requirement 36: The demonstration happens in the dead frame
+
+#### Acceptance Criteria
+
+1. THE frame that shows "No signal" at the top of the first screen SHALL be the frame in which the demonstration lesson runs: when the Runner has the lesson, that same element changes from dead to lit (Requirement 30.9) and the "No signal" text is hidden.
+2. WHEN the demonstration starts, THE App SHALL scroll that frame into view (no smooth scrolling under `prefers-reduced-motion`), also on a 390 px wide screen, and SHALL give the frame the full width of the first screen while the demonstration is shown.
+3. WHEN the demonstration is started again, THE frame SHALL return to dead and be lit again.
+4. THE stage list, the demonstration notice and the replacement panel SHALL stay below the frame.
+5. THE browser verification SHALL check at 1280x800 and 390x844 that after the demonstration the frame in the first screen is lit, holds the Runner, is the element with the "No signal" text, and is within the viewport after the start.
 
 ## Non-Goals
 

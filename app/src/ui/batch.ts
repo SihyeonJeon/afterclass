@@ -1,7 +1,8 @@
 /**
- * Batch summary (Req 9.2, 9.3, 9.4, 9.7): "X of Y revived", a per-reference table and a
- * JSON download of the report. X and the text come from core's buildBatchReport, which
- * counts a reference as revived only when its lesson was extracted. The report holds no
+ * Batch summary (Req 9.2, 9.3, 9.4, 9.7, 34): "R of T read from a capture (a runs here, b runs
+ * with notes, c cannot run here)", a per-reference table and a JSON download of the report. The
+ * text comes from core's buildBatchReport, which counts a reference as read only when its lesson
+ * was extracted, and never calls a lesson that cannot run revived. The report holds no
  * lesson file content. All text reaches the DOM through textContent.
  */
 
@@ -29,13 +30,24 @@ export function describeRowType(row: BatchReportRow): string {
   }
 }
 
-/** Plain-language extraction outcome for the table. */
+/** Plain-language state of the lesson for the table (Req 34.1, 34.3). */
 export function describeRowOutcome(row: BatchReportRow): string {
-  const e = row.extraction;
-  if (e === "not-attempted") return "Not recovered yet";
-  if (e === "awaiting-capture") return "Awaiting a capture";
-  if (e.ok) return e.fileCount === 1 ? "Extracted (1 file)" : `Extracted (${e.fileCount} files)`;
-  return `Failed: ${e.error.kind}`;
+  switch (row.lessonState) {
+    case "not read yet":
+      return row.status === "recoverable" ? "Not read yet" : "No capture to read";
+    case "awaiting a capture":
+      return "Awaiting a capture";
+    case "extraction failed": {
+      const e = row.extraction;
+      return typeof e === "object" && !e.ok ? `Extraction failed: ${e.error.kind}` : "Extraction failed";
+    }
+    case "read from a capture": {
+      const e = row.extraction;
+      const files = typeof e === "object" && e.ok ? (e.fileCount === 1 ? "1 file" : `${e.fileCount} files`) : "";
+      const identity = row.identity === "unverified" ? ", identity not verified" : "";
+      return `Read from a capture (${files}): ${row.fidelityClass ?? "runs with notes"}${identity}`;
+    }
+  }
 }
 
 export function describeReplacement(row: BatchReportRow): string {
@@ -49,9 +61,11 @@ export interface BatchSummaryOptions {
   state: BatchState;
 }
 
-function cell(doc: Document, tag: "td" | "th", text: string, scope?: "col" | "row"): HTMLElement {
+function cell(doc: Document, tag: "td" | "th", text: string, scope?: "col" | "row", label?: string): HTMLElement {
   const el = doc.createElement(tag);
   if (scope !== undefined) el.setAttribute("scope", scope);
+  // The label is shown before the value when the table is laid out as blocks on a narrow screen.
+  if (label !== undefined) el.dataset.label = label;
   el.textContent = text;
   return el;
 }
@@ -83,14 +97,14 @@ export function mountBatchSummary(options: BatchSummaryOptions): { dispose(): vo
   scroller.className = "table-scroll";
   scroller.tabIndex = 0;
   scroller.setAttribute("role", "region");
-  scroller.setAttribute("aria-label", "Batch report table, scrolls sideways on narrow screens");
+  scroller.setAttribute("aria-label", "Batch report table");
   const table = doc.createElement("table");
   table.className = "batch-table";
   const caption = doc.createElement("caption");
   caption.textContent = "Status of each embed found";
   const thead = doc.createElement("thead");
   const headRow = doc.createElement("tr");
-  for (const h of ["Reference", "Type", "Status", "Outcome", "Replacement link"]) {
+  for (const h of ["Reference", "Type", "Status", "Lesson", "Replacement link"]) {
     headRow.append(cell(doc, "th", h, "col"));
   }
   thead.append(headRow);
@@ -124,11 +138,11 @@ export function mountBatchSummary(options: BatchSummaryOptions): { dispose(): vo
       ...report.rows.map((row) => {
         const tr = doc.createElement("tr");
         tr.append(
-          cell(doc, "th", row.trinketId, "row"),
-          cell(doc, "td", describeRowType(row)),
-          cell(doc, "td", row.status),
-          cell(doc, "td", describeRowOutcome(row)),
-          cell(doc, "td", describeReplacement(row)),
+          cell(doc, "th", row.trinketId, "row", "Reference"),
+          cell(doc, "td", describeRowType(row), undefined, "Type"),
+          cell(doc, "td", row.status, undefined, "Status"),
+          cell(doc, "td", describeRowOutcome(row), undefined, "Lesson"),
+          cell(doc, "td", describeReplacement(row), undefined, "Replacement link"),
         );
         return tr;
       }),

@@ -17,6 +17,7 @@ import { wrapLessonInCapturePage } from "../../core/src/extract";
 import { renderIndex } from "../../core/src/index-build";
 import type { IndexEntry } from "../../core/src/types";
 import { FIXTURES } from "./index";
+import { IDENTITY_FIXTURES } from "./identity";
 import { DEMO_ENTRY, DEMO_LESSON, DEMO_ORIGINAL_URL, DEMO_TIMESTAMP } from "./demo";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -58,6 +59,22 @@ for (const fixture of FIXTURES) {
   // All fixtures are recorded as "captured" in the index; the capture page
   // itself may still fail extraction (truncated / no-marker), which is the
   // scenario those two fixtures exist to exercise.
+  entries.push({
+    trinketId: fixture.id,
+    type: fixture.type,
+    newestCaptureTimestamp: fixture.timestamp,
+    originalUrl: fixture.originalUrl,
+    httpStatus: 200,
+  });
+}
+
+for (const fixture of IDENTITY_FIXTURES) {
+  const page = wrapLessonInCapturePage(
+    fixture.lesson,
+    { timestamp: fixture.timestamp, originalUrl: fixture.originalUrl },
+    fixture.identity !== undefined ? { identity: fixture.identity } : {},
+  );
+  writeFileSync(join(capturesDir, fixture.captureFile), page, "utf8");
   entries.push({
     trinketId: fixture.id,
     type: fixture.type,

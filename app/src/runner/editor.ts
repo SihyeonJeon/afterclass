@@ -211,7 +211,13 @@ export function createEditor(options: EditorOptions = {}): Editor {
       overflow: 'hidden',
       whiteSpace: 'pre',
       textAlign: 'right',
-      padding: 'var(--editor-pad, 0.5em) 0.5em',
+      // Extra room at the bottom: the code box may carry a horizontal scroll bar, and the last
+      // line number must be able to reach the position of the last line (Req 33.3).
+      padding: 'var(--editor-pad, 0.5em) 0.5em calc(var(--editor-pad, 0.5em) + 1.5rem)',
+      // The height is set to the code box's height (see followHeight), not to the height of all
+      // the lines, so the gutter has something to scroll. The width stays that of the numbers.
+      alignSelf: 'flex-start',
+      boxSizing: 'border-box',
       userSelect: 'none',
       lineHeight: lineHeight(),
     });
@@ -268,6 +274,12 @@ export function createEditor(options: EditorOptions = {}): Editor {
 
     const view: FileView = { name: file.name, tab, panel, area, gutter, highlight, status, markedLine: null };
 
+    // The gutter is exactly as tall as the code box, also after the box is resized or shown (Req 33.3).
+    const followHeight = (): void => {
+      if (area.offsetHeight > 0) gutter.style.height = `${area.offsetHeight}px`;
+      gutter.scrollTop = area.scrollTop;
+    };
+    if (typeof ResizeObserver === 'function') new ResizeObserver(followHeight).observe(area);
     area.addEventListener('scroll', () => {
       gutter.scrollTop = area.scrollTop;
       positionHighlight(view);

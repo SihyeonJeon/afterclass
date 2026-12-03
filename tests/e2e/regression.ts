@@ -12,6 +12,7 @@ import { RUNNER_STOP_TIMEOUT_MS } from "../../core/src/limits";
 import { ENGINE_LABEL } from "../../core/src/fidelity";
 import { runInRunner, type RunnerServers } from "./runner-session";
 import { LESSON_DEFECT_FIXTURES, RUNTIME_FIXTURES } from "../fixtures/runtime/index";
+import { runArchiveImageChecks } from "./archive-image-checks";
 
 export interface RegressionResult {
   engine: EngineName;
@@ -149,8 +150,8 @@ export async function runRegressionChecks(browser: Browser, servers: RunnerServe
     const on = await runInRunner(browser, servers, assetLesson, { fakeArchive: "image", clickBeforeRun: ["#assets-mode-toggle"] });
     const onReq = archiveRequests(on.requests);
     addAsset(
-      "archived images: after opt-in the image is requested as web.archive.org/web/<timestamp>im_/<asset address>",
-      onReq.length === 1 && onReq[0] === `https://web.archive.org/web/20200102030405im_/${fixtureAssetUrl(21)}` && on.observed.kind === "finished normally",
+      "archived images: after opt-in the image is requested as web.archive.org/web/2im_/<asset address> (the latest capture, first attempt)",
+      onReq.length === 1 && onReq[0] === `https://web.archive.org/web/2im_/${fixtureAssetUrl(21)}` && on.observed.kind === "finished normally",
       `requests=${onReq.join(",")} result=${JSON.stringify(on.observed)} ${on.output.slice(0, 120)}`,
     );
     const failing = await runInRunner(browser, servers, assetLesson, { fakeArchive: "fail", clickBeforeRun: ["#assets-mode-toggle"] });
@@ -199,7 +200,7 @@ export async function runRegressionChecks(browser: Browser, servers: RunnerServe
       const req = touched(on.requests);
       addDefault(
         "loadImage with archived images on: the archived address is requested and the sketch finishes",
-        on.observed.kind === "finished normally" && req.length >= 1 && req.every((u) => u === `https://web.archive.org/web/20200102030405im_/${fixtureAssetUrl(11)}`),
+        on.observed.kind === "finished normally" && req.length >= 1 && req.every((u) => u === `https://web.archive.org/web/2im_/${fixtureAssetUrl(11)}`),
         `requests=${req.join(",")} result=${JSON.stringify(on.observed)} output=${on.output.slice(0, 200)}`,
       );
       const failing = await runInRunner(browser, servers, { ...lesson, archivedImageMode: true }, { fakeArchive: "fail", timeoutMs: 25_000 });
@@ -216,7 +217,7 @@ export async function runRegressionChecks(browser: Browser, servers: RunnerServe
   // Real-shape asset addresses survive the replacement link (Req 28.7). Build f087503 dropped every
   // address over 100 characters, so no request was ever made. 21 assets of the real length, mode on,
   // the archive answered here with an opaque image: each used asset must be requested as
-  // web.archive.org/web/<timestamp>im_/<address>, nothing else may be contacted, and the sketch must draw.
+  // web.archive.org/web/2im_/<address>, nothing else may be contacted, and the sketch must draw.
   try {
     const assets = Array.from({ length: 21 }, (_, i) => ({ name: `sprite-${i}.png`, url: fixtureAssetUrl(100 + i) }));
     const code = [
@@ -240,10 +241,10 @@ export async function runRegressionChecks(browser: Browser, servers: RunnerServe
       { fakeArchive: "opaque", engine: "fork", timeoutMs: 30_000 },
     );
     const archive = r.requests.filter((u) => u.startsWith("https://web.archive.org/"));
-    const wanted = assets.map((a) => `https://web.archive.org/web/20200102030405im_/${a.url}`);
+    const wanted = assets.map((a) => `https://web.archive.org/web/2im_/${a.url}`);
     const direct = r.requests.filter((u) => !u.startsWith("https://web.archive.org/") && u.includes(FIXTURE_ASSET_HOST));
     addDefault(
-      "real-length asset addresses, mode on: every used asset is requested from web.archive.org as im_/<address>, none directly",
+      "real-length asset addresses, mode on: every used asset is requested from web.archive.org as 2im_/<address> (latest capture first), none directly",
       wanted.every((u) => archive.includes(u)) && archive.every((u) => wanted.includes(u)) && direct.length === 0,
       `archive requests=${archive.length} (wanted ${wanted.length}), direct=${direct.length}, first=${archive[0] ?? "none"}`,
     );
@@ -270,5 +271,6 @@ export async function runRegressionChecks(browser: Browser, servers: RunnerServe
       addDefault("circular import through main", false, String(e).split("\n")[0] ?? "");
     }
   }
+  out.push(...(await runArchiveImageChecks(browser, servers)));
   return out;
 }

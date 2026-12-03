@@ -1,9 +1,12 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   assetsUsedBy,
   createAssetLookup,
+  describeAssetResult,
   modeStateText,
   preloadArchivedImages,
+  progressText,
+  summaryLine,
 } from '../../app/src/runner/archived-images';
 import { planReplacement } from '../../app/src/ui/replacement';
 import { assetAvailability } from '../../core/src/fidelity';
@@ -14,12 +17,18 @@ const refs = [
   { name: 'unused.png', url: 'https://assets.example.invalid/a/unused.png' },
 ];
 
+const blank = () => Promise.resolve('blank');
+const TS = '20200102030405';
+const latest = (u: string) => `https://web.archive.org/web/2im_/${u}`;
+const atLesson = (u: string) => `https://web.archive.org/web/${TS}im_/${u}`;
+const atShutdown = (u: string) => `https://web.archive.org/web/20260831000000im_/${u}`;
+
 describe('no request before opt-in (Req 19.7)', () => {
   it('mode off: neither the image loader nor fetch is called', async () => {
     const fetchSpy = vi.fn();
     vi.stubGlobal('fetch', fetchSpy);
     const loader = vi.fn(() => Promise.resolve({}));
-    const r = await preloadArchivedImages(false, refs, '20200102030405', loader, () => Promise.resolve('blank'), () => {});
+    const r = await preloadArchivedImages({ mode: false, assets: refs, captureTimestamp: TS, loadImage: loader, blank });
     expect(loader).not.toHaveBeenCalled();
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(r.requested).toEqual([]);
@@ -27,34 +36,129 @@ describe('no request before opt-in (Req 19.7)', () => {
     vi.unstubAllGlobals();
   });
 
-  it('mode on: only used assets are requested, as im_ capture URLs', async () => {
+  it('mode on: the latest capture is asked first, as an im_ address, and a success stops there', async () => {
     const loader = vi.fn((url: string) => Promise.resolve({ url }));
-    const used = assetsUsedBy("screen.addshape('sprite.png')", refs);
-    expect(used.map((u) => u.name)).toEqual(['sprite.png']);
-    const r = await preloadArchivedImages(true, used, '20200102030405', loader, () => Promise.resolve('blank'), () => {});
-    expect(r.requested).toEqual([
-      'https://web.archive.org/web/20200102030405im_/https://assets.example.invalid/a/sprite.png',
-    ]);
+    const r = await preloadArchivedImages({ mode: true, assets: [refs[0]!], captureTimestamp: TS, loadImage: loader, blank });
+    expect(r.requested).toEqual([latest(refs[0]!.url)]);
+    expect(r.results).toEqual([{ name: 'sprite.png', outcome: 'loaded', attempt: 'latest', url: r.requested[0], tried: 1 }]);
     expect(createAssetLookup(r.images)('sprite.png')).toEqual({ url: r.requested[0] });
   });
 });
 
-describe('failed image (Req 19.8)', () => {
-  it('names the asset, substitutes a blank image and keeps going', async () => {
-    const failures: string[] = [];
-    const loader = (url: string) => (url.includes('unused') ? Promise.reject(new Error('x')) : Promise.resolve('ok'));
-    const r = await preloadArchivedImages(true, refs, '20200102030405', loader, () => Promise.resolve('blank'), (n) => failures.push(n));
-    expect(failures).toEqual(['unused.png']);
-    expect(r.failed).toEqual(['unused.png']);
-    expect(r.images.get('unused.png')).toBe('blank');
-    expect(r.images.get('sprite.png')).toBe('ok');
+describe('which assets load (Req 32.3)', () => {
+  it('loads every asset of the list, also those whose names are not in the source', async () => {
+    const loader = vi.fn((url: string) => Promise.resolve({ url }));
+    const code = "for i in range(2):\n    img = loadImage('prefix_' + str(i) + '.png')";
+    const list = [0, 1, 2].map((i) => ({ name: `prefix_${i}.png`, url: `https://a.invalid/${i}.png` }));
+    const r = await preloadArchivedImages({ mode: true, assets: list, captureTimestamp: TS, loadImage: loader, blank });
+    expect(r.results.map((x) => x.name)).toEqual(['prefix_0.png', 'prefix_1.png', 'prefix_2.png']);
+    expect([...r.images.keys()]).toEqual(['prefix_0.png', 'prefix_1.png', 'prefix_2.png']);
+    // The failure note still names images when no name appears in the source.
+    expect(assetsUsedBy(code, list)).toEqual(list);
   });
 
-  it('a bad capture timestamp counts as a failed asset without a request', async () => {
-    const loader = vi.fn();
-    const r = await preloadArchivedImages(true, refs, 'not-a-timestamp', loader, () => Promise.resolve('blank'), () => {});
-    expect(loader).not.toHaveBeenCalled();
-    expect(r.failed).toEqual(['sprite.png', 'unused.png']);
+  it('assetsUsedBy keeps the literal matches when there are some', () => {
+    expect(assetsUsedBy("screen.addshape('sprite.png')", refs).map((u) => u.name)).toEqual(['sprite.png']);
+  });
+});
+
+describe('the attempt rule (Req 32.1, 32.2)', () => {
+  it('the first attempt fails, the second loads, and the result says which', async () => {
+    const asset = refs[0]!;
+    const loader = vi.fn((url: string) => (url === latest(asset.url) ? Promise.reject(new Error('500 html')) : Promise.resolve({ url })));
+    const r = await preloadArchivedImages({ mode: true, assets: [asset], captureTimestamp: TS, loadImage: loader, blank });
+    expect(r.requested).toEqual([latest(asset.url), atLesson(asset.url)]);
+    expect(r.results[0]).toMatchObject({ outcome: 'loaded', attempt: 'lesson', tried: 2 });
+    expect(describeAssetResult(r.results[0]!)).toBe("loaded (capture from the lesson's date, attempt 2)");
+  });
+
+  it('three failures: the asset is named, a blank image is used, and 3 requests were made', async () => {
+    const failures: string[] = [];
+    const asset = refs[0]!;
+    const r = await preloadArchivedImages({
+      mode: true, assets: [asset], captureTimestamp: TS, loadImage: () => Promise.reject(new Error('x')), blank,
+      onProgress: (p) => failures.push(progressText(p)),
+    });
+    expect(r.requested).toEqual([latest(asset.url), atLesson(asset.url), atShutdown(asset.url)]);
+    expect(r.failed).toEqual(['sprite.png']);
+    expect(r.images.get('sprite.png')).toBe('blank');
+    expect(describeAssetResult(r.results[0]!)).toBe('not loaded (tried 3 captures)');
+    expect(failures.at(-1)).toBe('0 of 1 image loaded, 1 not loaded');
+  });
+
+  it('a bad lesson timestamp leaves out that attempt only', async () => {
+    const loader = vi.fn(() => Promise.reject(new Error('x')));
+    const r = await preloadArchivedImages({ mode: true, assets: [refs[0]!], captureTimestamp: 'not-a-timestamp', loadImage: loader, blank });
+    expect(r.requested).toEqual([latest(refs[0]!.url), atShutdown(refs[0]!.url)]);
+  });
+
+  it('summary line counts per attempt kind and names the failures', () => {
+    const line = summaryLine([
+      { name: 'a', outcome: 'loaded', attempt: 'latest', tried: 1 },
+      { name: 'b', outcome: 'loaded', attempt: 'lesson', tried: 2 },
+      { name: 'c', outcome: 'failed', tried: 3 },
+    ]);
+    expect(line).toBe("2 of 3 images loaded (1 from the latest capture, 1 from the capture from the lesson's date). Not loaded: c.");
+  });
+});
+
+describe('parallel loading, progress and time limits (Req 32.4-32.6)', () => {
+  afterEach(() => vi.useRealTimers());
+  const many = (n: number) => Array.from({ length: n }, (_, i) => ({ name: `s${i}.png`, url: `https://a.invalid/${i}.png` }));
+
+  it('never has more than 6 in flight, loads all 21, and reports each settled asset', async () => {
+    let inFlight = 0;
+    let peak = 0;
+    const loader = (url: string) =>
+      new Promise((resolve) => {
+        inFlight++;
+        peak = Math.max(peak, inFlight);
+        setTimeout(() => {
+          inFlight--;
+          resolve({ url });
+        }, 5);
+      });
+    const seen: string[] = [];
+    const r = await preloadArchivedImages({ mode: true, assets: many(21), captureTimestamp: TS, loadImage: loader, blank, onProgress: (p) => seen.push(progressText(p)) });
+    expect(peak).toBe(6);
+    expect(r.results.every((x) => x.outcome === 'loaded')).toBe(true);
+    expect(seen[0]).toBe('0 of 21 images loaded');
+    expect(seen).toContain('7 of 21 images loaded');
+    expect(seen.at(-1)).toBe('21 of 21 images loaded');
+  });
+
+  it('an image that never answers fails after 8 s per attempt and 15 s in all; the others are not held up', async () => {
+    vi.useFakeTimers();
+    const hang = many(1)[0]!;
+    const ok = { name: 'ok.png', url: 'https://a.invalid/ok.png' };
+    const loader = (url: string) => (url.includes('/0.png') ? new Promise(() => {}) : Promise.resolve({ url }));
+    const p = preloadArchivedImages({ mode: true, assets: [hang, ok], captureTimestamp: TS, loadImage: loader, blank });
+    await vi.advanceTimersByTimeAsync(7999);
+    let settled = false;
+    void p.then(() => (settled = true));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(settled).toBe(false);
+    await vi.advanceTimersByTimeAsync(7001); // 15 s: attempt 1 (8 s) and attempt 2 cut at the 15 s budget
+    const r = await p;
+    expect(r.results.map((x) => [x.name, x.outcome, x.tried])).toEqual([['s0.png', 'failed', 2], ['ok.png', 'loaded', 1]]);
+  });
+
+  it('aborting settles everything as failed without starting new requests', async () => {
+    const control = new AbortController();
+    const loader = vi.fn((_url: string, signal?: AbortSignal) => new Promise((_ok, fail) => signal?.addEventListener('abort', () => fail(new Error('cancelled')))));
+    const p = preloadArchivedImages({ mode: true, assets: many(10), captureTimestamp: TS, loadImage: loader, blank, signal: control.signal });
+    await Promise.resolve();
+    control.abort();
+    const r = await p;
+    expect(r.results.every((x) => x.outcome === 'failed')).toBe(true);
+    expect(loader.mock.calls.length).toBeLessThanOrEqual(6);
+  });
+});
+
+describe('progress text', () => {
+  it('names loaded and not loaded', () => {
+    expect(progressText({ loaded: 7, failed: 0, total: 21 })).toBe('7 of 21 images loaded');
+    expect(progressText({ loaded: 18, failed: 3, total: 21 })).toBe('18 of 21 images loaded, 3 not loaded');
   });
 });
 

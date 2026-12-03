@@ -107,14 +107,14 @@ describe('batch state', () => {
     state.markAwaitingCapture(k1);
     state.markFailed(k2, { kind: 'truncated-input', message: 'cut' });
     let report = buildBatchReport(state.rows());
-    expect(report.summaryText).toBe('0 of 2 revived');
+    expect(report.summaryText).toBe('0 of 2 read from a capture (0 runs here, 0 runs with notes, 0 cannot run here)');
     expect(report.rows[0]!.extraction).toBe('awaiting-capture');
     expect(report.rows[1]!.extraction).toEqual({ ok: false, error: { kind: 'truncated-input', message: 'cut' } });
 
     const payload = payloadFromLesson(entry, lesson);
     state.markRecovered(k1, payload, encodeFragment(payload));
     report = buildBatchReport(state.rows());
-    expect(report.summaryText).toBe('1 of 2 revived');
+    expect(report.summaryText).toBe('1 of 2 read from a capture (0 runs here, 1 runs with notes, 0 cannot run here)');
     expect(JSON.stringify(report)).not.toContain('print(');
     expect(changes).toBeGreaterThan(3);
   });

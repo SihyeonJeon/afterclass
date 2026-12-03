@@ -3,14 +3,14 @@ import './theme/base.css';
 
 import { parseReferences } from '../../core/src/parse-refs';
 import { resolveReferences } from '../../core/src/index-lookup';
-import type { LookupResult } from '../../core/src/types';
+import type { Lesson, LookupResult } from '../../core/src/types';
 import { createIndexSource } from './adapters/index-source';
 import { runLiveChecks } from './adapters/live-check';
 import { needsLiveCheck } from '../../core/src/live-check';
 import { announce } from './ui/live-region';
 import { mountPaste } from './ui/paste';
 import { mountDemo } from './ui/demo';
-import { batchState } from './ui/batch-state';
+import { batchState, referenceKey } from './ui/batch-state';
 import { mountBatchSummary } from './ui/batch';
 import { createLessonWorkspace } from './ui/lesson';
 import { PARTIAL_INDEX_ADVICE, partialIndexSentence, renderResults, summarizeStatuses } from './ui/results';
@@ -30,24 +30,56 @@ function boot(): void {
   const emptyState = document.getElementById('empty-state');
   if (!pasteMount || !resultsMount || !emptyState) return;
 
+  const source = createIndexSource();
+  /** Everything the results list shows now, so a page treated as its own entry can be added to it. */
+  let currentResults: LookupResult[] = [];
+  let renderCurrent: () => void = () => {};
+  let openLesson: (r: LookupResult, init?: { lesson?: Lesson }) => void = () => {};
+
+  /** A pasted page that is for another lesson, opened as its own entry (Req 35.4). */
+  async function openOwnEntry(id: string, lesson: Lesson): Promise<{ ok: true } | { ok: false; message: string }> {
+    const refs = parseReferences(id);
+    if (refs.length === 0) return { ok: false, message: `${id} is not an ID this page can look up. The page was not used.` };
+    let [found] = await resolveReferences(refs, source);
+    if (found !== undefined && needsLiveCheck(found)) [found] = await runLiveChecks([found]);
+    if (found === undefined || found.status !== 'recoverable' || found.entry === undefined) {
+      const why = found?.status === 'lookup unavailable' ? 'The lookup could not be completed.' : 'It has no capture in the index and the live check found none.';
+      return { ok: false, message: `${why} So there is no capture address to cite for ${id}, and the page was not used.` };
+    }
+    const key = batchState.add(found);
+    if (!currentResults.some((r) => referenceKey(r.reference) === key)) currentResults = [...currentResults, found];
+    renderCurrent();
+    openLesson(batchState.get(key)?.result ?? found, { lesson });
+    return { ok: true };
+  }
+
   const lessonMount = document.getElementById('lesson-mount');
   if (lessonMount) {
-    const workspace = createLessonWorkspace({ mount: lessonMount, state: batchState });
+    const workspace = createLessonWorkspace({ mount: lessonMount, state: batchState, openOwnEntry });
     setSelectRecoverableHandler((r) => workspace.select(r));
+    openLesson = (r, init) => workspace.select(r, init);
     resetLessons = () => workspace.reset();
   }
 
   const summaryMount = document.getElementById('batch-summary-mount');
   if (summaryMount) mountBatchSummary({ mount: summaryMount, state: batchState });
 
-  const source = createIndexSource();
-
   const demoStart = document.getElementById('demo-start-mount');
   const demoSection = document.getElementById('demo-section');
   const demoStages = document.getElementById('demo-stages-mount');
   const demoPanel = document.getElementById('demo-mount');
-  if (demoStart && demoSection && demoStages && demoPanel) {
-    mountDemo({ startMount: demoStart, section: demoSection, stagesMount: demoStages, panelMount: demoPanel });
+  const demoFrame = document.getElementById('demo-frame');
+  const demoSlot = document.getElementById('demo-slot');
+  if (demoStart && demoSection && demoStages && demoPanel && demoFrame && demoSlot) {
+    mountDemo({
+      startMount: demoStart,
+      section: demoSection,
+      stagesMount: demoStages,
+      panelMount: demoPanel,
+      frame: demoFrame,
+      slot: demoSlot,
+      firstScreen: document.getElementById('first-screen'),
+    });
   }
 
   // State what the shipped index holds, from its own manifest (never a figure written into the page).
@@ -115,10 +147,13 @@ function boot(): void {
     batchState.reset(results);
     paste.setBusy(false);
     emptyState!.hidden = true;
-    renderResults(resultsBody, results, {
-      onSelectRecoverable: (r) => onSelectRecoverable(r),
-      indexPartial: missing,
-    });
+    currentResults = [...results];
+    renderCurrent = () =>
+      renderResults(resultsBody, currentResults, {
+        onSelectRecoverable: (r) => onSelectRecoverable(r),
+        indexPartial: missing,
+      });
+    renderCurrent();
     message.textContent = summarizeStatuses(results);
     announce(message.textContent);
   }

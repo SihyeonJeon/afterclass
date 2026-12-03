@@ -108,16 +108,16 @@ an observed result disagree.
 <!-- runner-table:start -->
 | Fixture | Engine the Runner used | Predicted class | Observed result | Run date |
 | --- | --- | --- | --- | --- |
-| turtle-color-form | trinketapp/skulpt-dist 0.11.1.34 | runs | finished normally | 2026-12-03 |
-| addshape-image | trinketapp/skulpt-dist 0.11.1.34 | runs | finished normally | 2026-12-03 |
-| turtle-handlers | trinketapp/skulpt-dist 0.11.1.34 | runs | finished normally | 2026-12-03 |
-| processing-sketch | trinketapp/skulpt-dist 0.11.1.34 | runs | finished normally | 2026-12-03 |
-| emoji-print | Skulpt 1.2.0 | runs | finished normally | 2026-12-03 |
+| turtle-color-form | trinketapp/skulpt-dist 0.11.1.34 | runs here | finished normally | 2026-12-03 |
+| addshape-image | trinketapp/skulpt-dist 0.11.1.34 | runs here | finished normally | 2026-12-03 |
+| turtle-handlers | trinketapp/skulpt-dist 0.11.1.34 | runs here | finished normally | 2026-12-03 |
+| processing-sketch | trinketapp/skulpt-dist 0.11.1.34 | runs here | finished normally | 2026-12-03 |
+| emoji-print | Skulpt 1.2.0 | runs here | finished normally | 2026-12-03 |
 | sensehat-basic | trinketapp/skulpt-dist 0.11.1.34 | runs with notes | finished normally | 2026-12-03 |
-| turtle-color-variables | trinketapp/skulpt-dist 0.11.1.34 | runs | finished normally | 2026-12-03 |
-| turtle-color-tuple-variable | trinketapp/skulpt-dist 0.11.1.34 | runs | finished normally | 2026-12-03 |
+| turtle-color-variables | trinketapp/skulpt-dist 0.11.1.34 | runs here | finished normally | 2026-12-03 |
+| turtle-color-tuple-variable | trinketapp/skulpt-dist 0.11.1.34 | runs here | finished normally | 2026-12-03 |
 | processing-loadimage | trinketapp/skulpt-dist 0.11.1.34 | runs with notes | finished normally | 2026-12-03 |
-| fstring-print | Skulpt 1.2.0 | runs | finished normally | 2026-12-03 |
+| fstring-print | Skulpt 1.2.0 | runs here | finished normally | 2026-12-03 |
 
 Fixtures run: 10. Finished normally: 10. Finished with a failure: 0. Did not finish: 0. Not run: 0.
 <!-- runner-table:end -->
@@ -226,16 +226,35 @@ Runner pick it. Written by `npm run verify:runtime`.
 | processing: canvas created inside the sandboxed Runner | fork | passed |
 | processing: Stop ends the draw loop within 2000 ms (measured 2 ms) | fork | passed |
 | archived images: mode starts off and no request goes to web.archive.org or an asset address | fork | passed |
-| archived images: after opt-in the image is requested as web.archive.org/web/<timestamp>im_/<asset address> | fork | passed |
+| archived images: after opt-in the image is requested as web.archive.org/web/2im_/<asset address> (the latest capture, first attempt) | fork | passed |
 | archived images: a failed image is named in the output and the program continues | fork | passed |
 | archived images: a link that records the mode opens with it on, and the control to turn it off is shown | fork | passed |
 | default engine: type python uses the fork, type python3 the stock engine | fork | passed |
 | loadImage with archived images off: no request, and the message says the lesson needs 1 image that Trinket hosted and names the control | fork | passed |
 | loadImage with archived images on: the archived address is requested and the sketch finishes | fork | passed |
 | loadImage with archived images on and the archive failing: the image is named | fork | passed |
-| real-length asset addresses, mode on: every used asset is requested from web.archive.org as im_/<address>, none directly | fork | passed |
+| real-length asset addresses, mode on: every used asset is requested from web.archive.org as 2im_/<address> (latest capture first), none directly | fork | passed |
 | real-length asset addresses, mode on: the sketch finishes and the canvas holds drawn pixels | fork | passed |
 | circular import through main: note shown, Run offered, the run ends in the lesson's own AttributeError | fork | passed |
+| archived images: attempt 1 (latest) answered 500 text/html, attempt 2 (the lesson's timestamp) answered image/png; each asset asks the latest capture first, then the lesson's, never the third | fork | passed |
+| archived images: the result per asset says which attempt loaded, and the images section has one summary line (the program output stays clean) | fork | passed |
+| archived images: names built at run time ('prefix_' + str(i) + '.png') are requested and drawn; the sketch finishes with drawn pixels | fork | passed |
+| runner page: no Content Security Policy violation for a Processing sketch with archived images | fork | passed |
+| 21 assets: at most 6 loaded at a time and more than one (peak 6) | fork | passed |
+| 21 assets: progress is shown as 'N of 21 images loaded' and ends at 21 of 21 | fork | passed |
+| 21 assets: the program starts only after every image has settled, and finishes | fork | passed |
+| 21 assets: it took a few seconds, not one request after the other (21 x 250 ms in series would be 5.25 s) | fork | passed |
+| runner page: no Content Security Policy violation for a turtle lesson with archived images | fork | passed |
+| an image that never answers is given up after its time (waited 15085 ms, between 14 and 20 s), the other 20 load, the program runs | fork | passed |
+| an image that never answers is named as not loaded in the asset list, the summary line and the output | fork | passed |
+| archived images off with 21 assets: no request to web.archive.org or an asset address | fork | passed |
+| runner page: no Content Security Policy violation for a plain lesson | fork | passed |
+| runner page: no Content Security Policy violation for a turtle lesson | fork | passed |
+| runner page: no Content Security Policy violation for a Processing lesson | fork | passed |
+| editor at 1100 px: the line numbers move with the code (gutter scroll equals code scroll at 3 positions) | fork | passed |
+| editor at 1100 px: the last line number is inside the visible gutter after scrolling to the end, and two-digit numbers are not clipped | fork | passed |
+| editor at 390 px: the line numbers move with the code (gutter scroll equals code scroll at 3 positions) | fork | passed |
+| editor at 390 px: the last line number is inside the visible gutter after scrolling to the end, and two-digit numbers are not clipped | fork | passed |
 <!-- regression:end -->
 
 ## Sense HAT emulator
@@ -305,9 +324,8 @@ never requests it.
   request to `web.archive.org` or to any asset address (checked in the browser: see the
   regression table).
 - The control labelled "load archived images from web.archive.org" turns the mode on for the
-  current lesson. At the next Run, each asset the lesson's source mentions by name is loaded
-  as an image from `https://web.archive.org/web/<capture timestamp>im_/<asset address>` and
-  handed to the engine as the turtle `assets` table. An image that fails to load is named in
+  current lesson. At the next Run, every asset in the lesson's asset list is loaded as an
+  image (rule below) and handed to the engine as the turtle `assets` table. An image that fails to load is named in
   the output pane, a blank 1x1 image replaces it, and the program continues.
 - A replacement link records the mode only if the teacher ticked the box in the replacement
   panel. A runner opened from such a link shows the mode as on, shows the control to turn it
@@ -345,6 +363,73 @@ the mode is on. What stops the page requesting them while the mode is off is app
 code (the Runner never creates an image element for an asset unless the mode is on). The
 control's description text says this. The policy does not allow any asset origin, so an
 asset address itself can never be loaded directly.
+
+### Which archived copy of an image is used (Requirement 32)
+
+**What was measured outside the repository** (build c5f3112, one real Processing lesson with 3
+PNG assets, all archived): `web/<lesson capture timestamp>im_/<asset address>` made the archive
+redirect to its capture of the asset nearest in time. For this lesson that was an HTTP 500
+`text/html` capture from the same day, and the browser refused it (`ERR_BLOCKED_BY_ORB`). The
+same asset with timestamp `2` (the archive redirects to its latest capture) or with the
+2026-08-29 capture timestamp answered HTTP 200 `image/png`. "Nearest to the lesson capture" is
+the wrong rule. That is one lesson; it is not a rate.
+
+**The rule.** An `<img>` can only observe load or error, and the archive's availability API
+is not readable from the page (no CORS headers). So the Runner asks, for each asset, up to
+three captures in this order and keeps the first that loads as an image
+(`core/src/asset-images.ts`):
+
+1. timestamp `2`: the archive's latest capture;
+2. the lesson's capture timestamp: the capture nearest the lesson's;
+3. the Capture_Cutoff, `20260831000000`: the capture nearest the shutdown.
+
+A timestamp that repeats an earlier one, or is not 14 digits, is left out. The result for each
+asset (which attempt loaded, or "not loaded (tried 3 captures)") is shown beside it in the asset
+list, and one summary line replaces the progress text in the images section. The program's output pane gets only a note for each image that failed (a first version wrote the summary there too; the Runner row of `processing-loadimage` then failed on an output mismatch, so it was moved).
+
+**Which assets.** With the mode on, every asset in the lesson's list is loaded, not only the
+names found in the source. A lesson that builds its file names at run time
+(`"prefix_" + str(i) + ".png"`) finds them through `loadImage`, `addshape` and `open` by the
+exact name, and by the last part of a path.
+
+**How.** At most 6 assets load at the same time. One attempt gets 8 seconds and one asset 15
+seconds in all; after that the asset counts as not loaded and the program starts without it
+(a blank image stands in). The page shows "N of M images loaded", with ", F not loaded" when
+some failed. Run stays disabled while images load and the program starts once every asset has
+settled. Stop during the loading cancels it and the program does not start. The checks that
+exercise this are in `tests/e2e/archive-image-checks.ts` (first attempt answered 500
+`text/html`, second 200 `image/png`; names built at run time; 21 assets with at most 6 in
+flight; one asset that never answers, given up after 15.1 s in the measured run).
+
+**Limits.**
+- The latest capture can be newer than the image the author used and can differ from it.
+  The first attempt is "latest" because the nearest capture was the one that failed; nothing
+  here knows which capture is the best image.
+- An image that fails all three attempts is reported as not loaded. The archive may hold a good
+  capture at another time, and nothing here searches for it.
+- Up to 3 requests per asset (63 for 21 assets that all fail), each cancelled at 8 seconds.
+- The engine loads the successful address again when the sketch calls `loadImage`, so a
+  successful asset is requested at least twice.
+- The 15-second budget and 6 parallel loads are chosen, not measured against the real archive.
+  No real asset was requested in any check; the archive is replaced by the test.
+
+### Runner page policy: inline style (Requirement 33)
+
+Processing.js (`vendor/processing-sk/processing.min.js`) appends one `<style>` element at start-up. Its text is
+fixed: an empty `@font-face` named `PjsEmptyFont` whose font is a `data:` URI. With
+`style-src 'self'` Chromium logged "Applying inline style violates the following Content Security
+Policy directive" (reproduced with a Processing sketch; a plain and a turtle lesson did not log it).
+The choices were: allow `'unsafe-inline'` (every inline style, rejected), patch the vendored file
+(the engine then differs from the one measured), or allow exactly that element by hash. The policy
+now has `style-src 'self' 'sha256-OgHWgrEDA1Zrk5bCgBuprAKyEadcujLsRrlZqzGse80='`. Hashing the
+element made the next violation visible: the browser then refused its `data:` font under
+`font-src 'self'`, so the Runner page has `font-src 'self' data:`. That allows a data-URI font on the
+Runner page only; the lesson cannot add DOM content outside the engines. The hash is the hash of the
+text in the vendored file: `tests/app/runner-csp.test.ts` evaluates the string in that file, hashes
+it and compares. If the engine file changes, that test fails and the hash is recomputed. With the
+change the browser check (`archive-image-checks.ts`) sees no policy violation for a plain, a turtle and a
+Processing lesson. Chromium still prints two warnings that the library's empty font cannot be decoded;
+they are not policy messages and the sketch is not affected.
 
 ## Circular import through main
 
@@ -398,7 +483,7 @@ the program). It does not show that a lesson prints what it printed on Trinket.
 ## What still fails or is not verified
 
 - **No fixture is classified `cannot run here`.** The ten Fidelity_Fixtures all run, so the
-  agreement test checks the `runs` and `runs with notes` branches against browser results. The
+  agreement test checks the `runs here` and `runs with notes` branches against browser results. The
   `cannot run here` branch is checked by property and unit tests, and by the raw engine probes
   for the missing-module list, not by a browser run of the Runner.
 - **The agreement check covers ten original lessons.** It says nothing about the rate at which

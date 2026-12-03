@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { buildRunnerCsp } from '../../app/csp';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { buildCsp, buildRunnerCsp, PROCESSING_STYLE_HASH } from '../../app/csp';
 
 describe('runner CSP (Req 19.10)', () => {
   for (const dev of [false, true]) {
@@ -23,5 +25,23 @@ describe('runner CSP (Req 19.10)', () => {
 
   it('production connect-src stays none', () => {
     expect(buildRunnerCsp(false)).toContain("connect-src 'none'");
+  });
+
+  it('production style-src has no unsafe-inline and allows exactly one inline element by hash (Req 33.2)', () => {
+    const csp = buildRunnerCsp(false);
+    const style = csp.split('; ').find((d) => d.startsWith('style-src '));
+    expect(style).toBe(`style-src 'self' ${PROCESSING_STYLE_HASH}`);
+    expect(csp).not.toContain("'unsafe-inline'");
+    expect(buildCsp(undefined, false)).not.toContain("'unsafe-inline'");
+  });
+
+  it('the hash is the hash of the style text Processing.js inserts', () => {
+    const src = readFileSync('app/public/vendor/processing-sk/processing.min.js', 'utf8');
+    const m = /\.innerHTML=('@font-face[\s\S]*?\}")\s*,\s*\w+\.head\.appendChild/.exec(src);
+    expect(m).not.toBeNull();
+    // The vendored file holds a string expression; evaluate only that expression.
+    const text = new Function(`return ${m![1]}`)() as string;
+    expect(text.startsWith('@font-face')).toBe(true);
+    expect(`'sha256-${createHash('sha256').update(text).digest('base64')}'`).toBe(PROCESSING_STYLE_HASH);
   });
 });

@@ -14,7 +14,7 @@ const day = "2026-12-03";
 
 describe("verify report", () => {
   const outcomes: VerifyOutcome[] = [
-    { fixture: "a", engine: "stock", engineVersion: "v1", result: { kind: "finished normally" }, runDate: day, predictedClass: "runs" },
+    { fixture: "a", engine: "stock", engineVersion: "v1", result: { kind: "finished normally" }, runDate: day, predictedClass: "runs here" },
     {
       fixture: "b",
       engine: "stock",

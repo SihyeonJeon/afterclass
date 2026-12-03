@@ -1,31 +1,83 @@
 /**
- * Archived image mode (Req 19). Off by default.
+ * Archived image mode (Req 19, 32). Off by default.
  *
  * While the mode is off nothing here calls the image loader, so no request goes to
- * web.archive.org or to an asset URL. While it is on, each asset the lesson uses is
- * mapped to `https://web.archive.org/web/<timestamp>im_/<asset-url>` and loaded as an image
- * before the program starts. An image that fails is named in the output and replaced by a
- * blank image so the program continues.
+ * web.archive.org or to an asset URL. While it is on, every asset in the lesson's asset list is
+ * loaded as an image before the program starts (not only the names found in the source: a name
+ * can be built at run time). Each asset tries the attempts of `imageAttempts` in order
+ * (latest capture, the lesson's date, the shutdown) and keeps the first that loads. An asset
+ * that fails every attempt is named in the output and replaced by a blank image so the
+ * program continues.
  *
- * The loader is injected: the Runner passes one that creates an `Image`; tests pass a mock.
+ * The loader and the timers are injected: the Runner passes ones that use an `Image` and the
+ * browser's timers; tests pass mocks and fake timers.
  */
 
+import { ATTEMPT_LABEL, imageAttempts, type AttemptKind } from "../../../core/src/asset-images";
 import type { AssetReference } from "../../../core/src/types";
-import { buildAssetImageUrl } from "../../../core/src/wayback-url";
 
 /** A transparent 1x1 GIF, used in place of an image that could not be loaded. */
 export const BLANK_IMAGE_DATA_URI = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
 
-/** `Image` loader: resolves with the loaded image, or rejects when it cannot be loaded. */
-export type ImageLoader = (url: string) => Promise<unknown>;
+/** Images loading at the same time (Req 32.4). */
+export const IMAGE_CONCURRENCY = 6;
+/** Time for one attempt, in milliseconds (Req 32.4). */
+export const IMAGE_ATTEMPT_TIMEOUT_MS = 8000;
+/** Time for all attempts of one asset, in milliseconds (Req 32.4). */
+export const IMAGE_ASSET_TIMEOUT_MS = 15000;
+
+/**
+ * `Image` loader: resolves with the loaded image, or rejects when it cannot be loaded. When the
+ * signal aborts, the loader should stop the request and reject.
+ */
+export type ImageLoader = (url: string, signal?: AbortSignal) => Promise<unknown>;
+
+export interface AssetLoadResult {
+  name: string;
+  outcome: "loaded" | "failed";
+  /** Which attempt loaded. Absent when the asset failed. */
+  attempt?: AttemptKind;
+  /** The address that loaded. Absent when the asset failed. */
+  url?: string;
+  /** Number of requests made for this asset. */
+  tried: number;
+}
+
+export interface PreloadProgress {
+  loaded: number;
+  failed: number;
+  total: number;
+}
 
 export interface PreloadResult {
   /** Asset name to loaded image (or the blank replacement). */
   images: Map<string, unknown>;
   /** Names that failed to load. */
   failed: string[];
-  /** The archived URLs that were requested, in order. Empty when the mode is off. */
+  /** The archived URLs that were requested, in the order they were started. Empty when the mode is off. */
   requested: string[];
+  /** One entry per asset, in list order. */
+  results: AssetLoadResult[];
+}
+
+export interface TimerApi {
+  setTimeout(fn: () => void, ms: number): unknown;
+  clearTimeout(handle: unknown): void;
+}
+
+export interface PreloadOptions {
+  mode: boolean;
+  assets: readonly AssetReference[];
+  captureTimestamp: string;
+  loadImage: ImageLoader;
+  /** What replaces an image that did not load. */
+  blank: () => Promise<unknown>;
+  onProgress?: (p: PreloadProgress) => void;
+  signal?: AbortSignal;
+  concurrency?: number;
+  attemptTimeoutMs?: number;
+  assetTimeoutMs?: number;
+  timers?: TimerApi;
 }
 
 function basename(name: string): string {
@@ -35,51 +87,140 @@ function basename(name: string): string {
 
 /**
  * The asset references a lesson uses: those whose name (or its last path part) appears in the
- * lesson source text. Best effort; an asset used through a computed name is not found.
+ * lesson source text. When none does (the names are built at run time), all of them.
  */
 export function assetsUsedBy(code: string, refs: readonly AssetReference[]): AssetReference[] {
-  const out: AssetReference[] = [];
-  for (const r of refs) {
-    if (r.name === "" || r.url === "") continue;
-    if (code.includes(r.name) || code.includes(basename(r.name))) out.push(r);
-  }
-  return out;
+  const usable = refs.filter((r) => r.name !== "" && r.url !== "");
+  const literal = usable.filter((r) => code.includes(r.name) || code.includes(basename(r.name)));
+  return literal.length > 0 ? literal : usable;
+}
+
+class Settled extends Error {}
+
+/** Loads one attempt with a timer. Rejects on error, timeout or abort. */
+function attemptOnce(url: string, load: ImageLoader, ms: number, outer: AbortSignal | undefined, timers: TimerApi): Promise<unknown> {
+  return new Promise((resolve, reject) => {
+    const own = new AbortController();
+    let done = false;
+    let handle: unknown;
+    const finish = (fn: () => void): void => {
+      if (done) return;
+      done = true;
+      timers.clearTimeout(handle);
+      outer?.removeEventListener("abort", onAbort);
+      fn();
+    };
+    const onAbort = (): void => {
+      own.abort();
+      finish(() => reject(new Settled("aborted")));
+    };
+    if (outer?.aborted) return reject(new Settled("aborted"));
+    outer?.addEventListener("abort", onAbort);
+    handle = timers.setTimeout(() => {
+      own.abort();
+      finish(() => reject(new Settled("timeout")));
+    }, ms);
+    load(url, own.signal).then(
+      (img) => finish(() => resolve(img)),
+      () => finish(() => reject(new Settled("error"))),
+    );
+  });
 }
 
 /**
- * Load the archived copy of each used asset. When `mode` is false this returns at once and
- * never calls `loadImage`. `blank` is what replaces an image that failed.
+ * Load the archived copy of every asset. When `mode` is false this returns at once and never
+ * calls `loadImage`. At most `concurrency` assets load at the same time. Never rejects.
  */
-export async function preloadArchivedImages(
-  mode: boolean,
-  used: readonly AssetReference[],
-  timestamp: string,
-  loadImage: ImageLoader,
-  blank: () => Promise<unknown>,
-  onFailure: (assetName: string) => void,
-): Promise<PreloadResult> {
-  const result: PreloadResult = { images: new Map(), failed: [], requested: [] };
-  if (!mode) return result;
-  for (const ref of used) {
-    let url: string;
-    try {
-      url = buildAssetImageUrl(timestamp, ref.url);
-    } catch {
-      result.failed.push(ref.name);
-      onFailure(ref.name);
-      result.images.set(ref.name, await blank());
-      continue;
+export async function preloadArchivedImages(options: PreloadOptions): Promise<PreloadResult> {
+  const result: PreloadResult = { images: new Map(), failed: [], requested: [], results: [] };
+  if (!options.mode) return result;
+  const timers: TimerApi = options.timers ?? {
+    setTimeout: (fn, ms) => setTimeout(fn, ms),
+    clearTimeout: (h) => clearTimeout(h as ReturnType<typeof setTimeout>),
+  };
+  const attemptMs = options.attemptTimeoutMs ?? IMAGE_ATTEMPT_TIMEOUT_MS;
+  const assetMs = options.assetTimeoutMs ?? IMAGE_ASSET_TIMEOUT_MS;
+  const seen = new Set<string>();
+  const assets = options.assets.filter((r) => {
+    if (r.name === "" || r.url === "" || seen.has(r.name)) return false;
+    seen.add(r.name);
+    return true;
+  });
+  const slots: (AssetLoadResult | undefined)[] = new Array(assets.length).fill(undefined);
+  const imageSlots: unknown[] = new Array(assets.length).fill(undefined);
+  const progress: PreloadProgress = { loaded: 0, failed: 0, total: assets.length };
+  options.onProgress?.({ ...progress });
+
+  async function loadAsset(index: number): Promise<void> {
+    const ref = assets[index]!;
+    const attempts = imageAttempts(options.captureTimestamp, ref.url);
+    const startedAt = Date.now();
+    const out: AssetLoadResult = { name: ref.name, outcome: "failed", tried: 0 };
+    for (const attempt of attempts) {
+      if (options.signal?.aborted) break;
+      const left = assetMs - (Date.now() - startedAt);
+      if (left <= 0) break;
+      out.tried++;
+      result.requested.push(attempt.url);
+      try {
+        imageSlots[index] = await attemptOnce(attempt.url, options.loadImage, Math.min(attemptMs, left), options.signal, timers);
+        out.outcome = "loaded";
+        out.attempt = attempt.kind;
+        out.url = attempt.url;
+        break;
+      } catch {
+        // try the next one
+      }
     }
-    result.requested.push(url);
-    try {
-      result.images.set(ref.name, await loadImage(url));
-    } catch {
-      result.failed.push(ref.name);
-      onFailure(ref.name);
-      result.images.set(ref.name, await blank());
-    }
+    if (out.outcome === "failed") imageSlots[index] = await options.blank();
+    slots[index] = out;
+    if (out.outcome === "loaded") progress.loaded++;
+    else progress.failed++;
+    options.onProgress?.({ ...progress });
   }
+
+  let next = 0;
+  const worker = async (): Promise<void> => {
+    while (next < assets.length) {
+      const mine = next++;
+      await loadAsset(mine);
+    }
+  };
+  const width = Math.max(1, Math.min(options.concurrency ?? IMAGE_CONCURRENCY, assets.length));
+  await Promise.all(Array.from({ length: width }, () => worker()));
+
+  assets.forEach((ref, i) => {
+    const r = slots[i];
+    if (r === undefined) return;
+    result.results.push(r);
+    result.images.set(ref.name, imageSlots[i]);
+    if (r.outcome === "failed") result.failed.push(ref.name);
+  });
   return result;
+}
+
+/** "7 of 21 images loaded", with ", 2 not loaded" when some failed (Req 32.5). */
+export function progressText(p: PreloadProgress): string {
+  const noun = p.total === 1 ? "image" : "images";
+  return `${p.loaded} of ${p.total} ${noun} loaded${p.failed > 0 ? `, ${p.failed} not loaded` : ""}`;
+}
+
+/** Words beside one asset after the run started (Req 32.2). */
+export function describeAssetResult(r: AssetLoadResult): string {
+  if (r.outcome === "loaded" && r.attempt !== undefined) {
+    return r.tried === 1 ? `loaded (${ATTEMPT_LABEL[r.attempt]})` : `loaded (${ATTEMPT_LABEL[r.attempt]}, attempt ${r.tried})`;
+  }
+  return r.tried === 0 ? "not loaded (no request was made)" : `not loaded (tried ${r.tried} ${r.tried === 1 ? "capture" : "captures"})`;
+}
+
+/** One summary line, shown in the images section after loading (Req 32.2). Not written to the program's output. */
+export function summaryLine(results: readonly AssetLoadResult[]): string {
+  const loaded = results.filter((r) => r.outcome === "loaded");
+  const by = (k: AttemptKind): number => loaded.filter((r) => r.attempt === k).length;
+  const parts = (["latest", "lesson", "shutdown"] as const).filter((k) => by(k) > 0).map((k) => `${by(k)} from the ${ATTEMPT_LABEL[k]}`);
+  const failed = results.filter((r) => r.outcome === "failed").map((r) => r.name);
+  const head = `${loaded.length} of ${results.length} images loaded${parts.length > 0 ? ` (${parts.join(", ")})` : ""}.`;
+  return failed.length > 0 ? `${head} Not loaded: ${failed.join(", ")}.` : head;
 }
 
 /**

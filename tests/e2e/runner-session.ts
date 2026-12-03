@@ -10,7 +10,7 @@ import { createServer, type Server } from "node:http";
 import { readFile } from "node:fs/promises";
 import { existsSync, statSync } from "node:fs";
 import { extname, join, normalize, sep } from "node:path";
-import type { Browser, FrameLocator, Page } from "@playwright/test";
+import type { Browser, FrameLocator, Page, Route } from "@playwright/test";
 import { encodeFragment } from "../../core/src/fragment";
 import { RUNNER_STOP_TIMEOUT_MS } from "../../core/src/limits";
 import type { ObservedResult } from "../../core/src/engine-report";
@@ -110,6 +110,18 @@ export interface RunnerOutcome {
   requests: string[];
   /** Pixels of the Processing canvas that are neither black nor transparent (0 when there is none). */
   processingLitPixels: number;
+  /** Console messages about a Content Security Policy violation (there should be none). */
+  cspViolations: string[];
+  /** Every distinct text of the image progress line, in order. */
+  progressSeen: string[];
+  /** Every text the run-state element held, with Date.now() when it appeared. */
+  stateLog: { t: number; text: string }[];
+  /** Time of the click on Run (Date.now()). */
+  clickedAt: number;
+  /** Text of the images section's progress/summary line after the run. */
+  assetsProgressFinal: string;
+  /** Text of each entry of the asset list after the run. */
+  assetItems: string[];
   /** Origin of the Runner document as the Runner itself sees it. */
   runnerSelfOrigin: string;
   sandboxAttribute: string;
@@ -126,6 +138,8 @@ export interface RunOptions {
    * "opaque" a 1x1 red PNG (so a sketch that draws it leaves red pixels), "fail" a network failure.
    */
   fakeArchive?: "image" | "opaque" | "fail";
+  /** Answer every request to web.archive.org with this function instead (takes precedence over `fakeArchive`). */
+  archiveRoute?: (route: Route) => Promise<void> | void;
   /** Force the engine for a measurement (`runner.html?engine=`). */
   engine?: "stock" | "fork";
   /** Selectors to click in the Runner before pressing Run. */
@@ -169,7 +183,13 @@ export async function runInRunner(
   const context = await browser.newContext({ viewport: { width: 1100, height: 1000 } });
   const requests: string[] = [];
   context.on("request", (r) => requests.push(r.url()));
-  if (options.fakeArchive !== undefined) {
+  const cspViolations: string[] = [];
+  context.on("console", (m) => {
+    if (/Content Security Policy/i.test(m.text())) cspViolations.push(m.text().slice(0, 300));
+  });
+  if (options.archiveRoute !== undefined) {
+    await context.route("https://web.archive.org/**", options.archiveRoute);
+  } else if (options.fakeArchive !== undefined) {
     const mode = options.fakeArchive;
     await context.route("https://web.archive.org/**", (route) =>
       mode === "opaque"
@@ -199,6 +219,14 @@ export async function runInRunner(
     // Run is enabled once the engine for this lesson has loaded.
     await frame.locator("#run:not([disabled])").waitFor({ timeout: 15_000 });
     for (const sel of options.clickBeforeRun ?? []) await frame.locator(sel).click();
+    // Log every text of the run-state and of the image progress line, with the time, from inside the Runner.
+    await frame.locator("#run-state").evaluate(
+      `(() => { window.__log = []; window.__progress = [];
+         const s = document.getElementById("run-state"); const p = document.getElementById("assets-progress");
+         new MutationObserver(() => window.__log.push({ t: Date.now(), text: s.textContent })).observe(s, { childList: true, characterData: true, subtree: true });
+         new MutationObserver(() => { const x = p.textContent; if (x && window.__progress[window.__progress.length - 1] !== x) window.__progress.push(x); }).observe(p, { childList: true, characterData: true, subtree: true }); })()`,
+    );
+    const clickedAt = Date.now();
     await frame.locator("#run").click();
     let stopMs: number | undefined;
     let state = "";
@@ -239,6 +267,12 @@ export async function runInRunner(
       if (timing.click !== undefined && timing.stopped !== undefined) stopMs = Math.round(timing.stopped - timing.click);
     }
     const text = async (sel: string): Promise<string> => (await frame.locator(sel).textContent()) ?? "";
+    const logged = (await frame.locator("#run-state").evaluate("({ log: window.__log || [], progress: window.__progress || [] })")) as {
+      log: { t: number; text: string }[];
+      progress: string[];
+    };
+    const assetItems = await frame.locator("#assets-list li").allTextContents();
+    const assetsProgressFinal = (await frame.locator("#assets-progress").textContent()) ?? "";
     const output = await text("#output");
     let observed: ObservedResult;
     if (state === "Finished") observed = { kind: "finished normally" };
@@ -279,6 +313,12 @@ export async function runInRunner(
       processingCanvases: probe.processing,
       ledCells: probe.led,
       requests,
+      cspViolations,
+      progressSeen: logged.progress,
+      stateLog: logged.log,
+      clickedAt,
+      assetItems,
+      assetsProgressFinal,
       processingLitPixels,
       runnerSelfOrigin: probe.origin,
       sandboxAttribute: sandboxAttribute ?? "",

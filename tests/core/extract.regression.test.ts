@@ -51,6 +51,7 @@ describe("observed capture layout", () => {
         lastUpdated: "2020-01-02T03:04:05.000Z",
         assetNames: [],
         assetReferences: [],
+        shortCode: "0123456789",
       },
     });
   });
@@ -122,7 +123,7 @@ describe("observed capture layout", () => {
     const r = extractLesson(page({ ...rest, name: null, lastUpdated: null }));
     expect(r).toEqual({
       ok: true,
-      lesson: { files: [{ name: "main.py", content: "print('hi')" }], name: "", language: "python", assetNames: [], assetReferences: [] },
+      lesson: { files: [{ name: "main.py", content: "print('hi')" }], name: "", language: "python", assetNames: [], assetReferences: [], shortCode: "0123456789" },
     });
   });
 
@@ -166,5 +167,16 @@ describe("capture URL uses the stored original URL verbatim", () => {
     const url = build("20240101000000", original);
     expect(url).toBe(`https://web.archive.org/web/20240101000000id_/${original}`);
     expect(validate(url)).toEqual({ ok: true });
+  });
+});
+
+describe("identity keys of the lesson object (Req 35.1)", () => {
+  it("keeps shortCode and a string id, and ignores them when they are not strings", () => {
+    const withIds = extractLesson(page({ ...baseObject, shortCode: "007ce36640", id: "5a1b2c3d4e5f60718293a4b5" }));
+    expect(withIds.ok && [withIds.lesson.shortCode, withIds.lesson.objectId]).toEqual(["007ce36640", "5a1b2c3d4e5f60718293a4b5"]);
+    const odd = extractLesson(page({ ...baseObject, shortCode: 7, id: 1 }));
+    expect(odd.ok && [odd.lesson.shortCode, odd.lesson.objectId]).toEqual([undefined, undefined]);
+    const none = extractLesson(page({ ...baseObject, shortCode: undefined, id: undefined }));
+    expect(none.ok && "shortCode" in none.lesson).toBe(false);
   });
 });

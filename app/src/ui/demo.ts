@@ -34,6 +34,11 @@ export interface DemoMounts {
   section: HTMLElement;
   stagesMount: HTMLElement;
   panelMount: HTMLElement;
+  /** The dead frame at the top; the lesson comes back in it (Req 36). */
+  frame: HTMLElement;
+  slot: HTMLElement;
+  /** The first screen; gets `data-demo="on"` while the demonstration is shown. */
+  firstScreen?: HTMLElement | null;
 }
 
 export interface DemoHandle {
@@ -57,6 +62,8 @@ export function mountDemo(mounts: DemoMounts): DemoHandle {
     state,
     proxy: createDemoCaptureAdapter(),
     demo: {
+      frame: mounts.frame,
+      slot: mounts.slot,
       onStage(id, s, detail) {
         stages.set(id, s, detail);
         if (id === "link" && s === "done") announce("Demonstration finished: the drawing ran and the replacement link is ready.");
@@ -84,8 +91,11 @@ export function mountDemo(mounts: DemoMounts): DemoHandle {
     stages.reset();
     mounts.section.hidden = false;
     doc.getElementById("empty-state")?.setAttribute("hidden", "");
+    // The frame goes back to dead and is lit again when the Runner has the lesson (Req 36.3).
+    mounts.frame.dataset.state = "dead";
+    mounts.firstScreen?.setAttribute("data-demo", "on");
     const smooth = !(typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches);
-    mounts.section.scrollIntoView?.({ behavior: smooth ? "smooth" : "auto", block: "start" });
+    mounts.frame.scrollIntoView?.({ behavior: smooth ? "smooth" : "auto", block: "start" });
 
     stages.set("parse", "working");
     const refs = parseReferences(DEMO_EMBED_ADDRESS);

@@ -13,7 +13,11 @@ describe("extractLesson on fixture captures", () => {
       const text = readFileSync(join(CAPTURES_DIR, fixture.captureFile), "utf8");
       const result = extractLesson(text);
       if (fixture.expectedExtraction === "ok") {
-        expect(result).toEqual({ ok: true, lesson: fixture.lesson });
+        // The page names its embed: shortCode is the ID and the made-up 24-character id is derived from it.
+        expect(result).toEqual({
+          ok: true,
+          lesson: { ...fixture.lesson, shortCode: fixture.id, objectId: (fixture.id.repeat(3) + "000000").slice(0, 24) },
+        });
       } else {
         expect(result.ok).toBe(false);
         if (!result.ok) expect(result.error.kind).toBe(fixture.expectedExtraction);

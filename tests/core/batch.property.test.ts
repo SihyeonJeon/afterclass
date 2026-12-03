@@ -60,8 +60,10 @@ describe("batch properties", () => {
         return (
           sum === rows.length &&
           report.totalCount === rows.length &&
-          report.revivedCount <= count("recoverable") &&
-          report.summaryText === `${report.revivedCount} of ${report.totalCount} revived`
+          report.readCount <= count("recoverable") &&
+          report.readCount === Object.values(report.classCounts).reduce((a, b) => a + b, 0) &&
+          report.summaryText ===
+            `${report.readCount} of ${report.totalCount} read from a capture (${report.classCounts["runs here"]} runs here, ${report.classCounts["runs with notes"]} runs with notes, ${report.classCounts["cannot run here"]} cannot run here)`
         );
       }),
       { numRuns: 100 },
@@ -120,7 +122,7 @@ describe("batch properties", () => {
             const expected = lessons[li++]!;
             if (typeof ex !== "object" || !ex.ok || ex.fileCount !== expected.files.length) return false;
           }
-          return report.revivedCount === lessons.length && report.totalCount === texts.length;
+          return report.readCount === lessons.length && report.totalCount === texts.length;
         },
       ),
       { numRuns: 100 },

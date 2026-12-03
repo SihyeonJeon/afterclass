@@ -590,6 +590,46 @@ Conventions for every task:
   - [x] 39.4 Final checkpoint: `npm test`, `npm run typecheck`, `npm run build`, `npm run verify:runtime`, `npm run verify:app`, `npm run test:e2e`
     - _Requirements: 31.4_
 
+- [x] 40. Archived image rule (Requirement 32)
+  - [x] 40.1 `core/src/asset-images.ts` and `buildLatestAssetImageUrl`; unit and property tests (order, dedupe, 14-digit rule)
+    - _Requirements: 32.1_
+  - [x] 40.2 Parallel preload with attempts, per-attempt and per-asset timeouts, progress and abort in `archived-images.ts`; tests with fake timers
+    - _Requirements: 32.1, 32.2, 32.4, 32.5, 32.6_
+  - [x] 40.3 Runner: all assets available, progress text, Stop during loading, per-asset result list and summary line
+    - _Requirements: 32.2, 32.3, 32.5, 32.6, 32.7_
+  - [x] 40.4 Browser checks with the archive intercepted: 500 then PNG; names built at run time; 21 assets with at most 6 in flight, progress, a hanging asset
+    - _Requirements: 32.9_
+  - [x] 40.5 `docs/runtime-fidelity.md`: the rule and its limits
+    - _Requirements: 32.8_
+
+- [x] 41. Runner page policy and editor (Requirement 33)
+  - [x] 41.1 Hash in the Runner `style-src`; test computing the hash from the vendored file; browser check for zero violations on turtle, Processing and plain lessons
+    - _Requirements: 33.1, 33.2_
+  - [x] 41.2 Gutter scrolls with the code; browser check comparing positions
+    - _Requirements: 33.3_
+
+- [x] 42. Exact states (Requirement 34)
+  - [x] 42.1 Rename the class to "runs here"; report, summary text and table; remove "revived"; update tests and docs
+    - _Requirements: 34.1, 34.2, 34.3_
+  - [x] 42.2 Say the python3 sentence once; table blocks at 390 px
+    - _Requirements: 34.4, 34.5_
+
+- [x] 43. Identity (Requirement 35)
+  - [x] 43.1 Extractor returns `shortCode` and `objectId`; `core/src/identity.ts`; unit and property tests
+    - _Requirements: 35.1, 35.2, 35.7_
+  - [x] 43.2 Fixture wrapper and generator carry the identity; mismatch and no-key fixtures
+    - _Requirements: 35.6_
+  - [x] 43.3 Panel behaviour: mismatch notice with own entry, unverified acknowledgement, report field
+    - _Requirements: 35.3, 35.4, 35.5, 34.3_
+
+- [x] 44. Demonstration in the dead frame (Requirement 36)
+  - [x] 44.1 Frame markup, hooks, start/restart, scrolling, full width while shown; CSS
+    - _Requirements: 36.1, 36.2, 36.3, 36.4_
+  - [x] 44.2 Browser check at 1280x800 and 390x844; screenshots
+    - _Requirements: 36.5_
+
+- [x] 45. Final checkpoint for tasks 40 to 44: `npm test`, `npm run typecheck`, `npm run build`, `npm run verify:runtime`, `npm run verify:app`, `npm run test:e2e`, `npm run screens`
+
 ## Notes
 
 - Tasks marked with `*` are optional and can be skipped for a faster MVP. Task 6.5 (length measurement) and task 10.2 (fixture scan) are not optional because the requirements name them.
@@ -645,7 +685,12 @@ Conventions for every task:
     { "id": 40, "tasks": ["26.2", "26.3", "26.4"] },
     { "id": 41, "tasks": ["27.1"] },
     { "id": 42, "tasks": ["27.2"] },
-    { "id": 43, "tasks": ["28"] }
+    { "id": 43, "tasks": ["28"] },
+    { "id": 44, "tasks": ["40.1", "41.1", "41.2", "42.1", "43.1"] },
+    { "id": 45, "tasks": ["40.2", "42.2", "43.2"] },
+    { "id": 46, "tasks": ["40.3", "43.3", "44.1"] },
+    { "id": 47, "tasks": ["40.4", "40.5", "44.2"] },
+    { "id": 48, "tasks": ["45"] }
   ]
 }
 ```

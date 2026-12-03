@@ -11,7 +11,9 @@
 
 import type { CaptureAdapter, CaptureFetchError } from "../../../core/src/adapter";
 import { DEMO_NOTICE } from "../../../core/src/demo";
+import type { IdentityState } from "../../../core/src/batch";
 import { extractLesson } from "../../../core/src/extract";
+import { checkIdentity, describePageIdentity, pageOwnId, type IdentityVerdict } from "../../../core/src/identity";
 import {
   FIXTURE_CAVEAT,
   assetAvailability,
@@ -20,6 +22,7 @@ import {
   classifyFidelity,
   classifyLessonFidelity,
   ENGINE_LABEL,
+  typeTextFor,
   type LessonFidelity,
 } from "../../../core/src/fidelity";
 import { encodeFragment, FRAGMENT_LENGTH_LIMIT, type FragmentPayload } from "../../../core/src/fragment";
@@ -64,6 +67,24 @@ export function describeExtractionError(error: ExtractionError): string {
     case "truncated-input":
       return "The text stops before the lesson data ends (error: truncated input). The copy was probably cut short. Copy the whole page source and try again.";
   }
+}
+
+/** What a page that is for another lesson is told (Req 35.3). */
+export function describeMismatch(selectedId: string, verdict: Extract<IdentityVerdict, { kind: "mismatch" }>, page: Pick<Lesson, "shortCode" | "objectId">): string {
+  return (
+    `This page is for another lesson: ${describePageIdentity(page)}. You selected ${selectedId}, so this page was not used for it. ` +
+    "Nothing was run and no replacement link was made for the selected embed."
+  );
+}
+
+/** What a page without a usable identity is told (Req 35.5). */
+export function describeUnmatched(selectedId: string, page: Pick<Lesson, "shortCode" | "objectId">): string {
+  const has = describePageIdentity(page);
+  const key = selectedId.length === 24 ? "id" : "shortCode";
+  return (
+    `This page could not be matched to ${selectedId}: it has no ${key} to compare${has !== "" ? ` (it has ${has})` : ""}. ` +
+    "It may be the right lesson or a different one. Use it only if you opened the capture link for this embed yourself."
+  );
 }
 
 /** One plain sentence for a failed Proxy_Adapter request (Req 3.8). */
@@ -140,7 +161,8 @@ export function fidelityElements(doc: Document, v: LessonFidelity, typeText: str
   if (v.notes.length > 0) out.push(noteList(doc, v.notes));
   const caveat = doc.createElement("p");
   caveat.className = "hint";
-  caveat.textContent = v.fidelityClass === "cannot run here" ? typeText : `${typeText} ${FIXTURE_CAVEAT}`;
+  const once = typeTextFor(v, typeText);
+  caveat.textContent = v.fidelityClass === "cannot run here" ? once : `${once} ${FIXTURE_CAVEAT}`.trim();
   out.push(caveat);
   return out;
 }
@@ -205,6 +227,10 @@ export function runnerAvailability(fragment: string): RunnerAvailability {
 export type DemoStageId = "capture" | "extract" | "run" | "link";
 
 export interface DemoHooks {
+  /** The frame that shows "No signal" and in which the lesson runs (Req 36.1). */
+  frame: HTMLElement;
+  /** The place inside the frame where the Runner is mounted. */
+  slot: HTMLElement;
   /** Called when a stage of the demonstration changes. */
   onStage(id: DemoStageId, state: StageState, detail?: string): void;
 }
@@ -220,10 +246,17 @@ export interface LessonWorkspaceOptions {
    * is reported. The demonstration never offers the manual steps or an archive link.
    */
   demo?: DemoHooks;
+  /**
+   * Called when the visitor chooses to treat a page that is for another lesson as its own entry
+   * (Req 35.4). The page (not its text) is passed. The host looks the page's ID up and, when it is
+   * recoverable, opens it as an entry of the batch.
+   */
+  openOwnEntry?: (id: string, lesson: Lesson) => Promise<{ ok: true } | { ok: false; message: string }>;
 }
 
 export interface LessonWorkspace {
-  select(result: LookupResult): void;
+  /** `lesson` is a page already read (a page treated as its own entry, Req 35.4); it is checked and shown at once. */
+  select(result: LookupResult, init?: { lesson?: Lesson }): void;
   /** Removes every panel. Called when a new lookup replaces the batch. */
   reset(): void;
 }
@@ -232,6 +265,8 @@ interface Panel {
   root: HTMLElement;
   heading: HTMLElement;
   destroy(): void;
+  /** Shows a page that was already read (identity check first). */
+  handleLesson(lesson: Lesson): void;
 }
 
 function el<K extends keyof HTMLElementTagNameMap>(
@@ -391,10 +426,10 @@ export function createLessonWorkspace(options: LessonWorkspaceOptions): LessonWo
       else manualStages.set("paste", "failed", "No lesson was read from that text.");
     }
 
-    function showRecovered(lesson: Lesson): void {
+    function showRecovered(lesson: Lesson, identity: IdentityState): void {
       const payload = payloadFromLesson(entry, lesson, demo !== undefined);
       const fragment = encodeFragment(payload);
-      state.markRecovered(key, payload, fragment);
+      state.markRecovered(key, payload, fragment, identity);
       showManual(false);
       manualMessage.textContent = "";
       area.value = ""; // capture text is not kept
@@ -404,6 +439,10 @@ export function createLessonWorkspace(options: LessonWorkspaceOptions): LessonWo
       const title = el(doc, "p", undefined, `Lesson found: ${lesson.name !== "" ? lesson.name : "(untitled)"}. ${fileCount}.`);
       title.setAttribute("role", "status");
       resultBox.append(title);
+      if (identity === "unverified") {
+        const note = el(doc, "p", "identity-note", `Identity not verified: this page carried no ${ref.trinketId.length === 24 ? "id" : "shortCode"} to compare with ${ref.trinketId}. You chose to use it.`);
+        resultBox.append(note);
+      }
       if (demo !== undefined) demo.onStage("extract", "done", `Lesson read from the capture: ${fileCount}.`);
       else manualStages.set("paste", "done", `Lesson read from the text: ${fileCount}.`);
 
@@ -416,11 +455,14 @@ export function createLessonWorkspace(options: LessonWorkspaceOptions): LessonWo
         // Cannot run here: the files as read-only text, no Run control, no runner frame.
         resultBox.append(readOnlyFiles(doc, lesson));
       } else if (avail.show) {
-        const runnerMount = el(doc, "div", "runner-mount frame");
-        runnerMount.dataset.state = "dead";
+        // The demonstration runs in the dead frame of the first screen; a real lesson gets its own frame.
+        const runnerMount = demo !== undefined ? demo.slot : el(doc, "div", "runner-mount frame");
+        const frameEl = demo !== undefined ? demo.frame : runnerMount;
+        frameEl.dataset.state = "dead";
         const runnerStatus = el(doc, "p", "hint");
         runnerStatus.setAttribute("role", "status");
-        resultBox.append(runnerMount, runnerStatus);
+        if (demo !== undefined) resultBox.append(runnerStatus);
+        else resultBox.append(runnerMount, runnerStatus);
         runnerHost?.destroy();
         runnerHost = createRunnerHost({
           container: runnerMount,
@@ -428,7 +470,7 @@ export function createLessonWorkspace(options: LessonWorkspaceOptions): LessonWo
           onState: (s: RunnerState, detail?: string) => {
             runnerStatus.textContent = detail !== undefined && detail !== "" ? `Runner: ${s}. ${detail}` : `Runner: ${s}.`;
             // The frame is dead until the lesson has been handed to the Runner, then lit (Req 30.9).
-            if (s === "loaded" || s === "running" || s === "finished") runnerMount.dataset.state = "lit";
+            if (s === "loaded" || s === "running" || s === "finished") frameEl.dataset.state = "lit";
             if (demo !== undefined) {
               if (s === "loaded") {
                 demo.onStage("run", "working", "The lesson is loaded. Running it now.");
@@ -484,6 +526,13 @@ export function createLessonWorkspace(options: LessonWorkspaceOptions): LessonWo
       const dl = el(doc, "dl");
       addRow(dl, "Source", prov.statement);
       addRow(dl, "Capture date", prov.captureDate);
+      addRow(
+        dl,
+        "Identity check",
+        identity === "matched"
+          ? `The page's ${ref.trinketId.length === 24 ? "id" : "shortCode"} equals ${ref.trinketId}.`
+          : "Not verified. You chose to use a page that could not be matched to this embed.",
+      );
       if (prov.captureUrl !== undefined) {
         const a = el(doc, "a", undefined, "View the capture on web.archive.org");
         a.href = prov.captureUrl;
@@ -529,6 +578,79 @@ export function createLessonWorkspace(options: LessonWorkspaceOptions): LessonWo
       announce(`Lesson ${ref.trinketId} loaded.`);
     }
 
+    /** A page read from text, waiting for the visitor's choice (Req 35). Never kept after the choice. */
+    let pending: Lesson | null = null;
+
+    function showIdentityNotice(lesson: Lesson, verdict: IdentityVerdict): void {
+      pending = lesson;
+      resultBox.replaceChildren();
+      area.value = "";
+      showManual(true);
+      state.markAwaitingCapture(key);
+      state.setReplacementUrl(key, undefined);
+      const box = el(doc, "div", "identity-notice panel");
+      const msg = el(
+        doc,
+        "p",
+        undefined,
+        verdict.kind === "mismatch" ? describeMismatch(ref.trinketId, verdict, lesson) : describeUnmatched(ref.trinketId, lesson),
+      );
+      msg.setAttribute("role", "alert");
+      box.append(msg);
+      const buttons = el(doc, "p");
+      if (verdict.kind === "mismatch") {
+        const ownId = pageOwnId(lesson);
+        if (ownId !== undefined && options.openOwnEntry !== undefined) {
+          const own = el(doc, "button", undefined, `Treat it as its own entry (${ownId})`);
+          own.type = "button";
+          own.addEventListener("click", () => {
+            own.disabled = true;
+            const page = pending;
+            if (page === null) return;
+            void options.openOwnEntry!(ownId, page).then((r) => {
+              if (disposed) return;
+              own.disabled = false;
+              if (r.ok) {
+                pending = null;
+                resultBox.replaceChildren();
+                manualMessage.textContent = `The page was opened as its own entry (${ownId}) below the results.`;
+                announce(manualMessage.textContent);
+              } else {
+                msg.textContent = `${describeMismatch(ref.trinketId, verdict, lesson)} ${r.message}`;
+                announce(r.message);
+              }
+            });
+          });
+          buttons.append(own);
+        }
+      } else {
+        const use = el(doc, "button", undefined, "Use it anyway, unverified");
+        use.type = "button";
+        use.addEventListener("click", () => {
+          const page = pending;
+          pending = null;
+          if (page !== null) showRecovered(page, "unverified");
+        });
+        buttons.append(use);
+      }
+      box.append(buttons, el(doc, "p", "hint", "Or paste or drop a different capture in the box above."));
+      resultBox.append(box);
+      announce(msg.textContent ?? "");
+      manualStages.set("paste", "failed", verdict.kind === "mismatch" ? "The page is for another lesson." : "The page could not be matched to this embed.");
+    }
+
+    /** The identity check, then the lesson (Req 35.2 to 35.5). */
+    function handleLesson(lesson: Lesson): void {
+      const verdict = checkIdentity(ref.trinketId, lesson);
+      if (verdict.kind === "match") {
+        pending = null;
+        showRecovered(lesson, "matched");
+      } else {
+        if (demo !== undefined) demo.onStage("extract", "failed", "The demonstration capture is not for the demonstration embed.");
+        showIdentityNotice(lesson, verdict);
+      }
+    }
+
     function handleText(text: string, note?: string, viaAdapter = false): void {
       manualMessage.textContent = note ?? "";
       if (demo === undefined && !viaAdapter) {
@@ -536,8 +658,9 @@ export function createLessonWorkspace(options: LessonWorkspaceOptions): LessonWo
         if (manualStages.views().find((v) => v.id === "open")?.state !== "done") manualStages.set("open", "done", "The text came from the capture.");
         manualStages.set("copy", "done", "Text received.");
       }
+      pending = null;
       const extraction = extractLesson(text);
-      if (extraction.ok) showRecovered(extraction.lesson);
+      if (extraction.ok) handleLesson(extraction.lesson);
       else showFailure(extraction.error);
     }
 
@@ -608,23 +731,26 @@ export function createLessonWorkspace(options: LessonWorkspaceOptions): LessonWo
     if (proxy !== undefined) void startProxy();
     else startManual();
 
-    return { root, heading, destroy };
+    return { root, heading, destroy, handleLesson };
   }
 
   return {
-    select(result) {
+    select(result, init) {
       if (result.status !== "recoverable" || result.entry === undefined) return;
       const key = referenceKey(result.reference);
       const existing = panels.get(key);
       mount.hidden = false;
       if (existing !== undefined) {
         existing.heading.focus();
+        if (init?.lesson !== undefined) existing.handleLesson(init.lesson);
         return;
       }
       const panel = createPanel(result, result.entry);
       panels.set(key, panel);
       body.append(panel.root);
-      panel.heading.focus();
+      // The demonstration's frame is the thing to look at; the heading is below it, so do not scroll to it.
+      panel.heading.focus({ preventScroll: demo !== undefined });
+      if (init?.lesson !== undefined) panel.handleLesson(init.lesson);
       announce(`Opened lesson ${result.reference.trinketId}.`);
     },
     reset() {

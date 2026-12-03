@@ -34,6 +34,7 @@ import { measureDefaultComparison, renderComparisonMarkdown } from "./default-co
 import { launch, serveHarness } from "./runtime-measure";
 import { serveRunner } from "./runner-session";
 import { RUNTIME_FIXTURES } from "../fixtures/runtime/index";
+import { IDENTITY_HOST, IDENTITY_LONG, IDENTITY_NONE, IDENTITY_OWN, type IdentityFixture } from "../fixtures/identity";
 import { runRegressionChecks } from "./regression";
 
 const ROOT = resolve(fileURLToPath(new URL("../..", import.meta.url)));
@@ -652,12 +653,12 @@ async function demoScenario(browser: Browser, origin: string): Promise<void> {
     check(`all six stages are done, in order (${seconds.toFixed(1)} s)`, states.join(",") === "parse=done,lookup=done,capture=done,extract=done,run=done,link=done", states.join(","));
     const during = s.requests.slice(before).map((u) => new URL(u).pathname);
     check("the demonstration reads only demo/ files and app assets, never the real index", during.some((p) => p.endsWith("/demo/capture.html")) && during.some((p) => p.includes("/demo/index/")) && !during.some((p) => /\/index\//.test(p) && !p.includes("/demo/index/")), during.join(" "));
-    const runner = page.frameLocator("#demo-mount iframe");
+    const runner = page.frameLocator("#demo-frame iframe");
     const drawn = (await runner.locator("#lesson-title").evaluate(
       `(() => { let n = 0; for (const c of document.querySelectorAll("#turtle canvas")) { const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; for (let i = 3; i < d.length; i += 4) if (d[i] > 0) n++; } return n; })()`,
     )) as number;
     check("the turtle drawing has pixels", drawn > 500, `drawn=${drawn}`);
-    check("the runner frame is lit after the lesson loaded", (await page.locator("#demo-mount .runner-mount").getAttribute("data-state")) === "lit");
+    check("the dead frame at the top is lit after the lesson loaded, and holds the Runner", (await page.locator("#demo-frame").getAttribute("data-state")) === "lit" && (await page.locator("#demo-frame iframe").count()) === 1);
     const text = ((await page.locator("#demo-section").textContent()) ?? "").replace(/\s+/g, " ");
     check("the result says it is a demonstration written for this project, not a recovered lesson", text.includes("The lesson was written for this project. It is not a recovered lesson"));
     check("the demonstration never calls itself recovered or archived", !/recovered copy|archived copy by its original author/i.test(text), text.slice(0, 200));
@@ -680,6 +681,130 @@ async function demoScenario(browser: Browser, origin: string): Promise<void> {
     check("with reduced motion the dead-frame grain does not move", anim === "none", anim);
   });
   await r.context.close();
+}
+
+/** A pasted page is checked against the embed it was pasted for (Req 35), and the table reads well on a phone (Req 34.5). */
+async function identityScenario(browser: Browser, appOrigin: string): Promise<void> {
+  group("Identity check of a pasted page, exact lesson states, summary table");
+  const s = await newSession(browser, [appOrigin], { appOrigin, block: true });
+  const page = await s.context.newPage();
+  const pageText = (fx: IdentityFixture): string => readFileSync(join(CAPTURES, fx.captureFile), "utf8");
+  const lookUpAndOpen = async (ids: string, openId: string): Promise<Locator> => {
+    await page.goto(`${appOrigin}/`);
+    await page.locator("#paste-input").fill(ids);
+    await page.locator("#paste-submit").click();
+    await page.locator(".result-row").first().waitFor();
+    await page.getByRole("button", { name: `Recover this lesson: ${openId}` }).click();
+    const panel = page.locator(".lesson-panel").first();
+    await panel.waitFor();
+    return panel;
+  };
+  await step("identity: a page for another lesson", async () => {
+    const panel = await lookUpAndOpen(IDENTITY_HOST.id, IDENTITY_HOST.id);
+    await pasteText(page, panel.locator(".drop-zone textarea"), pageText(IDENTITY_OWN));
+    const alert = panel.locator(".identity-notice [role=alert]");
+    await alert.waitFor();
+    const text = (await alert.textContent()) ?? "";
+    check("mismatch: says which lesson the page is for", text.includes(`shortCode ${IDENTITY_OWN.id}`) && text.includes(IDENTITY_HOST.id), text);
+    check("mismatch: not used for the selected embed (no runner, no replacement link, nothing marked read)",
+      (await panel.locator("iframe").count()) === 0 && (await panel.locator('textarea[id$="-replacement-url"]').count()) === 0 &&
+      ((await page.locator(".batch-summary").textContent()) ?? "").startsWith("0 of 1 read from a capture"), text);
+    check("mismatch: no 'Use it anyway' offered for a page that is for another lesson", (await panel.getByRole("button", { name: "Use it anyway, unverified" }).count()) === 0);
+    await panel.getByRole("button", { name: `Treat it as its own entry (${IDENTITY_OWN.id})` }).click();
+    const own = page.locator(".result-row", { hasText: IDENTITY_OWN.id });
+    await own.waitFor();
+    const ownPanel = page.locator(`.lesson-panel:has(h3:has-text("Lesson ${IDENTITY_OWN.id}"))`);
+    await ownPanel.locator("iframe").waitFor();
+    check("own entry: the page is opened under its own ID, with a runner", (await ownPanel.locator("iframe").count()) === 1 && ((await ownPanel.locator("h3").textContent()) ?? "").includes(IDENTITY_OWN.id));
+    const summary = (await page.locator(".batch-summary").textContent()) ?? "";
+    check("own entry: summary counts 1 of 2 read from a capture, with a class, and never says revived", /^1 of 2 read from a capture \(1 runs here, 0 runs with notes, 0 cannot run here\)$/.test(summary), summary);
+    const rows = await page.locator(".batch-table tbody tr").allTextContents();
+    check("own entry: the host embed stays not read, the own entry is read from a capture and runs here", rows.some((r) => r.includes(IDENTITY_HOST.id) && r.includes("Awaiting a capture")) && rows.some((r) => r.includes(IDENTITY_OWN.id) && r.includes("Read from a capture (1 file): runs here")), rows.join(" | "));
+    // Phone width: the table is one block per embed with labels, and does not scroll sideways.
+    await page.setViewportSize({ width: 390, height: 844 });
+    const t = (await page.locator(".batch-table").evaluate(
+      `(() => { const t = document.querySelector(".batch-table"); const tr = t.querySelector("tbody tr"); const cs = getComputedStyle(tr);
+         return { trDisplay: cs.display, wide: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+                  tableWidth: t.getBoundingClientRect().width, labels: [...tr.children].map((c) => c.dataset.label) }; })()`,
+    )) as { trDisplay: string; wide: boolean; tableWidth: number; labels: string[] };
+    check("at 390 px the table shows one labelled block per embed and the page does not scroll sideways", t.trDisplay === "block" && !t.wide && t.tableWidth <= 390 && t.labels.join(",") === "Reference,Type,Status,Lesson,Replacement link", JSON.stringify(t));
+    await page.setViewportSize({ width: 1100, height: 900 });
+  });
+  await step("identity: a page with neither key", async () => {
+    const panel = await lookUpAndOpen(IDENTITY_NONE.id, IDENTITY_NONE.id);
+    await pasteText(page, panel.locator(".drop-zone textarea"), pageText(IDENTITY_NONE));
+    const alert = panel.locator(".identity-notice [role=alert]");
+    await alert.waitFor();
+    check("no keys: says the page could not be matched, and nothing runs yet", ((await alert.textContent()) ?? "").includes("could not be matched") && (await panel.locator("iframe").count()) === 0);
+    await panel.getByRole("button", { name: "Use it anyway, unverified" }).click();
+    await panel.locator("iframe").waitFor();
+    check("no keys: after the acknowledgement the lesson runs and carries 'identity not verified'", ((await panel.textContent()) ?? "").includes("Identity not verified"));
+    const rows = await page.locator(".batch-table tbody tr").allTextContents();
+    check("no keys: the table says identity not verified", rows.some((r) => r.includes("identity not verified")), rows.join(" | "));
+  });
+  await step("identity: a 24-character ID is matched with the page's id", async () => {
+    const panel = await lookUpAndOpen(IDENTITY_LONG.id, IDENTITY_LONG.id);
+    await pasteText(page, panel.locator(".drop-zone textarea"), pageText(IDENTITY_LONG));
+    await panel.locator("iframe").waitFor();
+    const prov = (await panel.locator(".provenance").textContent()) ?? "";
+    check("24 characters: matched by id, shown in the provenance", prov.includes("The page's id equals " + IDENTITY_LONG.id), prov.slice(0, 300));
+  });
+  assertSessionClean("identity", s, [appOrigin]);
+  await s.context.close();
+}
+
+/** The demonstration happens in the dead frame, at both sizes (Req 36). */
+async function demoFrameScenario(browser: Browser, origin: string): Promise<void> {
+  for (const size of [
+    { width: 1280, height: 800 },
+    { width: 390, height: 844 },
+  ]) {
+    group(`Demonstration frame at ${size.width}x${size.height}`);
+    const s = await newSession(browser, [origin], { block: true, viewport: size });
+    const page = await s.context.newPage();
+    await step(`demonstration frame ${size.width}`, async () => {
+      await page.goto(`${origin}/`);
+      const frame = page.locator("#demo-frame");
+      check('the frame that says "No signal" starts dead', (await frame.getAttribute("data-state")) === "dead" && ((await frame.textContent()) ?? "").includes("No signal"));
+      await frame.evaluate(
+        `(() => { window.__frameStates = [document.getElementById("demo-frame").dataset.state];
+           new MutationObserver(() => window.__frameStates.push(document.getElementById("demo-frame").dataset.state))
+             .observe(document.getElementById("demo-frame"), { attributes: true, attributeFilter: ["data-state"] }); })()`,
+      );
+      const finished = async (): Promise<void> => {
+        await page.locator('#demo-stages-mount [data-stage="run"][data-state="done"]').waitFor({ timeout: 30_000 });
+        await page.locator("#demo-frame[data-state=lit]").waitFor({ timeout: 10_000 });
+        await page.waitForTimeout(900); // the lighting transition
+      };
+      await page.locator("#demo-start").click();
+      await finished();
+      const box = await frame.boundingBox();
+      check(
+        "after the demonstration the frame is in the viewport",
+        box !== null && box.y >= -2 && box.y < size.height - 80 && box.width > size.width * 0.8,
+        JSON.stringify({ box, size }),
+      );
+      check("the frame holds the Runner iframe and is lit", (await page.locator("#demo-frame iframe").count()) === 1 && (await frame.getAttribute("data-state")) === "lit");
+      check('the "No signal" text is hidden once the frame is lit', !(await page.locator("#demo-frame .tomb-dead").isVisible()));
+      check("the first screen gives the frame the full width while the demonstration is shown", (await page.locator("#first-screen").getAttribute("data-demo")) === "on");
+      check("the stage list, the notice and the replacement come after the frame", await page.evaluate(
+        `(() => { const f = document.getElementById("demo-frame"), s = document.getElementById("demo-stages-mount");
+           return !!(f.compareDocumentPosition(s) & Node.DOCUMENT_POSITION_FOLLOWING); })()`,
+      ) as boolean);
+      const runner = page.frameLocator("#demo-frame iframe");
+      const drawn = (await runner.locator("#lesson-title").evaluate(
+        `(() => { let n = 0; for (const c of document.querySelectorAll("#turtle canvas")) { const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; for (let i = 3; i < d.length; i += 4) if (d[i] > 0) n++; } return n; })()`,
+      )) as number;
+      check("the drawing in the frame has pixels", drawn > 500, `drawn=${drawn}`);
+      await page.locator("#demo-start").click();
+      await finished();
+      // The Runner reports several states; collapse repeats of the same value.
+      const states = ((await page.evaluate("window.__frameStates")) as string[]).filter((v, i, a) => i === 0 || v !== a[i - 1]);
+      check("starting it again sends the same frame back to dead and lights it again", states.join(",") === "dead,lit,dead,lit", states.join(","));
+    });
+    assertSessionClean(`demonstration frame ${size.width}`, s, [origin]);
+    await s.context.close();
+  }
 }
 
 async function firstScreenScenario(browser: Browser, origin: string): Promise<void> {
@@ -893,6 +1018,8 @@ async function main(): Promise<void> {
     await phoneScenario(browser, app.origin, recovered.find((r) => r.fx.name === "print-lesson"));
     await firstScreenScenario(browser, real.origin);
     await demoScenario(browser, real.origin);
+    await demoFrameScenario(browser, real.origin);
+    await identityScenario(browser, app.origin);
     await realIndexScenario(browser, real.origin);
     await liveCheckScenario(browser, real.origin);
   } finally {

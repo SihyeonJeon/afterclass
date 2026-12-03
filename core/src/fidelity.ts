@@ -421,7 +421,7 @@ export function assetAvailability(assetUrl: string, index: AssetIndexData | null
 import type { AssetReference, LessonFile } from "./types";
 import type { EngineTableFacts } from "./engine-report";
 
-export type FidelityClass = "runs" | "runs with notes" | "cannot run here";
+export type FidelityClass = "runs here" | "runs with notes" | "cannot run here";
 
 /** The parts of a lesson the classifier reads. Both a Lesson and a decoded fragment payload fit. */
 export interface ClassifiableLesson {
@@ -499,7 +499,7 @@ export interface ClassifyOptions {
 }
 
 function emptyResult(engine: EngineKind): LessonFidelity {
-  return { fidelityClass: "runs", notes: [], causes: [], engine, runOffered: true };
+  return { fidelityClass: "runs here", notes: [], causes: [], engine, runOffered: true };
 }
 
 /**
@@ -596,7 +596,7 @@ function classifyUnsafe(lesson: ClassifiableLesson, options: ClassifyOptions): L
   if (type === "python3") notes.push(FIDELITY_TEXT_PYTHON3);
 
   out.notes = notes;
-  out.fidelityClass = notes.length > 0 ? "runs with notes" : "runs";
+  out.fidelityClass = notes.length > 0 ? "runs with notes" : "runs here";
   return out;
 }
 
@@ -631,6 +631,14 @@ function scanSenseHatCallNames(code: string): string[] {
 export function cannotRunMessage(result: LessonFidelity): string {
   const named = result.causes.join(", ");
   return `This lesson cannot run here: ${named}. Its files are shown as read-only text.`;
+}
+
+/**
+ * The type sentence to show beside the class: empty when the lesson's notes already say it, so a
+ * python3 lesson reads the python3 sentence once (Req 34.4).
+ */
+export function typeTextFor(verdict: Pick<LessonFidelity, "notes">, typeText: string): string {
+  return verdict.notes.includes(typeText) ? "" : typeText;
 }
 
 /** The one-sentence caveat shown beside every fidelity class. */

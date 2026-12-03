@@ -51,3 +51,11 @@ The log lines for these events are in `.kiro/hooks/hook-runs.log`. The probe and
 - Edit hooks in `.kiro/hooks/repo-hooks.json`; set `"enabled": false` to switch one off.
 - `npm test` covers the scripts (`tests/scripts/hooks.test.ts`). It does not exercise the hook wiring itself; check `hook-runs.log` for that.
 - The log grows by a line per write, since the guard logs allowed writes too. Trim it by hand if it gets unwieldy.
+
+## Later observation (session of 3 December 2026 that added requirements 32 to 36)
+
+`hook-runs.log` gained one line in that session: the guard allowed an `fs_write` of `docs/kiro-usage.md`. The session
+made its other edits with shell commands and Python scripts. A `PreToolUse` hook with matcher `write` does not see
+those, and a shell write is not a `PostFileSave` event, so `test-core-on-save` never ran in that session. The three
+nested `kiro-cli chat --no-interactive --trust-workspace` sessions (the agents in `.kiro/agents/`) logged no hook line;
+they ran shell commands and read tools only. Whether a shell write could be made to trigger the hooks was not tried.

@@ -20,6 +20,7 @@ import {
   type EngineKind,
   missingSkulptModules,
   scanImports,
+  typeTextFor,
   type FidelityNote,
 } from "../../../core/src/fidelity";
 import { build as buildWaybackUrl } from "../../../core/src/wayback-url";
@@ -38,9 +39,13 @@ import {
   MODE_ON_LABEL,
   assetsUsedBy,
   createAssetLookup,
+  describeAssetResult,
   imageFailureNote,
   modeStateText,
   preloadArchivedImages,
+  progressText,
+  summaryLine,
+  type AssetLoadResult,
 } from "./archived-images";
 import { activateEngine, engineLabel, registerStockEngine } from "./engine-loader";
 import {
@@ -96,6 +101,7 @@ const els = {
   assetsModeToggle: must<HTMLButtonElement>("assets-mode-toggle"),
   assetsModeDesc: must("assets-mode-desc"),
   assetsList: must("assets-list"),
+  assetsProgress: must("assets-progress"),
   processingSection: must("processing-section"),
   processing: must("processing"),
   senseHat: must("sense-hat"),
@@ -201,6 +207,8 @@ function renderProvenance(p: FragmentPayload): void {
 }
 
 let assetNoteBase = "";
+/** Result per asset name from the last preload of this lesson (Req 32.2). */
+let assetResults = new Map<string, AssetLoadResult>();
 
 /** Asset list, mode state and control. Nothing is requested here. */
 function renderAssets(): void {
@@ -215,36 +223,74 @@ function renderAssets(): void {
   els.assetsList.replaceChildren();
   for (const r of assetRefs) {
     const li = document.createElement("li");
-    li.textContent = `${r.name !== "" ? r.name : "(unnamed asset)"}: ${assetAvailability(r.url, null)}`;
+    const got = assetResults.get(r.name);
+    li.textContent = `${r.name !== "" ? r.name : "(unnamed asset)"}: ${got !== undefined ? describeAssetResult(got) : assetAvailability(r.url, null)}`;
     els.assetsList.append(li);
   }
 }
 
-function loadArchivedImage(url: string): Promise<unknown> {
+function loadArchivedImage(url: string, signal?: AbortSignal): Promise<unknown> {
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.onload = () => resolve(img);
     img.onerror = () => reject(new Error("image failed to load"));
+    signal?.addEventListener("abort", () => {
+      img.onload = null;
+      img.onerror = null;
+      img.src = "";
+      reject(new Error("image load cancelled"));
+    });
     img.src = url;
   });
 }
 
-/** Called at the start of a run. Sends requests only while the mode is on. */
-async function prepareAssets(): Promise<void> {
+let preloadAbort: AbortController | null = null;
+
+/**
+ * Called at the start of a run. Sends requests only while the mode is on, for every asset of the
+ * lesson, a few at a time, and shows the progress. Resolves false when Stop cancelled it.
+ */
+async function prepareAssets(): Promise<boolean> {
   const failures: string[] = [];
-  const result = await preloadArchivedImages(
-    imageMode,
-    assetsUsedBy(lessonCode, assetRefs),
+  const control = (preloadAbort = new AbortController());
+  const total = assetRefs.filter((r) => r.name !== "" && r.url !== "").length;
+  if (imageMode && total > 0) {
+    els.assetsProgress.hidden = false;
+    els.assetsProgress.textContent = progressText({ loaded: 0, failed: 0, total });
+    announce(`Loading ${total} archived ${total === 1 ? "image" : "images"}.`);
+  }
+  const result = await preloadArchivedImages({
+    mode: imageMode,
+    assets: assetRefs,
     captureTimestamp,
-    loadArchivedImage,
-    () => loadArchivedImage(BLANK_IMAGE_DATA_URI),
-    (name) => failures.push(name),
-  );
+    loadImage: loadArchivedImage,
+    blank: () => loadArchivedImage(BLANK_IMAGE_DATA_URI),
+    signal: control.signal,
+    onProgress: (p) => {
+      if (!imageMode) return;
+      const text = progressText(p);
+      els.assetsProgress.textContent = text;
+      setRunState(`Loading images: ${text}`);
+    },
+  });
+  preloadAbort = null;
+  const cancelled = control.signal.aborted;
   assetLookup = imageMode ? createAssetLookup(result.images) : undefined;
-  failedImages = failures;
-  startNotesText = failures
-    .map((n) => `[archived images] "${n}" could not be loaded from web.archive.org; the program continues without it.\n`)
-    .join("");
+  failedImages = result.failed;
+  for (const r of result.failed) failures.push(r);
+  assetResults = new Map(result.results.map((r) => [r.name, r]));
+  if (imageMode && result.results.length > 0) {
+    renderAssets();
+    const done = summaryLine(result.results);
+    els.assetsProgress.textContent = cancelled ? `Stopped while loading images. ${done}` : done;
+    announce(done);
+  }
+  // The program's output keeps only what went wrong; the summary is in the images section.
+  startNotesText =
+    imageMode && result.results.length > 0
+      ? failures.map((n) => `[archived images] "${n}" could not be loaded from web.archive.org; the program continues without it.\n`).join("")
+      : "";
+  return !cancelled;
 }
 
 function loadPayload(p: FragmentPayload): void {
@@ -281,7 +327,7 @@ function loadPayload(p: FragmentPayload): void {
   els.fidelity.textContent =
     verdict.fidelityClass === "cannot run here"
       ? `Fidelity class: ${verdict.fidelityClass}. ${typeNote.runOffered ? cannotRunMessage(verdict) : typeNote.text}`
-      : `Fidelity class: ${verdict.fidelityClass}. ${typeNote.text} ${FIXTURE_CAVEAT}`;
+      : `Fidelity class: ${verdict.fidelityClass}. ${typeTextFor(verdict, typeNote.text)} ${FIXTURE_CAVEAT}`.replace("  ", " ");
   els.imports.textContent = verdict.notes.join(" ");
   els.imports.hidden = els.imports.textContent === "";
   assetRefs = p.assetReferences ?? [];
@@ -289,6 +335,9 @@ function loadPayload(p: FragmentPayload): void {
   imageMode = p.archivedImageMode === true && assetRefs.length > 0;
   assetNoteBase = assetsNote(assetNamesForNote(p.assetNames, p.assetsOmitted));
   assetLookup = undefined;
+  assetResults = new Map();
+  els.assetsProgress.hidden = true;
+  els.assetsProgress.textContent = "";
   renderAssets();
 
   renderProvenance(p);
@@ -405,7 +454,7 @@ function prepareSenseHat(): void {
 }
 
 async function run(): Promise<void> {
-  if (isRunning() || !fidelity?.runOffered || mainFile === null) return;
+  if (isRunning() || preloadAbort !== null || !fidelity?.runOffered || mainFile === null) return;
   if (!(await engineReady) || !engineOk || !skulptReady) return;
   editor.clearMarks();
   els.turtle.replaceChildren();
@@ -414,7 +463,16 @@ async function run(): Promise<void> {
   els.stop.disabled = false;
   const files = editor.getFiles();
   setRuntimeLabel(engineLabel(currentEngine));
-  await prepareAssets();
+  const proceed = await prepareAssets();
+  if (!proceed) {
+    els.run.disabled = false;
+    els.stop.disabled = true;
+    setRunState("Stopped");
+    announce("Stopped while loading images. The program did not start.");
+    post("stopped");
+    return;
+  }
+  setRunState("Not running");
   if (usesSenseHat) prepareSenseHat();
   if (usesProcessing) prepareProcessing();
   const result = await runProgram(files, mainFile);
@@ -427,6 +485,10 @@ async function run(): Promise<void> {
 }
 
 function stop(): void {
+  if (preloadAbort !== null) {
+    preloadAbort.abort();
+    return;
+  }
   if (!isRunning()) return;
   requestStop();
   if (usesProcessing) stopProcessingSketch();

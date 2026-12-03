@@ -4,6 +4,9 @@ Layout of the Afterclass repository. Keep to it; update this file if it changes.
 
 ```
 .kiro/steering/        product.md, tech.md, structure.md
+.kiro/agents/          fidelity-auditor.json, release-checker.json and prompts/ (custom agents; runs kept in docs/kiro/)
+.kiro/settings/        mcp.json (Playwright MCP server, used to look at the built pages)
+.kiro/hooks/, .kiro/specs/   hooks (repo-hooks.json, hook-runs.log) and the spec
 app/                   Vite web app (UI, runner, theme). Imports from core/ only.
   index.html
   src/
@@ -39,8 +42,10 @@ core/                  Pure TypeScript library. No DOM, no network, no Node-only
     user-agent.ts      User-Agent text shared by proxy and scripts (pure)
     index-build.ts     CDX row -> index entry rules, best capture per ID, shard text (pure)
     live-check.ts      availability API: URL, answer reading, outcomes (pure)
-    fidelity.ts        per-lesson-type fidelity classification
-    batch.ts           per-reference status aggregation, summary text, report object
+    fidelity.ts        per-lesson-type fidelity classification (classes: runs here, runs with notes, cannot run here)
+    asset-images.ts    the attempt rule for archived images (latest, lesson date, shutdown)
+    identity.ts        check of a pasted page's shortCode / id against the selected embed
+    batch.ts           per-reference status aggregation, "read from a capture" summary, report object
     types.ts
 scripts/               Node build scripts
   config.ts            contact URL (env or gitignored file), User-Agent
@@ -60,9 +65,11 @@ tests/
                        (index/: sample index for the fixture IDs, used by the e2e server only)
                        (runtime/: the Fidelity_Fixtures for the engine measurement)
   e2e/                 browser checks: recover.spec.ts (the single Playwright check, npm run test:e2e),
+                       archive-image-checks.ts (archive intercepted: image rule, progress, policy, gutter),
+                       audit-lesson.ts (evidence for the fidelity auditor agent), judge-path.ts (for the release checker agent),
                        screenshots.ts (docs/screens/), serve-dist.ts, verify-app.ts (paste -> recover -> run -> replacement link),
                        verify-app.ts --runtime (engine table, Runner rows, regression checks)
-docs/                  README.template.md, screens/, encoding scheme, adapter contract, index format, index-build totals, fidelity notes
+docs/                  kiro-usage.md (how Kiro was used), kiro/ (real outputs of the agents and the MCP session), README.template.md, screens/, encoding scheme, adapter contract, index format, index-build totals, fidelity notes
 .github/workflows/     CI (test) and Pages deploy
 LICENSE                MIT
 README.md

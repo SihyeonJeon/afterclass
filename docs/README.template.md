@@ -77,6 +77,12 @@ someone could deploy it; a build only talks to a proxy when `VITE_PROXY_URL` is 
 not set it. GitHub Pages deploys `dist/` from `main` (`.github/workflows/pages.yml`).
 The product name and live address are set in `core/src/product.ts`.
 
+## Built with Kiro
+
+How the repository was made with Kiro (steering, spec, hooks, two custom agents, one MCP server), with the
+numbers and what did not work: `docs/kiro-usage.md`. The real outputs of the agents and of the MCP session are in
+`docs/kiro/`.
+
 ## Licence and third-party notices
 
 MIT (`LICENSE`). Third-party code and fonts, with licences, are in `THIRD_PARTY_NOTICES.md`: Skulpt 1.2.0,

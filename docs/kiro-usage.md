@@ -1,0 +1,197 @@
+# How Kiro was used to build Afterclass
+
+This is written for the hackathon judges. It says what was done with Kiro, what the repository shows about it,
+and what did not work. Each number names the file it comes from. Where a fact comes only from the record of the
+sessions I was given, and not from a file in this repository, the text says so.
+
+## The short version
+
+- The whole repository was written by Kiro's agent through the Kiro CLI: steering, spec, code, tests, hooks and
+  docs. The session record says thirteen sessions on one day, each started from a written brief, with nothing hand
+  edited. Kiro did not commit. Commits were made after each session's results were re-run (`npm test`, typecheck,
+  build). Git has 11 commits for that day (`git log`, 12:22 to 16:33 JST). This is not one session per commit.
+- Steering first (`product.md`, `tech.md`, `structure.md`), then the spec in spec mode (requirements, then design with
+  correctness properties, then tasks). Later groups of requirements were added to the same spec before each
+  implementation.
+- After each session the build was checked outside the repository against real Wayback captures that are not in the
+  tree. The next brief gave Kiro the observed result without lesson text. This is where most of the real defects came
+  from, and none of them were found by the test suites.
+- Hooks, two custom agents and one MCP server exist. The agents and the MCP server were added and run in the last
+  session (the one that wrote this file); their real output is in `docs/kiro/`.
+
+## What the repository shows, in numbers
+
+| What | Number | Where |
+| --- | --- | --- |
+| Spec requirements | 36 | `.kiro/specs/embed-resurrection/requirements.md` (15 in the first commit `69315a4`) |
+| Correctness properties in the design | 25 | `design.md` ("Property 1" to "Property 25") |
+| Tasks (checkboxes, all ticked) | 179 | `tasks.md` (top-level tasks 1 to 45) |
+| Commits that changed the spec | 10 of 11 | `git log -- .kiro/specs` |
+| Tests | 529 in 53 files | `npm test`, last run in this session |
+| Browser assertions on the built app | 317 | `npm run verify:app` |
+| Browser regression checks per engine and for images | 48 | `npm run verify:runtime`, `docs/runtime-fidelity.md` |
+| Fidelity fixtures | 10 (20 engine runs) | `docs/runtime-fidelity.md`, `docs/engine-table.json` |
+| Hook log lines | 82 | `.kiro/hooks/hook-runs.log` |
+
+## How the conversation with Kiro was structured
+
+1. **Steering.** Three files in `.kiro/steering/`. `product.md` holds the problem, the hard rules ("Never imply a lesson
+   is recovered when it is not", "No other people's lesson code in the repo") and the measured figures with their scope
+   (60 sampled, 41 answered, 9 usable). `tech.md` holds the stack, the capture adapter design, extraction safety and the
+   Internet Archive politeness rules. `structure.md` holds the folder layout and the dependency direction.
+2. **Spec.** `requirements.md` (user stories and numbered acceptance criteria), `design.md` (components, correctness
+   properties), `tasks.md` (tasks that point at requirement numbers). The first commit holds all three
+   (`69315a4`: 1,199 lines in the spec folder). Runtime fidelity was added to the spec in its own commit (`b50b9ec`,
+   requirements 16 to 21) before any of its code (`d2f5b25`, `010adcf`).
+3. **Briefs.** Each session started from a written brief. After the first sessions the brief carried an observed
+   result from the outside check, for example "the first extractor read 0 of 7 real captures".
+4. **Verification between sessions.** The tests Kiro wrote were re-run, then the build was tried on real captures
+   outside the tree.
+
+### Episodes, with their numbers
+
+- **The extractor read the wrong page shape.** The first extractor passed its tests and read 0 of 7 real captures
+  (`docs/pbt-findings.md`: five returned `malformed-json`, two `invalid-shape`). The page shape had been guessed, and
+  every generator was built from the same guess. The session record gives 48 passing tests at that point; no file in
+  the repository holds that count. The fix is in `d94f54f` (spec: 78 lines changed).
+- **Engine choice by measurement.** `docs/runtime-fidelity.md`: stock Skulpt 1.2.0 finished 2 of 7 real lessons in
+  the first outside check. After the measured engine choice and the Sense HAT emulator, 4 finished (section "Outside
+  re-check of the next build"). The session record says that defaulting type `python` to Trinket's fork brought it to
+  5; that last outside check is not recorded in a file, because lesson text must not be kept here.
+- **The 100-character asset limit.** The codec dropped every asset address longer than 100 characters, and every real
+  address is 133 characters, so no image was ever requested (`docs/fragment-encoding.md`, build f087503 note).
+- **24-character IDs.** The index build showed 6,021 distinct 24-character IDs that the parser could not read. After
+  the fix the index went from 9,478 to 15,499 entries (`docs/index-build.md`, "Totals").
+- **Archived images (this session).** An outside check of build c5f3112 found that the archive's nearest capture of an
+  asset can be an HTTP 500 page, so the first rule ("nearest to the lesson") was wrong. The runner now tries the latest
+  capture, then the lesson's date, then the shutdown date, and it loads every asset in the list
+  (`docs/runtime-fidelity.md`, "Which archived copy of an image is used").
+
+### Where Kiro corrected the brief
+
+- It refused the claim that a circular import "also fails in standard Python". It tried three shapes in CPython 3.12
+  and recorded that it does not fail in every shape (`docs/runtime-fidelity.md`, "Circular import through main";
+  requirement 23.4).
+- It tightened the lesson-object scan beyond what was asked: only an occurrence of `trinketObject` followed by `=`
+  counts (`core/src/extract.ts`).
+- It reported its own guess about the capture keys before it was caught (`docs/pbt-findings.md`: the guessed keys "had
+  been flagged as guesses").
+
+## The most impressive generation
+
+The part I would point to is the link between measurement and code. The engine table (`docs/engine-table.json`) is
+written by `npm run verify:runtime` from real browser runs. `tests/core/engine-choice.test.ts` and
+`tests/core/fidelity-agreement.test.ts` read that table, so the classifier's predictions (`runs here`, `runs with
+notes`, `cannot run here`) and the Runner's engine choice fail the unit tests when the browser measurement disagrees.
+Both tests did fail in this session when I changed the Runner and re-measured (the first build wrote an extra line
+to the program output, and the `processing-loadimage` row changed). That is a judgement, not a measured claim.
+
+## Hooks
+
+Three hooks in `.kiro/hooks/repo-hooks.json`, described in `docs/kiro-hooks.md`. Counts from
+`.kiro/hooks/hook-runs.log` (82 lines at the time of writing; the last session adds one more when it stops):
+
+| Hook | Trigger | Lines | Outcomes |
+| --- | --- | --- | --- |
+| `guard-trinket-capture` | before a write tool | 65 | 64 allowed (45 `fs_write`, 19 `str_replace`), 1 blocked |
+| `test-core-on-save` | after a save in `core/src` or `tests/core` | 10 | 8 pass, 2 FAIL |
+| `typecheck-on-stop` | when the agent stops | 7 | 7 `typecheck: PASS` |
+
+What they did for the process:
+
+- The guard backs the steering rule that no real lesson may enter the repository. Its one block was a deliberate probe
+  in the setup session (`should-be-blocked.html`, line 5 of the log), so the log shows the guard works, not that it
+  caught an accident.
+- The two FAIL lines are a test written and run in the same save: `fixture-marker.test.ts` (1 of 10 tests failed,
+  03:48Z) and `engine-choice.test.ts` (5 of 10 failed, 06:08Z). The hook prints the failure to the agent right after
+  the save. The log does not show what the agent did next.
+- The Stop hook gave 7 lines in a day of 13 sessions, so it did not run at the end of every session.
+  `docs/kiro-hooks.md` records that it did not fire on a turn that used no tool.
+- **In the session that wrote this file the hooks had almost nothing to act on.** The log gained one line: the guard
+  allowed the one `fs_write` (this file, 08:26Z). That session made its other edits through shell commands and Python
+  scripts, which the guard does not inspect and which are not "saves" for `test-core-on-save`, so those two hooks had no
+  trigger. The core and test files of that session were therefore checked by running `npm test` by hand, not by the
+  save hook. The three nested `kiro-cli chat` runs (the agents) logged no hook line; they used the shell and read
+  tools only.
+
+## Spec-driven work compared with a direct brief
+
+The repository has both. Spec sessions: the first two task groups (`8d3a56d` tasks 1 to 9, `268a4fb` tasks 10 to 14),
+the runtime-fidelity work (`b50b9ec`, `d2f5b25`, `010adcf`), and requirements 32 to 36 in this session. Direct-brief
+sessions: the capture-shape fix (`d94f54f`) and the hooks (`8e59cc0`). I cannot tell the other sessions apart from git.
+
+What I can say from the files:
+
+- **Traceability.** Every task in `tasks.md` names the requirement numbers it implements. A reader can go from
+  "36.3 identity" to the acceptance criteria and to the browser check that tests them. A direct-brief commit has the
+  brief's wording in its message and nothing else to follow.
+- **A spec does not fix a wrong assumption.** The extractor was fully specified and still read 0 of 7 real captures,
+  because the spec carried the guessed page shape. What fixed it was the outside check, not the spec. After the fix
+  the spec had to be corrected too (`d94f54f` changed 67 lines of `design.md` and 29 of `requirements.md`).
+- **Direct briefs were faster for one defect.** `d94f54f` is 11 files. The cost was that the spec was then out of date
+  until the same commit rewrote it.
+- **Spec-first made the later groups safer.** Requirements 16 to 21 existed before the code, and the measurement
+  tables were written against them. In this session I wrote requirements 32 to 36 first. The browser checks I added
+  mirror their numbered criteria, and a requirement that I changed after a failing check (the summary line goes to the
+  images section, not to the program's output) was changed in the spec first.
+
+I did not time the sessions, so this does not claim that one approach was quicker overall.
+
+## Steering
+
+The file that made the most difference, in my reading, is the "Fidelity (do not overclaim)" and "Hard rules" part of
+`product.md`. It became code in three places:
+
+1. a banned-words test over the interface text (`tests/app/fidelity-ui.test.ts`, `tests/core/fidelity.test.ts`);
+2. the per-lesson fidelity class and the rule that `python3` fidelity is reported as unknown;
+3. the hook that blocks an unmarked capture, plus the fixture-marker test.
+
+`structure.md` kept `core/` free of DOM and network code, which is why the parser, the codec and the identity check
+have property tests. `tech.md` fixed the extraction rules (never execute or render archived content) and the
+Internet Archive politeness rules, which the build script follows (`docs/index-build.md`).
+
+In this session the steering files were updated once, for the layout (`structure.md`).
+
+## Custom agents and MCP, as far as they got
+
+Added only because each does a job that was otherwise done by hand and each leaves a report. All were run in the
+session that wrote this file. Outputs are unedited except for removed terminal colour codes.
+
+| Piece | File | What it does | Real output |
+| --- | --- | --- | --- |
+| Fidelity auditor | `.kiro/agents/fidelity-auditor.json` | Takes a fixture name, a capture page or a `.py` file. Runs `npm run audit:lesson`, which predicts the class and runs the lesson under both engines in headless Chromium, then compares with `docs/runtime-fidelity.md` and writes a fixed-format verdict. Read-only. | `docs/kiro/fidelity-audit-turtle-color-form.md`, `docs/kiro/fidelity-audit-python3-lesson.md` |
+| Release checker | `.kiro/agents/release-checker.json` | Copies the working tree to a temporary folder, runs `npm ci`, typecheck, tests, build, then `npm run check:judge-path` (opens the demonstration at 1280x800 and 390x844). Deletes the copy. | `docs/kiro/release-check.md` (66 s, 7 steps, passed) |
+| Playwright MCP server | `.kiro/settings/mcp.json` | `@playwright/mcp@0.0.86`, headless system Chrome, only `http://127.0.0.1:4173` allowed. Used from a Kiro CLI session to open the built page, press "Watch a demonstration" and read the frame. | `docs/kiro/mcp-session.md`, `docs/kiro/mcp-demo-frame-390x844.png` |
+
+What they showed:
+
+- Auditor run 1 (`turtle-color-form`, 28 s): verdict "agrees". Stock engine fails with `ValueError: bad color sequence`,
+  the fork finishes, matching the recorded rows. Run 2 (the python3 capture): "agrees" by the rule (class `runs with
+  notes`, finished on stock), and it states that python3 fidelity is unknown and that the fork's `SyntaxError` looks like
+  the recorded f-string row but that it did not confirm the match.
+- The agents are thin. The checks come from scripts I wrote (`tests/e2e/audit-lesson.ts`, `tests/e2e/judge-path.ts`);
+  the agent adds the comparison with the docs and the report format. In run 2 the agent said `dist/` was missing and
+  rebuilt it, although it existed (its file search ignores git-ignored files).
+- The release checker passed all seven steps on the working tree, including 529 tests in 53 files. It did not check
+  real captures, other browsers or the deployed site, and says so.
+- The MCP session read `data-state` of the frame as `lit`, the "No signal" text as hidden, and the frame top 0.23 px
+  above the viewport top. That is a real reading of the built page. The MCP `--allowed-origins` option is not a security
+  boundary (its own help says so); the server only ran against localhost here.
+
+Not done: no second MCP server. Nothing else in this repository needed one.
+
+## What did not work
+
+- The spec task-execution sub-agent refused to start three times in one session ("child is not ready") (session
+  record). Later sessions, including this one, implemented the tasks in the session itself.
+- Two sessions were killed from outside while running and were resumed with `--resume` (session record).
+- The Stop hook did not fire on a turn that used no tool (`docs/kiro-hooks.md`).
+- In the last session most edits went through the shell, so the save and guard hooks had no trigger (see "Hooks").
+- The tests Kiro wrote could not find defects whose cause was a wrong assumption about real data (the page shape, the
+  100-character limit, the 24-character IDs). Each was found by running the build against real captures.
+
+## Limits of what is claimed
+
+Nothing here says how many real lessons run. The only measurements on real lessons are the seven in
+`docs/runtime-fidelity.md`, and the archived-image rule rests on one lesson with three assets. Everything else is
+measured on lessons written for this project.

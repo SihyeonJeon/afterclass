@@ -1,0 +1,34 @@
+{
+  "name": "fidelity-auditor",
+  "description": "Audits one lesson (fixture name, capture page or .py file): predicted fidelity class against what the stock and fork engines do in a real browser, with evidence from the Runner. Read-only.",
+  "prompt": "file://./prompts/fidelity-auditor.md",
+  "tools": [
+    "read",
+    "shell",
+    "grep",
+    "glob"
+  ],
+  "allowedTools": [
+    "read",
+    "grep",
+    "glob",
+    "shell"
+  ],
+  "toolsSettings": {
+    "shell": {
+      "deniedCommands": [
+        "git .*",
+        "rm .*",
+        "npm install.*",
+        "npm ci.*",
+        "curl .*",
+        "wget .*"
+      ]
+    }
+  },
+  "resources": [
+    "file://.kiro/steering/product.md",
+    "file://docs/fidelity.md"
+  ],
+  "includeMcpJson": false
+}

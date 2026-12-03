@@ -54,14 +54,24 @@ export function buildCsp(proxyUrl: string | undefined, dev = false): string {
  */
 export const ARCHIVE_IMAGE_ORIGIN = 'https://web.archive.org';
 
+/**
+ * SHA-256 of the one inline `<style>` that Processing.js (`vendor/processing-sk/processing.min.js`)
+ * appends to the page: an empty `@font-face` named PjsEmptyFont with a data-URI font. It is fixed
+ * text, so the policy allows exactly that element by hash and keeps `'unsafe-inline'` out
+ * (Req 33.2). The same element's font is a `data:` URI, hence `font-src data:` on this page. `tests/app/runner-csp.test.ts` recomputes the hash from the vendored file.
+ */
+export const PROCESSING_STYLE_HASH = "'sha256-OgHWgrEDA1Zrk5bCgBuprAKyEadcujLsRrlZqzGse80='";
+
 export function buildRunnerCsp(dev = false): string {
   const directives = [
     "default-src 'none'",
     "script-src 'self' 'unsafe-eval'",
-    dev ? "style-src 'self' 'unsafe-inline'" : "style-src 'self'",
+    dev ? "style-src 'self' 'unsafe-inline'" : `style-src 'self' ${PROCESSING_STYLE_HASH}`,
     `img-src 'self' data: ${ARCHIVE_IMAGE_ORIGIN}`,
     dev ? "connect-src 'self' ws: http:" : "connect-src 'none'",
-    "font-src 'self'",
+    // Processing.js loads the empty data-URI font of the style element above, so the data: scheme
+    // is allowed for fonts on this page only (Req 33.2).
+    "font-src 'self' data:",
     "media-src 'none'",
     "object-src 'none'",
     "frame-src 'none'",

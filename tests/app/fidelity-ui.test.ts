@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import { fidelityElements, readOnlyFiles } from '../../app/src/ui/lesson';
-import { classifyLessonFidelity } from '../../core/src/fidelity';
+import { classifyFidelity, classifyLessonFidelity } from '../../core/src/fidelity';
 
 const BANNED = /recovered|revived|restored/i;
 const text = (els: HTMLElement[]): string => els.map((e) => e.textContent ?? '').join('\n');
@@ -41,8 +41,17 @@ describe('fidelity display (Req 21.6, 21.7)', () => {
   it('runs: names the engine and carries the caveat', () => {
     const v = classifyLessonFidelity({ files: [{ name: 'main.py', content: 'print(1)\n' }], language: 'python' });
     const t = text(fidelityElements(document, v, 'Type note.'));
-    expect(t).toContain('Fidelity class: runs.');
+    expect(t).toContain('Fidelity class: runs here.');
     expect(t).toContain("Trinket's Skulpt fork 0.11.1.34");
+    expect(t).toMatch(/A label predicts/);
+  });
+
+  it('a python3 lesson shows the python3 sentence once (Req 34.4)', () => {
+    const v = classifyLessonFidelity({ files: [{ name: 'main.py', content: 'print(1)\n' }], language: 'python3' });
+    expect(v.fidelityClass).toBe('runs with notes');
+    const type = classifyFidelity('python3');
+    const t = text(fidelityElements(document, v, type.text));
+    expect(t.split(type.text).length - 1).toBe(1);
     expect(t).toMatch(/A label predicts/);
   });
 });
