@@ -10,6 +10,7 @@
  */
 
 import type { CaptureAdapter, CaptureFetchError } from "../../../core/src/adapter";
+import { DEMO_NOTICE } from "../../../core/src/demo";
 import { extractLesson } from "../../../core/src/extract";
 import {
   FIXTURE_CAVEAT,
@@ -38,6 +39,7 @@ import { MAX_MESSAGE_FRAGMENT_LENGTH, type RunnerState } from "../runner/message
 import { assetNamesForNote, formatCaptureTimestamp } from "../runner/runner-model";
 import { type BatchState, referenceKey } from "./batch-state";
 import { announce } from "./live-region";
+import { MANUAL_STAGE_WORDS, createStageList, type StageState } from "./stages";
 import { createReplacementPanel } from "./replacement";
 import { describeType } from "./results";
 
@@ -163,7 +165,7 @@ export function readOnlyFiles(doc: Document, lesson: Pick<Lesson, "files">): HTM
   return box;
 }
 
-export function payloadFromLesson(entry: IndexEntry, lesson: Lesson): FragmentPayload {
+export function payloadFromLesson(entry: IndexEntry, lesson: Lesson, demo = false): FragmentPayload {
   const payload: FragmentPayload = {
     files: lesson.files,
     name: lesson.name,
@@ -177,6 +179,7 @@ export function payloadFromLesson(entry: IndexEntry, lesson: Lesson): FragmentPa
   // The image mode itself starts off; the replacement panel lets the teacher record a choice.
   const refs = lesson.assetReferences.filter((r) => r.url !== "");
   if (refs.length > 0) payload.assetReferences = refs;
+  if (demo) payload.demo = true;
   return payload;
 }
 
@@ -198,11 +201,25 @@ export function runnerAvailability(fragment: string): RunnerAvailability {
 
 /* ---------- DOM ---------- */
 
+/** The stages of the demonstration that the workspace reports (the first two belong to the page). */
+export type DemoStageId = "capture" | "extract" | "run" | "link";
+
+export interface DemoHooks {
+  /** Called when a stage of the demonstration changes. */
+  onStage(id: DemoStageId, state: StageState, detail?: string): void;
+}
+
 export interface LessonWorkspaceOptions {
   mount: HTMLElement;
   state: BatchState;
   /** Defaults to the proxy configured at build time, if any. */
   proxy?: CaptureAdapter | undefined;
+  /**
+   * Demonstration mode (Req 30): the capture comes from `proxy` (the bundled adapter), the lesson
+   * runs without a click, the demonstration notice replaces the archive provenance, and each stage
+   * is reported. The demonstration never offers the manual steps or an archive link.
+   */
+  demo?: DemoHooks;
 }
 
 export interface LessonWorkspace {
@@ -240,6 +257,7 @@ function addRow(list: HTMLElement, label: string, value: string | HTMLElement): 
 
 export function createLessonWorkspace(options: LessonWorkspaceOptions): LessonWorkspace {
   const { mount, state } = options;
+  const demo = options.demo;
   const doc = mount.ownerDocument;
   const proxy = "proxy" in options ? options.proxy : proxyAdapterFromConfig(PROXY_URL);
   const panels = new Map<string, Panel>();
@@ -257,7 +275,12 @@ export function createLessonWorkspace(options: LessonWorkspaceOptions): LessonWo
     const root = el(doc, "article", "panel lesson-panel");
     const headingId = `lesson-heading-${key.replace(/[^a-z0-9]/gi, "-")}`;
     root.setAttribute("aria-labelledby", headingId);
-    const heading = el(doc, "h3", undefined, `Lesson ${ref.trinketId} (${describeType(ref)})`);
+    const heading = el(
+      doc,
+      "h3",
+      undefined,
+      demo !== undefined ? "Demonstration lesson (written for this project)" : `Lesson ${ref.trinketId} (${describeType(ref)})`,
+    );
     heading.id = headingId;
     heading.tabIndex = -1;
 
@@ -274,12 +297,19 @@ export function createLessonWorkspace(options: LessonWorkspaceOptions): LessonWo
       captureUrl = undefined;
     }
     const linkPara = el(doc, "p");
-    if (captureUrl !== undefined) {
+    if (demo !== undefined) {
+      linkPara.hidden = true; // the notice is shown once, under "Where this came from"
+    } else if (captureUrl !== undefined) {
       const a = el(doc, "a", undefined, "Open the archived capture on web.archive.org");
       a.href = captureUrl;
       a.target = "_blank";
       a.rel = "noopener noreferrer";
       linkPara.append(a, doc.createTextNode(" (opens in a new tab). Address: "), el(doc, "span", "mono", captureUrl));
+      const markOpened = (): void => {
+        if (manualStages.views().find((v) => v.id === "open")?.state === "waiting") manualStages.set("open", "done", "You opened the capture link.");
+      };
+      a.addEventListener("click", markOpened);
+      a.addEventListener("auxclick", markOpened);
     } else {
       linkPara.textContent = "The capture address could not be built from the index entry.";
     }
@@ -291,14 +321,21 @@ export function createLessonWorkspace(options: LessonWorkspaceOptions): LessonWo
 
     // Manual steps and input
     const manual = el(doc, "div");
-    const steps = el(doc, "ol");
-    for (const s of [
-      "Open the capture link above in a new tab.",
-      "In that tab, save the page source (view source, or Save Page As, text only), or select all and copy.",
-      "Come back here and paste into the box below, or drop the saved file onto it. Files over 5 MB are refused.",
-    ]) {
-      steps.append(el(doc, "li", undefined, s));
-    }
+    const manualStages = createStageList(
+      doc,
+      [
+        { id: "open", label: "Open the capture. Use the link above; it opens in a new tab." },
+        {
+          id: "copy",
+          label: "In that tab, copy the page source: choose view source, then select all and copy. This step is yours; this page cannot see the other tab.",
+        },
+        { id: "paste", label: "Paste it into the box below, or drop the saved file on the box. Files over 5 MB are refused." },
+      ],
+      { words: MANUAL_STAGE_WORDS, className: "stages manual-steps" },
+    );
+    const stepsNote = el(doc, "p", "hint", "Step 2 is marked done when the text arrives in the box.");
+    const steps = el(doc, "div");
+    steps.append(manualStages.element, stepsNote);
     const dropZone = el(doc, "div", "drop-zone");
     const inputId = `${headingId}-input`;
     const label = el(doc, "label", undefined, "Capture page source (paste here, or drop a file on this box)");
@@ -320,11 +357,13 @@ export function createLessonWorkspace(options: LessonWorkspaceOptions): LessonWo
 
     root.append(heading, closeBtn, captureBox, manual, resultBox);
 
-    function setAdapterLine(kind: "manual" | "proxy", note?: string): void {
+    function setAdapterLine(kind: "manual" | "proxy" | "bundled", note?: string): void {
       const base =
-        kind === "proxy"
-          ? "Capture source: Proxy (fetched for you through the configured proxy)."
-          : "Capture source: Manual (you bring the page source from the capture link).";
+        kind === "bundled"
+          ? "Capture source: the demonstration capture that ships with this page (no network request)."
+          : kind === "proxy"
+            ? "Capture source: Proxy (fetched for you through the configured proxy)."
+            : "Capture source: Manual (you bring the page source from the capture link).";
       adapterLine.textContent = note !== undefined ? `${base} ${note}` : base;
     }
 
@@ -348,10 +387,12 @@ export function createLessonWorkspace(options: LessonWorkspaceOptions): LessonWo
       area.focus();
       state.markFailed(key, error);
       state.setReplacementUrl(key, undefined);
+      if (demo !== undefined) demo.onStage("extract", "failed", text);
+      else manualStages.set("paste", "failed", "No lesson was read from that text.");
     }
 
     function showRecovered(lesson: Lesson): void {
-      const payload = payloadFromLesson(entry, lesson);
+      const payload = payloadFromLesson(entry, lesson, demo !== undefined);
       const fragment = encodeFragment(payload);
       state.markRecovered(key, payload, fragment);
       showManual(false);
@@ -359,9 +400,12 @@ export function createLessonWorkspace(options: LessonWorkspaceOptions): LessonWo
       area.value = ""; // capture text is not kept
       resultBox.replaceChildren();
 
-      const title = el(doc, "p", undefined, `Lesson found: ${lesson.name !== "" ? lesson.name : "(untitled)"}. ${lesson.files.length} ${lesson.files.length === 1 ? "file" : "files"}.`);
+      const fileCount = `${lesson.files.length} ${lesson.files.length === 1 ? "file" : "files"}`;
+      const title = el(doc, "p", undefined, `Lesson found: ${lesson.name !== "" ? lesson.name : "(untitled)"}. ${fileCount}.`);
       title.setAttribute("role", "status");
       resultBox.append(title);
+      if (demo !== undefined) demo.onStage("extract", "done", `Lesson read from the capture: ${fileCount}.`);
+      else manualStages.set("paste", "done", `Lesson read from the text: ${fileCount}.`);
 
       const typeNote = classifyFidelity(entry.type);
       const verdict = classifyLessonFidelity(lesson, { type: entry.type });
@@ -372,20 +416,33 @@ export function createLessonWorkspace(options: LessonWorkspaceOptions): LessonWo
         // Cannot run here: the files as read-only text, no Run control, no runner frame.
         resultBox.append(readOnlyFiles(doc, lesson));
       } else if (avail.show) {
-        const runnerMount = el(doc, "div", "runner-mount");
+        const runnerMount = el(doc, "div", "runner-mount frame");
+        runnerMount.dataset.state = "dead";
         const runnerStatus = el(doc, "p", "hint");
         runnerStatus.setAttribute("role", "status");
         resultBox.append(runnerMount, runnerStatus);
         runnerHost?.destroy();
         runnerHost = createRunnerHost({
           container: runnerMount,
-          title: `Lesson ${ref.trinketId} (archived copy)`,
+          title: demo !== undefined ? "Demonstration lesson (written for this project)" : `Lesson ${ref.trinketId} (archived copy)`,
           onState: (s: RunnerState, detail?: string) => {
             runnerStatus.textContent = detail !== undefined && detail !== "" ? `Runner: ${s}. ${detail}` : `Runner: ${s}.`;
+            // The frame is dead until the lesson has been handed to the Runner, then lit (Req 30.9).
+            if (s === "loaded" || s === "running" || s === "finished") runnerMount.dataset.state = "lit";
+            if (demo !== undefined) {
+              if (s === "loaded") {
+                demo.onStage("run", "working", "The lesson is loaded. Running it now.");
+                runnerHost?.run();
+              } else if (s === "running") demo.onStage("run", "working", "Running.");
+              else if (s === "finished") demo.onStage("run", "done", "The drawing is finished.");
+              else if (s === "error") demo.onStage("run", "failed", detail ?? "The program stopped with an error.");
+              else if (s === "damaged") demo.onStage("run", "failed", "The runner could not read the lesson.");
+            }
           },
         });
         runnerHost.load(fragment);
       } else {
+        if (demo !== undefined) demo.onStage("run", "failed", "The lesson is too large to show in the runner.");
         resultBox.append(
           el(
             doc,
@@ -396,17 +453,28 @@ export function createLessonWorkspace(options: LessonWorkspaceOptions): LessonWo
         );
       }
 
-      resultBox.append(
-        createReplacementPanel(doc, {
-          payload,
-          fragment,
-          key,
-          state,
-          idPrefix: `${headingId}-replacement`,
-        }),
-      );
+      const replacement = createReplacementPanel(doc, {
+        payload,
+        fragment,
+        key,
+        state,
+        idPrefix: `${headingId}-replacement`,
+      });
+      resultBox.append(replacement);
+      if (demo !== undefined) {
+        const url = state.get(key)?.replacementUrl;
+        if (url !== undefined) demo.onStage("link", "done", "The replacement link and iframe snippet are below.");
+        else demo.onStage("link", "failed", "The lesson is over the link length limit.");
+      }
 
       // Provenance panel
+      if (demo !== undefined) {
+        const demoBox = el(doc, "section", "provenance");
+        demoBox.append(el(doc, "h4", undefined, "Where this came from"), el(doc, "p", "demo-notice", DEMO_NOTICE));
+        resultBox.append(demoBox);
+        announce("Demonstration finished loading.");
+        return;
+      }
       const prov = buildProvenance(entry, lesson);
       const provBox = el(doc, "section", "provenance");
       const provHeadingId = `${headingId}-prov`;
@@ -461,8 +529,13 @@ export function createLessonWorkspace(options: LessonWorkspaceOptions): LessonWo
       announce(`Lesson ${ref.trinketId} loaded.`);
     }
 
-    function handleText(text: string, note?: string): void {
+    function handleText(text: string, note?: string, viaAdapter = false): void {
       manualMessage.textContent = note ?? "";
+      if (demo === undefined && !viaAdapter) {
+        // The text arrived, so the visitor did open the capture and copy it.
+        if (manualStages.views().find((v) => v.id === "open")?.state !== "done") manualStages.set("open", "done", "The text came from the capture.");
+        manualStages.set("copy", "done", "Text received.");
+      }
       const extraction = extractLesson(text);
       if (extraction.ok) showRecovered(extraction.lesson);
       else showFailure(extraction.error);
@@ -483,15 +556,25 @@ export function createLessonWorkspace(options: LessonWorkspaceOptions): LessonWo
     async function startProxy(): Promise<void> {
       if (proxy === undefined) return startManual();
       const token = ++fetchToken;
-      setAdapterLine("proxy");
+      setAdapterLine(demo !== undefined ? "bundled" : "proxy");
       showManual(false);
-      adapterStatus.textContent = "Fetching the capture through the proxy...";
+      adapterStatus.textContent =
+        demo !== undefined ? "Reading the bundled demonstration capture..." : "Fetching the capture through the proxy...";
+      demo?.onStage("capture", "working", "Reading the capture page that ships with this site.");
       state.markAwaitingCapture(key);
       const r = await proxy.fetchCapture(entry);
       if (disposed || token !== fetchToken) return;
       adapterStatus.textContent = "";
       if (r.ok) {
-        handleText(r.text);
+        demo?.onStage("capture", "done", "Capture page read from this site. No request went to the archive.");
+        handleText(r.text, undefined, true);
+        return;
+      }
+      if (demo !== undefined) {
+        const why = `The bundled capture could not be read (${r.error.message}).`;
+        demo.onStage("capture", "failed", why);
+        adapterStatus.textContent = why;
+        announce(why);
         return;
       }
       const msg = `${describeFetchError(r.error)} (${r.error.message}) Switched to the Manual source: use the steps below instead.`;
@@ -521,6 +604,7 @@ export function createLessonWorkspace(options: LessonWorkspaceOptions): LessonWo
       root.remove();
     }
 
+    if (demo !== undefined) closeBtn.hidden = true;
     if (proxy !== undefined) void startProxy();
     else startManual();
 

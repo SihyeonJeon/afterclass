@@ -12,7 +12,7 @@ const RECOGNIZED = new Set<string>(RECOGNIZED_TYPE_SEGMENTS);
 const HEX = "0123456789abcdef".split("");
 const hexRun = (min: number, max: number) =>
   fc.array(fc.constantFrom(...HEX), { minLength: min, maxLength: max }).map((a) => a.join(""));
-const hexId = fc.oneof(hexRun(10, 10), hexRun(12, 12));
+const hexId = fc.oneof(hexRun(10, 10), hexRun(12, 12), hexRun(24, 24));
 
 const recognizedSegment = fc.constantFrom(...RECOGNIZED_TYPE_SEGMENTS);
 
@@ -50,11 +50,11 @@ const refKey = (r: EmbedReference): string =>
       : `t:${r.typeSegment}:${r.trinketId}`;
 
 // Filler words that must never be read as references.
-const wrongLengthHex = fc.oneof(hexRun(1, 9), hexRun(11, 11), hexRun(13, 30));
+const wrongLengthHex = fc.oneof(hexRun(1, 9), hexRun(11, 11), hexRun(13, 23), hexRun(25, 40));
 const hexInsideWord = fc
   .tuple(
     fc.stringMatching(/^[g-z_]{0,3}$/),
-    hexRun(10, 12),
+    fc.oneof(hexRun(10, 12), hexRun(24, 24)),
     fc.stringMatching(/^[g-z_]{0,3}$/),
   )
   .filter(([a, , c]) => a.length + c.length > 0)
@@ -209,5 +209,19 @@ describe("parseReferences properties", { timeout: 120_000 }, () => {
       }),
       { numRuns: RUNS },
     );
+  });
+});
+
+describe("24-character IDs (Req 29)", () => {
+  const id24 = "5bd87309252b505228f1ebe4";
+  it("reads a 24-character ID in an address, with the sharePage query dropped from the reference", () => {
+    const refs = parseReferences(`<iframe src="https://trinket.io/embed/python/${id24}?sharePage=true&start=result"></iframe>`);
+    expect(refs).toEqual([
+      { trinketId: id24, typeSegment: "python", occurrenceCount: 1, originalUrl: `https://trinket.io/embed/python/${id24}` },
+    ]);
+  });
+  it("reads a bare 24-character ID, and still refuses runs of 22, 23 and 26 characters", () => {
+    expect(parseReferences(id24)).toEqual([{ trinketId: id24, typeSegment: "unspecified", occurrenceCount: 1 }]);
+    for (const n of [14, 22, 23, 25, 26]) expect(parseReferences(id24.padEnd(n, "a").slice(0, n))).toEqual([]);
   });
 });

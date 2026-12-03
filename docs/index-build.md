@@ -35,7 +35,7 @@ complete). The app shows a notice naming `missing` when `complete` is false.
 ## Which capture is kept per ID (and why)
 
 Eligible rows: HTTP status 200, media type `text/html`, an address of the form
-`https://trinket.io/embed/<recognized type>/<10 or 12 hex characters>[?query]`, and a timestamp
+`https://trinket.io/embed/<recognized type>/<10, 12 or 24 hex characters>[?query]`, and a timestamp
 **before `20260831000000`** (the Capture_Cutoff). Per ID the eligible row with the greatest
 timestamp wins; ties go to the smaller address text.
 
@@ -59,43 +59,49 @@ Reasoning:
 - A capture in the index can still have no lesson object (a page that was captured broken). The
   extractor reports that per embed when the visitor supplies the page.
 
-## Totals (build of 2026-12-03)
+## Totals (build of 2026-12-03, rebuilt after 24-character IDs were supported)
 
 The index is complete: every page of every type was fetched. The first run took 772 s and got all
 pages but `html` page 1 (HTTP 502). The second run, 24 s, fetched only that page and wrote the index.
+The index was then rebuilt from the cached CDX pages when the parser, the shard decoder and the row
+rule began to accept 24-character IDs (Requirement 29): 0 requests were sent (`requestsSent` 0 in
+`scripts/.cache/last-build.json`), and the cache was not changed.
 
-| Type | CDX pages | CDX rows | Entries written |
-| --- | --- | --- | --- |
-| python | 7 | 14,694 | 4,467 |
-| python3 | 3 | 5,171 | 3,009 |
-| html | 2 | 1,446 | 737 |
-| glowscript | 2 | 1,915 | 417 |
-| blocks | 1 | 137 | 62 |
-| pygame | 1 | 410 | 222 |
-| music | 1 | 273 | 106 |
-| java | 1 | 489 | 368 |
-| R | 1 | 101 | 90 |
-| **Total** | 19 | 24,636 | **9,478** in 256 shards (949 kB) |
+| Type | CDX pages | CDX rows | Entries before | Entries now | Gained |
+| --- | --- | --- | --- | --- | --- |
+| python | 7 | 14,694 | 4,467 | 7,601 | 3,134 |
+| python3 | 3 | 5,171 | 3,009 | 4,457 | 1,448 |
+| html | 2 | 1,446 | 737 | 1,103 | 366 |
+| glowscript | 2 | 1,915 | 417 | 1,122 | 705 |
+| blocks | 1 | 137 | 62 | 113 | 51 |
+| pygame | 1 | 410 | 222 | 329 | 107 |
+| music | 1 | 273 | 106 | 220 | 114 |
+| java | 1 | 489 | 368 | 456 | 88 |
+| R | 1 | 101 | 90 | 98 | 8 |
+| **Total** | 19 | 24,636 | 9,478 | **15,499** | **6,021** |
+
+The index is 15,499 entries in 256 shards, 2,080 kB of text (933 kB before; the 24-character
+IDs start with a time-based prefix, so they fall into few shards: the largest, `60.json`, is 142 kB).
+A lookup loads only the shards its references need.
 
 Rows are per URL key, so one ID can have several rows (one per query string). The `python` query
 also returned some `python3` addresses; entries take their type from the address, not from the query.
 
-Rows not written (24,636 rows seen, 9,478 entries from the rest, many rows being further query
+Rows not written (24,636 rows seen, 15,499 entries from the rest, many rows being further query
 strings of the same ID):
 
 | Reason | Rows |
 | --- | --- |
-| ID is not 10 or 12 hex characters | 10,968 |
 | not an `https://trinket.io/embed/` address (for example `http://`) | 187 |
 | no ID in the path (`/embed/python?start=result`) | 44 |
 | capture address not valid (a backslash in the query string) | 2 |
 | type not recognized (`glowscript-blocks`) | 2 |
+| ID is not 10, 12 or 24 hex characters | 0 |
 
-**What this means for lookups.** The 10,968 rows with another ID length are 6,021 distinct 24-character
-IDs (python 3,134, python3 1,448, glowscript 705, html 366, java 88, pygame 107, music 114, blocks 51,
-R 8), mostly from `sharePage=true` addresses. The reference parser only reads 10 and 12 character
-IDs, so the app cannot look them up and they are not in the index. This is a gap in what the app
-covers, not a statement that those pages have no lesson.
+Before the change, 10,968 rows with a 24-character ID were skipped. They were 6,021 distinct IDs, and
+all 6,021 are now entries (the gain equals that count per type), mostly from `sharePage=true` addresses.
+A lookup of one of these IDs works the same way as for a short ID. Whether such a page still holds a
+lesson object is not known until a capture is read.
 
 The entry count says how many IDs have a capture in the archive. It does not say how many of them
 still hold a lesson object, and it does not say how many are among the 4,536 files found on GitHub.

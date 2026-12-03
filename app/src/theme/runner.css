@@ -1,5 +1,6 @@
-/* Stylesheet for runner.html. Colours come from the shared tokens; plain styling only. */
+/* Stylesheet for runner.html. Colours and type come from the shared tokens; plain styling only. */
 @import './tokens.css';
+@import './fonts.css';
 
 
 * { box-sizing: border-box; }
@@ -11,30 +12,42 @@ body {
   padding: 1rem;
   background: var(--bg);
   color: var(--fg);
-  font: 1rem/1.5 var(--font-body);
+  font: 1.0625rem/1.5 var(--font-body);
   overflow-wrap: anywhere;
 }
 
-h1 { font-size: 1.4rem; margin: 0 0 0.75rem; }
-h2 { font-size: 1.1rem; margin: 1.25rem 0 0.5rem; }
+h1 { font: 700 1.5rem/1.15 var(--font-display); font-variation-settings: "WONK" 1; margin: 0 0 0.75rem; }
+h2 { font: 700 1.1rem/1.2 var(--font-body); margin: 1.25rem 0 0.5rem; }
+
+/* Wide enough: the code and its output on the left, the drawing on the right. */
+#lesson { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 1.5rem; }
+#lesson > * { min-width: 0; }
+@media (min-width: 44rem) {
+  #lesson { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  #lesson > section:first-child, #lesson > .output-row, #lesson > #assets-section { grid-column: 1; }
+  #lesson > .drawing-col { grid-column: 2; grid-row: 1 / span 3; }
+  #lesson > #fidelity-section, #lesson > #provenance { grid-column: 1 / -1; }
+}
 
 a { color: var(--accent); }
 
 :focus-visible {
   outline: 3px solid var(--focus);
-  outline-offset: 2px;
+  outline-offset: 3px;
 }
 
 button {
-  font: inherit;
+  font: 700 1rem/1.2 var(--font-body);
   padding: 0.4rem 1rem;
   min-height: 2.5rem;
-  border: 2px solid var(--accent);
-  border-radius: 4px;
-  background: var(--bg);
+  border: 2px solid var(--fg);
+  border-radius: var(--radius);
+  background: transparent;
   color: var(--fg);
   cursor: pointer;
 }
+#run { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+#run:disabled { background: transparent; border-color: var(--border); color: var(--muted); }
 button:disabled { border-color: var(--border); color: var(--muted); cursor: not-allowed; }
 
 .controls { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-top: 0.5rem; }
@@ -43,7 +56,7 @@ button:disabled { border-color: var(--border); color: var(--muted); cursor: not-
 .editor { border: 1px solid var(--border); border-radius: 4px; }
 .editor-tabs { border-bottom: 1px solid var(--border); }
 .editor-tab { min-height: 2rem; padding: 0.2rem 0.8rem; border-width: 0 0 3px; border-radius: 0; }
-.editor-tab[aria-selected="true"] { border-bottom-color: var(--accent); font-weight: 600; }
+.editor-tab[aria-selected="true"] { border-bottom-color: var(--accent); font-weight: 700; }
 .editor-gutter { color: var(--muted); border-right: 1px solid var(--border); }
 .editor-area { border: 0; color: var(--fg); font-size: 0.95rem; }
 .editor-line-mark { background: var(--mark); }
@@ -56,7 +69,7 @@ button:disabled { border-color: var(--border); color: var(--muted); cursor: not-
   overflow: auto;
   padding: 0.5rem;
   border: 1px solid var(--border);
-  border-radius: 4px;
+  border-radius: var(--radius);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   font: 0.95rem/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;

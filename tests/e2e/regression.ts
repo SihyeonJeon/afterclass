@@ -5,6 +5,7 @@
  * (the Runner's default for `python` is the fork, so the stock engine has to be asked for).
  */
 
+import { FIXTURE_ASSET_HOST, fixtureAssetUrl } from "../fixtures/assets";
 import type { Browser } from "@playwright/test";
 import type { EngineName } from "../../core/src/engine-report";
 import { RUNNER_STOP_TIMEOUT_MS } from "../../core/src/limits";
@@ -135,9 +136,9 @@ export async function runRegressionChecks(browser: Browser, servers: RunnerServe
       },
     ],
     assetNames: ["sprite.png"],
-    assetReferences: [{ name: "sprite.png", url: "https://assets.example.invalid/uploads/sprite.png" }],
+    assetReferences: [{ name: "sprite.png", url: fixtureAssetUrl(21) }],
   };
-  const archiveRequests = (urls: string[]): string[] => urls.filter((u) => u.startsWith("https://web.archive.org/") || u.includes("assets.example.invalid"));
+  const archiveRequests = (urls: string[]): string[] => urls.filter((u) => u.startsWith("https://web.archive.org/") || u.includes(FIXTURE_ASSET_HOST));
   try {
     const off = await runInRunner(browser, servers, assetLesson, { fakeArchive: "image" });
     addAsset(
@@ -149,7 +150,7 @@ export async function runRegressionChecks(browser: Browser, servers: RunnerServe
     const onReq = archiveRequests(on.requests);
     addAsset(
       "archived images: after opt-in the image is requested as web.archive.org/web/<timestamp>im_/<asset address>",
-      onReq.length === 1 && onReq[0] === "https://web.archive.org/web/20200102030405im_/https://assets.example.invalid/uploads/sprite.png" && on.observed.kind === "finished normally",
+      onReq.length === 1 && onReq[0] === `https://web.archive.org/web/20200102030405im_/${fixtureAssetUrl(21)}` && on.observed.kind === "finished normally",
       `requests=${onReq.join(",")} result=${JSON.stringify(on.observed)} ${on.output.slice(0, 120)}`,
     );
     const failing = await runInRunner(browser, servers, assetLesson, { fakeArchive: "fail", clickBeforeRun: ["#assets-mode-toggle"] });
@@ -183,7 +184,7 @@ export async function runRegressionChecks(browser: Browser, servers: RunnerServe
   const load = RUNTIME_FIXTURES.find((f) => f.name === "processing-loadimage");
   if (load !== undefined) {
     const lesson = { files: load.lesson.files, assetNames: load.lesson.assetNames, assetReferences: load.lesson.assetReferences };
-    const touched = (urls: string[]): string[] => urls.filter((u) => u.startsWith("https://web.archive.org/") || u.includes("assets.example.test"));
+    const touched = (urls: string[]): string[] => urls.filter((u) => u.startsWith("https://web.archive.org/") || u.includes(FIXTURE_ASSET_HOST));
     try {
       const off = await runInRunner(browser, servers, lesson, { fakeArchive: "image", timeoutMs: 25_000 });
       addDefault(
@@ -198,7 +199,7 @@ export async function runRegressionChecks(browser: Browser, servers: RunnerServe
       const req = touched(on.requests);
       addDefault(
         "loadImage with archived images on: the archived address is requested and the sketch finishes",
-        on.observed.kind === "finished normally" && req.length >= 1 && req.every((u) => u === "https://web.archive.org/web/20200102030405im_/https://assets.example.test/fixture/badge.png"),
+        on.observed.kind === "finished normally" && req.length >= 1 && req.every((u) => u === `https://web.archive.org/web/20200102030405im_/${fixtureAssetUrl(11)}`),
         `requests=${req.join(",")} result=${JSON.stringify(on.observed)} output=${on.output.slice(0, 200)}`,
       );
       const failing = await runInRunner(browser, servers, { ...lesson, archivedImageMode: true }, { fakeArchive: "fail", timeoutMs: 25_000 });
@@ -210,6 +211,49 @@ export async function runRegressionChecks(browser: Browser, servers: RunnerServe
     } catch (e) {
       addDefault("loadImage and archived images", false, String(e).split("\n")[0] ?? "");
     }
+  }
+
+  // Real-shape asset addresses survive the replacement link (Req 28.7). Build f087503 dropped every
+  // address over 100 characters, so no request was ever made. 21 assets of the real length, mode on,
+  // the archive answered here with an opaque image: each used asset must be requested as
+  // web.archive.org/web/<timestamp>im_/<address>, nothing else may be contacted, and the sketch must draw.
+  try {
+    const assets = Array.from({ length: 21 }, (_, i) => ({ name: `sprite-${i}.png`, url: fixtureAssetUrl(100 + i) }));
+    const code = [
+      "from processing import *",
+      "imgs = []",
+      "def setup():",
+      "    size(100, 60)",
+      ...assets.map((a) => `    imgs.append(loadImage('${a.name}'))`),
+      "def draw():",
+      "    background(0)",
+      "    image(imgs[20], 0, 0, 100, 60)",
+      "    print('drew', len(imgs), 'images')",
+      "    exit()",
+      "run()",
+      "",
+    ].join("\n");
+    const r = await runInRunner(
+      browser,
+      servers,
+      { files: [{ name: "main.py", content: code }], language: "python", assetNames: assets.map((a) => a.name), assetReferences: assets, archivedImageMode: true },
+      { fakeArchive: "opaque", engine: "fork", timeoutMs: 30_000 },
+    );
+    const archive = r.requests.filter((u) => u.startsWith("https://web.archive.org/"));
+    const wanted = assets.map((a) => `https://web.archive.org/web/20200102030405im_/${a.url}`);
+    const direct = r.requests.filter((u) => !u.startsWith("https://web.archive.org/") && u.includes(FIXTURE_ASSET_HOST));
+    addDefault(
+      "real-length asset addresses, mode on: every used asset is requested from web.archive.org as im_/<address>, none directly",
+      wanted.every((u) => archive.includes(u)) && archive.every((u) => wanted.includes(u)) && direct.length === 0,
+      `archive requests=${archive.length} (wanted ${wanted.length}), direct=${direct.length}, first=${archive[0] ?? "none"}`,
+    );
+    addDefault(
+      "real-length asset addresses, mode on: the sketch finishes and the canvas holds drawn pixels",
+      r.observed.kind === "finished normally" && r.processingLitPixels > 1000 && r.output.includes("drew 21 images"),
+      `result=${JSON.stringify(r.observed)} lit=${r.processingLitPixels} output=${r.output.slice(0, 200)}`,
+    );
+  } catch (e) {
+    addDefault("real-length asset addresses", false, String(e).split("\n")[0] ?? "");
   }
 
   // A module that imports main (Req 23.4): the note is shown, Run is still offered, and the run is not special-cased.

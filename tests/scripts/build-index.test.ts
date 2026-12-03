@@ -9,6 +9,8 @@ import {
 } from "../../core/src/index-build";
 import { decodeShard, resolveReferences, type IndexManifest, type IndexSource } from "../../core/src/index-lookup";
 import type { EmbedReference, TypeSegment } from "../../core/src/types";
+import { parseReferences } from "../../core/src/parse-refs";
+import { build as buildCaptureUrl, validate as validateCaptureUrl } from "../../core/src/wayback-url";
 import { cdxUrl } from "../../scripts/build-index";
 
 const row = (id: string, ts: string, query = "", type = "python", status = "200", mime = "text/html"): string =>
@@ -38,7 +40,9 @@ describe("row decisions", () => {
     ["shutdown day", row("007ce36640", CAPTURE_CUTOFF), "after capture cutoff"],
     ["http scheme", "http://trinket.io/embed/python/007ce36640 20190304101112 200 text/html", "not an https://trinket.io/embed/ URL"],
     ["other host", "https://example.org/embed/python/007ce36640 20190304101112 200 text/html", "not an https://trinket.io/embed/ URL"],
-    ["24-hex id", row("5bd87309252b505228f1ebe4", "20190304101112"), "ID is not 10 or 12 hex characters"],
+    ["14-hex id", row("5bd87309252b50", "20190304101112"), "ID is not 10, 12 or 24 hex characters"],
+    ["22-hex id", row("5bd87309252b505228f1eb", "20190304101112"), "ID is not 10, 12 or 24 hex characters"],
+    ["upper-case 24-hex id", row("5BD87309252B505228F1EBE4", "20190304101112"), "ID is not 10, 12 or 24 hex characters"],
     ["no id", "https://trinket.io/embed/python?start=result 20190304101112 200 text/html", "no ID in the path"],
     ["unrecognized type", row("007ce36640", "20190304101112", "", "glowscript-blocks"), "type not recognized"],
     ["extra path", "https://trinket.io/embed/python/007ce36640/extra 20190304101112 200 text/html", "path continues after the ID"],
@@ -56,6 +60,44 @@ describe("row decisions", () => {
   });
 });
 
+describe("24-character IDs (Req 29)", () => {
+  const id24 = "5bd87309252b505228f1ebe4";
+  it("an eligible row with a 24-character ID becomes an entry, with its sharePage query kept", () => {
+    const d = decideRow(parseCdxLine(row(id24, "20250101000000", "?sharePage=true&start=result", "python3")));
+    expect(d).toEqual({
+      ok: true,
+      entry: {
+        trinketId: id24,
+        type: "python3",
+        newestCaptureTimestamp: "20250101000000",
+        originalUrl: `https://trinket.io/embed/python3/${id24}?sharePage=true&start=result`,
+        httpStatus: 200,
+      },
+    });
+  });
+
+  it("the entry survives a shard, the lookup and the capture URL", async () => {
+    const built = buildEntries(new Map<TypeSegment, string[]>([["python3", [row(id24, "20250101000000", "?sharePage=true", "python3")]]]));
+    expect(built.entries).toHaveLength(1);
+    const { files } = renderIndex(built.entries, built.totalsByType, [], "2026-12-03");
+    expect([...files.keys()].sort()).toEqual(["5b.json", "manifest.json"]);
+    const manifest = JSON.parse(files.get("manifest.json") ?? "{}") as IndexManifest;
+    const source: IndexSource = {
+      loadManifest: async () => ({ ok: true, manifest }),
+      loadShard: async (p) => {
+        const decoded = decodeShard(JSON.parse(files.get(`${p}.json`) ?? "null"));
+        return decoded === null ? { ok: false } : { ok: true, entries: decoded };
+      },
+    };
+    const [r] = await resolveReferences(parseReferences(`https://trinket.io/embed/python3/${id24}?sharePage=true`), source);
+    expect(r?.status).toBe("recoverable");
+    expect(r?.entry?.trinketId).toBe(id24);
+    const url = buildCaptureUrl("20250101000000", r?.entry?.originalUrl ?? "");
+    expect(url).toBe(`https://web.archive.org/web/20250101000000id_/https://trinket.io/embed/python3/${id24}?sharePage=true`);
+    expect(validateCaptureUrl(url)).toEqual({ ok: true });
+  });
+});
+
 describe("best capture per ID", () => {
   it("prefers the latest eligible capture and never a post-cutoff one", () => {
     const built = buildEntries(
@@ -70,7 +112,7 @@ describe("best capture per ID", () => {
 
   // Feature: embed-resurrection, Property: newest eligible capture per ID is kept; every entry is found by lookup
   it("keeps the newest eligible capture per ID, and lookup finds every entry", async () => {
-    const idArb = fc.stringMatching(/^[0-9a-f]{10}$/);
+    const idArb = fc.oneof(fc.stringMatching(/^[0-9a-f]{10}$/), fc.stringMatching(/^[0-9a-f]{12}$/), fc.stringMatching(/^[0-9a-f]{24}$/));
     const rowArb = fc.record({
       id: idArb,
       ts: fc.integer({ min: 20150101, max: 20261231 }).chain((d) => fc.constant(`${d}120000`)),

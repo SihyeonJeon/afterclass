@@ -108,6 +108,8 @@ export interface RunnerOutcome {
   ledCells: number;
   /** Every request URL the browser made for this session. */
   requests: string[];
+  /** Pixels of the Processing canvas that are neither black nor transparent (0 when there is none). */
+  processingLitPixels: number;
   /** Origin of the Runner document as the Runner itself sees it. */
   runnerSelfOrigin: string;
   sandboxAttribute: string;
@@ -119,8 +121,11 @@ export interface RunOptions {
   inputs?: string[];
   /** Give up waiting for the run to end after this many ms. Default 20 s. */
   timeoutMs?: number;
-  /** Answer requests to web.archive.org with a 1x1 GIF (or with a failure when "fail"), instead of the network. */
-  fakeArchive?: "image" | "fail";
+  /**
+   * Answer requests to web.archive.org instead of the network: "image" a transparent 1x1 GIF,
+   * "opaque" a 1x1 red PNG (so a sketch that draws it leaves red pixels), "fail" a network failure.
+   */
+  fakeArchive?: "image" | "opaque" | "fail";
   /** Force the engine for a measurement (`runner.html?engine=`). */
   engine?: "stock" | "fork";
   /** Selectors to click in the Runner before pressing Run. */
@@ -167,7 +172,16 @@ export async function runInRunner(
   if (options.fakeArchive !== undefined) {
     const mode = options.fakeArchive;
     await context.route("https://web.archive.org/**", (route) =>
-      mode === "image"
+      mode === "opaque"
+        ? route.fulfill({
+            status: 200,
+            contentType: "image/png",
+            body: Buffer.from(
+              "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==",
+              "base64",
+            ),
+          })
+        : mode === "image"
         ? route.fulfill({
             status: 200,
             contentType: "image/gif",
@@ -238,6 +252,19 @@ export async function runInRunner(
            led: document.querySelectorAll("#sense-hat-matrix [data-led]").length }; })()`,
     )) as { origin: string; parentReadable: boolean; turtle: number; processing: number; led: number };
     const sandboxAttribute = await page.locator("#f").getAttribute("sandbox");
+    // Count canvas pixels that are not black or transparent: a drawn archived image leaves some.
+    // The canvas is tainted by the cross-origin image (as in real use), so its pixels cannot be read
+    // from inside the Runner. A screenshot of the element is decoded on the host page instead.
+    let processingLitPixels = 0;
+    if (probe.processing > 0) {
+      const shot = (await frame.locator("#processing canvas").first().screenshot()).toString("base64");
+      processingLitPixels = (await page.evaluate(
+        `new Promise((ok) => { var img = new Image(); img.onload = () => { var c = document.createElement("canvas"); c.width = img.width; c.height = img.height;
+           var x = c.getContext("2d"); x.drawImage(img, 0, 0); var d = x.getImageData(0, 0, c.width, c.height).data, n = 0;
+           for (var i = 0; i < d.length; i += 4) if (d[i + 3] > 0 && (d[i] | d[i + 1] | d[i + 2]) > 0) n++; ok(n); };
+           img.onerror = () => ok(-1); img.src = "data:image/png;base64,${shot}"; })`,
+      )) as number;
+    }
     return {
       state,
       output,
@@ -252,6 +279,7 @@ export async function runInRunner(
       processingCanvases: probe.processing,
       ledCells: probe.led,
       requests,
+      processingLitPixels,
       runnerSelfOrigin: probe.origin,
       sandboxAttribute: sandboxAttribute ?? "",
       parentReadable: probe.parentReadable,

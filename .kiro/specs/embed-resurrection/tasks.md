@@ -554,6 +554,42 @@ Conventions for every task:
 - [x] 35. Final checkpoint for tasks 15, 16 and 29-34
   - Run `npm test`, `npm run typecheck`, `npm run build`, `npm run verify:runtime`; report what failed.
 
+- [ ] 36. Asset addresses survive the fragment (Requirement 28)
+  - [ ] 36.1 Raise the limits and add the compact form in `core/src/fragment.ts`; update `docs/fragment-encoding.md` with the measured length for 21 assets
+    - _Requirements: 28.1, 28.2, 28.3, 28.5_
+  - [ ] 36.2 Property and unit tests: round trip for both shapes, over-limit drop, 21-asset budget
+    - _Requirements: 28.4, 28.5_
+  - [ ] 36.3 Give `processing-loadimage` and the regression lesson addresses of the real shape and length; add the browser check that opens a Replacement_URL with the mode on, sees the `im_/` requests, a finished run and drawn pixels
+    - _Requirements: 28.6, 28.7_
+
+- [ ] 37. 24-character IDs (Requirement 29)
+  - [ ] 37.1 Parser, shard decoder, row decision, lookup and capture URL accept 24-character IDs; tests including properties
+    - _Requirements: 29.1, 29.2, 29.4_
+  - [ ] 37.2 Rebuild the index from the cache (no request) and record before and after in `docs/index-build.md`
+    - _Requirements: 29.3_
+
+- [ ] 38. Demonstration, guided steps, identity (Requirement 30)
+  - [ ] 38.1 Demo lesson, demo capture and demo index in fixtures, copied to `app/public/demo/`; copy-equality and marker tests
+    - _Requirements: 30.1, 30.2_
+  - [ ] 38.2 Stage model (`app/src/ui/stages.ts`) with unit tests; demo driver; wiring in the first screen
+    - _Requirements: 30.1, 30.3, 30.4_
+  - [ ] 38.3 Numbered manual steps with states in the lesson panel
+    - _Requirements: 30.5, 30.6_
+  - [ ] 38.4 Typeface, tokens, theme, dead-frame transition; notices; contrast, reduced-motion and 320 px checks
+    - _Requirements: 30.7, 30.8, 30.9_
+  - [ ] 38.5 Screenshots under `docs/screens/` and a list of what looks wrong
+    - _Requirements: 30.10_
+
+- [ ] 39. Documentation, CI, Pages and the end-to-end check (tasks 17 to 20; Requirement 31)
+  - [ ] 39.1 Product name constant; README with the marked live URL line; docs files named in task 17
+    - _Requirements: 31.1, 31.2_
+  - [ ] 39.2 `ci.yml` and `pages.yml` with pinned actions
+    - _Requirements: 31.3_
+  - [ ] 39.3 `tests/e2e/playwright.config.ts` and `tests/e2e/recover.spec.ts`
+    - _Requirements: 31.4_
+  - [ ] 39.4 Final checkpoint: `npm test`, `npm run typecheck`, `npm run build`, `npm run verify:runtime`, `npm run verify:app`, `npm run test:e2e`
+    - _Requirements: 31.4_
+
 ## Notes
 
 - Tasks marked with `*` are optional and can be skipped for a faster MVP. Task 6.5 (length measurement) and task 10.2 (fixture scan) are not optional because the requirements name them.

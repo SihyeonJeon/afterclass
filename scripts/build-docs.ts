@@ -1,0 +1,73 @@
+/**
+ * Writes README.md from docs/README.template.md: `npm run build:docs`.
+ * Placeholders: {{PRODUCT_NAME}}, {{LIVE_URL_LINE}}, {{INDEX_TOTALS}}, {{CAPTURE_CUTOFF}}, {{ENGINE_TABLE}}.
+ * The name and the live address come from core/src/product.ts (the one place they are set); the index
+ * totals come from app/public/index/manifest.json and the engine table from docs/engine-table.json,
+ * so the README cannot drift from the measurements. tests/app/readme.test.ts checks it is current.
+ */
+
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { resolve } from "node:path";
+import { LIVE_URL, PRODUCT_NAME } from "../core/src/product";
+import { REPO_ROOT } from "./config";
+
+interface Row {
+  fixture: string;
+  engine: string;
+  result: { kind: string; errorType?: string };
+}
+
+export function liveUrlLine(url: string | undefined): string {
+  return url === undefined || url === ""
+    ? "<!-- live-url -->Live site: not published yet (set `LIVE_URL` in `core/src/product.ts`).<!-- /live-url -->"
+    : `<!-- live-url -->Live site: ${url}<!-- /live-url -->`;
+}
+
+export function indexTotals(manifest: { entryCount: number; totalsByType?: Record<string, number> }): string {
+  const t = manifest.totalsByType ?? {};
+  const lines = ["| Type | Embed IDs with a capture |", "| --- | --- |"];
+  for (const [k, v] of Object.entries(t)) lines.push(`| ${k} | ${v.toLocaleString("en-US")} |`);
+  lines.push(`| **Total** | **${manifest.entryCount.toLocaleString("en-US")}** |`);
+  return lines.join("\n");
+}
+
+export function engineTable(rows: Row[]): string {
+  const names = [...new Set(rows.map((r) => r.fixture))];
+  const cell = (fixture: string, engine: string): string => {
+    const r = rows.find((x) => x.fixture === fixture && x.engine === engine);
+    if (r === undefined) return "not run";
+    return r.result.kind === "finished normally" ? "finished normally" : `failed${r.result.errorType !== undefined ? ` (${r.result.errorType})` : ""}`;
+  };
+  const lines = ["| Fixture | Skulpt 1.2.0 | Trinket's fork 0.11.1.34 |", "| --- | --- | --- |"];
+  for (const n of names) lines.push(`| ${n} | ${cell(n, "stock")} | ${cell(n, "fork")} |`);
+  return lines.join("\n");
+}
+
+export function renderReadme(
+  template: string,
+  data: { manifest: { entryCount: number; totalsByType?: Record<string, number>; captureCutoff?: string }; rows: Row[] },
+): string {
+  const cutoff = data.manifest.captureCutoff ?? "";
+  const cutoffText = /^\d{14}$/.test(cutoff) ? `${cutoff.slice(0, 4)}-${cutoff.slice(4, 6)}-${cutoff.slice(6, 8)}` : "not recorded";
+  return template
+    .replaceAll("{{PRODUCT_NAME}}", PRODUCT_NAME)
+    .replaceAll("{{LIVE_URL_LINE}}", liveUrlLine(LIVE_URL))
+    .replaceAll("{{INDEX_TOTALS}}", indexTotals(data.manifest))
+    .replaceAll("{{CAPTURE_CUTOFF}}", cutoffText)
+    .replaceAll("{{ENGINE_TABLE}}", engineTable(data.rows));
+}
+
+export function readReadmeInputs(root: string): { template: string; manifest: never; rows: Row[] } {
+  const template = readFileSync(join(root, "docs", "README.template.md"), "utf8");
+  const manifest = JSON.parse(readFileSync(join(root, "app", "public", "index", "manifest.json"), "utf8")) as never;
+  const rows = (JSON.parse(readFileSync(join(root, "docs", "engine-table.json"), "utf8")) as { rows: Row[] }).rows;
+  return { template, manifest, rows };
+}
+
+if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  const { template, manifest, rows } = readReadmeInputs(REPO_ROOT);
+  writeFileSync(join(REPO_ROOT, "README.md"), renderReadme(template, { manifest, rows }), "utf8");
+  console.log("Wrote README.md");
+}

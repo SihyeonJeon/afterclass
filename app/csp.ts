@@ -31,7 +31,8 @@ export function buildCsp(proxyUrl: string | undefined, dev = false): string {
     "img-src 'self' data:",
     `connect-src ${connect.join(' ')}`,
     "frame-src 'self'",
-    "font-src 'none'",
+    // Fonts are vendored (app/src/theme/fonts); no font host is allowed.
+    "font-src 'self'",
     "media-src 'none'",
     "object-src 'none'",
     "base-uri 'none'",
@@ -60,7 +61,7 @@ export function buildRunnerCsp(dev = false): string {
     dev ? "style-src 'self' 'unsafe-inline'" : "style-src 'self'",
     `img-src 'self' data: ${ARCHIVE_IMAGE_ORIGIN}`,
     dev ? "connect-src 'self' ws: http:" : "connect-src 'none'",
-    "font-src 'none'",
+    "font-src 'self'",
     "media-src 'none'",
     "object-src 'none'",
     "frame-src 'none'",

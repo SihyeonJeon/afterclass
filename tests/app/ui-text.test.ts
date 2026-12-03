@@ -36,13 +36,13 @@ beforeEach(() => {
 });
 
 describe('renderResults', () => {
-  it('shows exactly one badge per row, and its text is the status', () => {
+  it('shows exactly one status word per row, and its text is the status', () => {
     const c = render([RECOVERABLE, NOT_CAPTURED, UNAVAILABLE]);
     const rows = [...c.querySelectorAll('li')];
     expect(rows).toHaveLength(3);
     const statuses: ReferenceStatus[] = ['recoverable', 'not captured', 'lookup unavailable'];
     rows.forEach((row, i) => {
-      const badges = row.querySelectorAll('.badge');
+      const badges = row.querySelectorAll('.status-word');
       expect(badges).toHaveLength(1);
       expect(badges[0]!.textContent).toBe(statuses[i]);
       expect(row.dataset.status).toBe(statuses[i]);
@@ -91,7 +91,7 @@ describe('renderResults', () => {
     expect(c.querySelector('.result-note')!.textContent).toContain('Found by live check');
     expect(c.querySelector('.result-note')!.textContent).toContain('not in our shipped index');
     expect(c.textContent).toContain('Capture found by live check: 2024-01-15.');
-    expect(c.querySelector('.badge')!.textContent).toBe('recoverable');
+    expect(c.querySelector('.status-word')!.textContent).toBe('recoverable');
   });
 
   it('"lookup unavailable" after a live check that could not finish says we do not know', () => {

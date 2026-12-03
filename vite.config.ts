@@ -2,6 +2,7 @@ import { defineConfig } from 'vite';
 import type { Plugin } from 'vite';
 import { fileURLToPath } from 'node:url';
 import { buildCsp, buildRunnerCsp } from './app/csp';
+import { PRODUCT_NAME, PRODUCT_TAGLINE } from './core/src/product';
 
 const here = (p: string): string => fileURLToPath(new URL(p, import.meta.url));
 
@@ -26,9 +27,11 @@ function cspPlugin(): Plugin {
     transformIndexHtml: {
       order: 'pre',
       handler(html) {
-        if (html.includes('__RUNNER_CSP__')) return html.replace('__RUNNER_CSP__', buildRunnerCsp(dev));
-        if (!html.includes('__CSP__')) return html;
-        return html.replace('__CSP__', buildCsp(process.env.VITE_PROXY_URL, dev));
+        // The product name and tagline come from core/src/product.ts, the one place they are set.
+        const named = html.replaceAll('__PRODUCT_NAME__', PRODUCT_NAME).replaceAll('__PRODUCT_TAGLINE__', PRODUCT_TAGLINE);
+        if (named.includes('__RUNNER_CSP__')) return named.replace('__RUNNER_CSP__', buildRunnerCsp(dev));
+        if (!named.includes('__CSP__')) return named;
+        return named.replace('__CSP__', buildCsp(process.env.VITE_PROXY_URL, dev));
       },
     },
   };

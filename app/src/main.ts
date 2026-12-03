@@ -9,6 +9,7 @@ import { runLiveChecks } from './adapters/live-check';
 import { needsLiveCheck } from '../../core/src/live-check';
 import { announce } from './ui/live-region';
 import { mountPaste } from './ui/paste';
+import { mountDemo } from './ui/demo';
 import { batchState } from './ui/batch-state';
 import { mountBatchSummary } from './ui/batch';
 import { createLessonWorkspace } from './ui/lesson';
@@ -40,6 +41,24 @@ function boot(): void {
   if (summaryMount) mountBatchSummary({ mount: summaryMount, state: batchState });
 
   const source = createIndexSource();
+
+  const demoStart = document.getElementById('demo-start-mount');
+  const demoSection = document.getElementById('demo-section');
+  const demoStages = document.getElementById('demo-stages-mount');
+  const demoPanel = document.getElementById('demo-mount');
+  if (demoStart && demoSection && demoStages && demoPanel) {
+    mountDemo({ startMount: demoStart, section: demoSection, stagesMount: demoStages, panelMount: demoPanel });
+  }
+
+  // State what the shipped index holds, from its own manifest (never a figure written into the page).
+  const facts = document.getElementById('index-facts');
+  if (facts) {
+    void source.loadManifest().then((m) => {
+      if (!m.ok) return;
+      const when = m.manifest.captureCutoff !== undefined ? ` before ${m.manifest.captureCutoff.slice(0, 4)}-${m.manifest.captureCutoff.slice(4, 6)}-${m.manifest.captureCutoff.slice(6, 8)}` : '';
+      facts.textContent = `The index shipped with this page lists ${m.manifest.entryCount.toLocaleString('en-US')} embed IDs that the Wayback Machine captured${when} (built ${m.manifest.buildDate}). A listed ID has a capture. Whether that capture still holds the lesson is only known once it is read, and each embed is checked on its own.`;
+    });
+  }
   const message = document.createElement('p');
   message.className = 'hint';
   const indexNotice = document.createElement('p');
@@ -67,7 +86,7 @@ function boot(): void {
       resultsMount!.hidden = false;
       emptyState!.hidden = false;
       message.textContent =
-        'No Trinket embeds or IDs were found in that text. Paste an address like https://trinket.io/embed/python/007ce36640 or a 10 or 12 character ID.';
+        'No Trinket embeds or IDs were found in that text. Paste an address like https://trinket.io/embed/python/007ce36640 or a 10, 12 or 24 character ID.';
       announce('No embeds found.');
       return;
     }

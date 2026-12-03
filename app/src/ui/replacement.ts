@@ -42,16 +42,18 @@ export function buildReplacementUrl(baseUrl: string, fragment: string): string {
 }
 
 /** Title text for the snippet: the lesson name on one line, or a default. */
-export function snippetTitle(lessonName: string): string {
+export function snippetTitle(lessonName: string, demo = false): string {
   const oneLine = lessonName.replace(/\s+/g, " ").trim();
+  // The demonstration is not an archived copy, so it is never called one.
+  if (demo) return oneLine === "" ? "Demonstration lesson (written for this project)" : oneLine;
   return oneLine === "" ? DEFAULT_SNIPPET_TITLE : `${oneLine} (archived Trinket lesson)`;
 }
 
 /** The iframe markup as text. Every attribute value is escaped. */
-export function buildSnippet(replacementUrl: string, lessonName: string): string {
+export function buildSnippet(replacementUrl: string, lessonName: string, demo = false): string {
   return (
     `<iframe src="${escapeAttribute(replacementUrl)}"` +
-    ` title="${escapeAttribute(snippetTitle(lessonName))}"` +
+    ` title="${escapeAttribute(snippetTitle(lessonName, demo))}"` +
     ` width="${SNIPPET_WIDTH}" height="${SNIPPET_HEIGHT}"` +
     ` sandbox="${SNIPPET_SANDBOX}" loading="lazy"></iframe>`
   );
@@ -79,11 +81,11 @@ export type ReplacementOffer =
   | { ok: false; report: LengthReport };
 
 /** Builds what to offer for a fragment: URL and snippet when within the limit, otherwise only the numbers. */
-export function buildReplacementOffer(baseUrl: string, fragment: string, lessonName: string): ReplacementOffer {
+export function buildReplacementOffer(baseUrl: string, fragment: string, lessonName: string, demo = false): ReplacementOffer {
   const report = reportLength(fragment);
   if (!report.withinLimit) return { ok: false, report };
   const url = buildReplacementUrl(baseUrl, fragment);
-  return { ok: true, url, snippet: buildSnippet(url, lessonName), report };
+  return { ok: true, url, snippet: buildSnippet(url, lessonName, demo), report };
 }
 
 export interface ReplacementPlan {
@@ -215,7 +217,7 @@ export function createReplacementPanel(doc: Document, options: ReplacementPanelO
     const plan = options.fragment !== undefined && !hasRefs
       ? { fragment: options.fragment, payload, droppedReferences: false, note: "" }
       : planReplacement(payload, wantImages);
-    const offer = buildReplacementOffer(baseUrl, plan.fragment, payload.name);
+    const offer = buildReplacementOffer(baseUrl, plan.fragment, payload.name, payload.demo === true);
     const lengthLine = el(doc, "p", "replacement-length", offer.report.text);
     dynamic.append(lengthLine);
     if (plan.note !== "") dynamic.append(el(doc, "p", "replacement-note", plan.note));

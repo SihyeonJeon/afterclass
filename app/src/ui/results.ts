@@ -106,11 +106,12 @@ function renderRow(doc: Document, result: LookupResult, options: ResultsOptions)
   count.className = "result-count";
   count.textContent = describeCount(reference.occurrenceCount);
 
-  const badge = doc.createElement("span");
-  badge.className = `badge ${STATUS_CLASS[status]}`;
-  badge.textContent = status;
+  // The status is a word (a mark is added by CSS); it is never shown as colour alone.
+  const word = doc.createElement("span");
+  word.className = `status-word ${STATUS_CLASS[status]}`;
+  word.textContent = status;
 
-  head.append(id, doc.createTextNode(" "), type, doc.createTextNode(", "), count, doc.createTextNode(". Status: "), badge);
+  head.append(id, doc.createTextNode(" "), type, doc.createTextNode(", "), count, doc.createTextNode(". Status: "), word);
 
   const note = doc.createElement("p");
   note.className = "result-note";

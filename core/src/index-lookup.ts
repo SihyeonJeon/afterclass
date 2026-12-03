@@ -3,6 +3,7 @@
  * Pure given an IndexSource. No DOM, no network.
  */
 
+import { isTrinketId } from "./ids";
 import { RECOGNIZED_TYPE_SEGMENTS } from "./limits";
 import type {
   EmbedReference,
@@ -58,7 +59,7 @@ export function decodeShardTuple(tuple: unknown): IndexEntry | null {
   if (!Array.isArray(tuple) || tuple.length !== 5) return null;
   const [id, type, timestamp, originalUrl, httpStatus] = tuple as unknown[];
   if (typeof httpStatus !== "number" || !Number.isInteger(httpStatus) || httpStatus < 100 || httpStatus > 599) return null;
-  if (typeof id !== "string" || !/^(?:[0-9a-f]{10}|[0-9a-f]{12})$/.test(id)) return null;
+  if (typeof id !== "string" || !isTrinketId(id)) return null;
   if (!isTypeSegment(type)) return null;
   if (typeof timestamp !== "string" || !TIMESTAMP_RE.test(timestamp)) return null;
   if (typeof originalUrl !== "string" || originalUrl.length === 0) return null;

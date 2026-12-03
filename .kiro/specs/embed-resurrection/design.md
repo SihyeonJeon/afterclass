@@ -558,6 +558,24 @@ The sample index used by the fixture scenarios moves to `tests/fixtures/index/`.
 
 `proxy/src/handler.ts` is platform-free: it takes `(request, deps)` with injected `fetch`, `cache` (get/put), `now`, `contactUrl`, `limiter`. `proxy/src/worker.ts` binds it to Cloudflare Workers (`caches.default`, `CF-Connecting-IP`, a `CONTACT_URL` variable). `proxy/src/local.ts` runs it on `node:http` for local use. Size cap 2 MB checked on `Content-Length` and while reading. Rate limit: a fixed window per client key, 30 requests per minute, in memory per isolate (documented as best effort). `proxy/README.md` has the deployment steps.
 
+## Revision: asset addresses, 24-character IDs, demonstration and identity (Requirements 28-31)
+
+### Asset addresses in the fragment (Req 28)
+
+`capReferences` no longer drops at 100 code points. Name limit stays 100; the address limit is `MAX_ASSET_REFERENCE_URL_LENGTH = 300`; `MAX_ASSET_REFERENCES = MAX_ASSET_NAMES = 40`. On the wire an address matching `^https://trinket.io/proxy/https://trinket-user-assets.trinket.io/([0-9a-f]{40}-[0-9a-f]{40})\.([a-z0-9]{1,5})$` is written as `{ "name": n, "k": "<hex>-<hex>", "e": "<ext>" }` and read back as the full address; any other address is written `{ "name": n, "url": u }`. The wire form is internal to `fragment.ts`; `FragmentPayload.assetReferences` stays `{name, url}[]`. The size budget was measured with 21 references of the known shape (see `docs/fragment-encoding.md`). Real hex does not compress below 4 bits per character, so the compact form saves the shared prefix only; the measured saving is reported, not assumed.
+
+### 24-character IDs (Req 29)
+
+One constant `TRINKET_ID_RE_SOURCE = "[0-9a-f]{10}(?:[0-9a-f]{2}|[0-9a-f]{14})?"` in `core/src/types.ts`-adjacent module `core/src/ids.ts` is used by the parser, shard decoder and row decision. A 24-character run is an ID; runs of other lengths stay non-IDs. Rebuild with `npm run build:index` after the cache is read; no request is sent because every URL is cached.
+
+### Demonstration (Req 30)
+
+The demo is a normal pass through the pipeline with three substitutions, all injected through existing interfaces: an `IndexSource` over `app/public/demo/index/` (one entry, ID `de0d000001`... see `app/src/demo/demo.ts`), a `CaptureAdapter` that reads `app/public/demo/capture.html` through same-origin `fetch`, and the normal `extractLesson`, runner host and replacement panel. `tests/fixtures/generate.ts` writes the demo capture and demo index to `tests/fixtures/demo/` and a copy to `app/public/demo/`; a test requires the copies to be identical and the capture to carry `__fixture: true`. The stage list (`app/src/ui/stages.ts`) is a pure state model (`waiting | working | done | failed`) rendered as an `<ol>`. The manual path for a real embed uses the same model with three steps.
+
+### Identity (Req 30)
+
+Typeface: a variable-weight display serif with a lit-from-below character for headings and a plain humanist sans for text and UI; both vendored as woff2 under `app/public/fonts/` with SIL OFL texts. The motif is the dead frame: the demonstration and every recovered lesson sit in a frame that is drawn first as a pale, cracked outline with the lesson area dim, then lit when the result arrives (a CSS transition on opacity and an outline, 700 ms, none under reduced motion). No pill badges, no single-accent-border boxes; statuses are plain words with a glyph and a ruled separator.
+
 ## Correctness Properties
 
 *A property is a characteristic or behavior that should hold true across all valid executions of a system — essentially, a formal statement about what the system should do. Properties serve as the bridge between human-readable specifications and machine-verifiable correctness guarantees.*

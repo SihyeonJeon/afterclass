@@ -1,3 +1,4 @@
+import { TRINKET_ID_SOURCE } from "./ids";
 import { RECOGNIZED_TYPE_SEGMENTS } from "./limits";
 import type { EmbedReference, TypeSegment } from "./types";
 
@@ -6,7 +7,7 @@ import type { EmbedReference, TypeSegment } from "./types";
  * bare IDs). Pure text processing: no DOM, no network, never throws.
  *
  * Conventions:
- * - IDs are 10 or 12 lowercase hex characters. Longer, shorter, or
+ * - IDs are 10, 12 or 24 lowercase hex characters. Longer, shorter, or
  *   alphanumeric-flanked hex runs are not IDs.
  * - `originalUrl` is the canonical `https://trinket.io/embed/<segment>/<id>`
  *   (scheme normalized, query and fragment dropped). The capture index
@@ -16,7 +17,7 @@ import type { EmbedReference, TypeSegment } from "./types";
 
 // `\\?\/` also matches JSON-escaped slashes (`\/`) found in archived pages.
 const SEP = String.raw`\\?\/`;
-const ID = "[0-9a-f]{10}(?:[0-9a-f]{2})?";
+const ID = TRINKET_ID_SOURCE;
 const ID_END = "(?![A-Za-z0-9_])";
 
 const URL_ALT =

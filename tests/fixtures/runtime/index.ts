@@ -6,6 +6,7 @@
  * Pure data (no Node APIs).
  */
 
+import { fixtureAssetUrl } from "../assets";
 import type { AssetReference, Lesson, LessonFile } from "../../../core/src/types";
 
 export interface RuntimeFixture {
@@ -227,7 +228,7 @@ export const RUNTIME_FIXTURES: readonly RuntimeFixture[] = [
     9,
     "processing",
     "image drawn\nsketch ended\n",
-    [{ name: "badge.png", url: "https://assets.example.test/fixture/badge.png" }],
+    [{ name: "badge.png", url: fixtureAssetUrl(11) }],
   ),
   mk(
     "fstring-print",
@@ -239,7 +240,7 @@ export const RUNTIME_FIXTURES: readonly RuntimeFixture[] = [
   ),
 ];
 
-/** Asset references the fixtures above use are example.test addresses; nothing is ever requested from them. */
+/** Asset references the fixtures above use use the real address shape and length (see ../assets.ts); nothing is ever requested from them. */
 function mkAssets(name: string, construct: string, code: string, n: number, module: string, expectedOutput: string, assets: AssetReference[]): RuntimeFixture {
   const f = mk(name, construct, code, n, module, expectedOutput);
   f.lesson.assetNames = assets.map((a) => a.name);

@@ -3,6 +3,7 @@
  * No DOM, no network, no file access. `scripts/build-index.ts` does the I/O.
  */
 
+import { isTrinketId } from "./ids";
 import { RECOGNIZED_TYPE_SEGMENTS } from "./limits";
 import { encodeShardTuple, shardPrefixOf, type IndexManifest } from "./index-lookup";
 import type { IndexEntry, TypeSegment } from "./types";
@@ -33,7 +34,7 @@ export type SkipReason =
   | "after capture cutoff"
   | "not an https://trinket.io/embed/ URL"
   | "no ID in the path"
-  | "ID is not 10 or 12 hex characters"
+  | "ID is not 10, 12 or 24 hex characters"
   | "path continues after the ID"
   | "type not recognized"
   | "capture URL not valid";
@@ -50,7 +51,6 @@ export function parseCdxLine(line: string): CdxRow | null {
 
 const EMBED_PREFIX = "https://trinket.io/embed/";
 const TYPE_RE = /^[A-Za-z0-9-]+$/;
-const ID_RE = /^(?:[0-9a-f]{10}|[0-9a-f]{12})$/;
 
 export type RowDecision = { ok: true; entry: IndexEntry } | { ok: false; reason: SkipReason };
 
@@ -73,7 +73,7 @@ export function decideRow(row: CdxRow | null): RowDecision {
   if (!TYPE_RE.test(type) || parts.length < 2 || parts[1] === "") return { ok: false, reason: "no ID in the path" };
   if (!(RECOGNIZED_TYPE_SEGMENTS as readonly string[]).includes(type)) return { ok: false, reason: "type not recognized" };
   const id = parts[1] ?? "";
-  if (!ID_RE.test(id)) return { ok: false, reason: "ID is not 10 or 12 hex characters" };
+  if (!isTrinketId(id)) return { ok: false, reason: "ID is not 10, 12 or 24 hex characters" };
   if (parts.length > 2) return { ok: false, reason: "path continues after the ID" };
   try {
     buildWaybackUrl(row.timestamp, row.original);

@@ -26,7 +26,7 @@ const t = tokens();
 
 describe('theme token contrast', () => {
   it('parses the expected tokens', () => {
-    for (const k of ['bg', 'surface', 'fg', 'muted', 'border', 'accent', 'focus', 'mark', 'danger', 'haunt-bg', 'haunt-fg', 'haunt-glow', 'haunt-edge']) {
+    for (const k of ['bg', 'surface', 'fg', 'muted', 'border', 'accent', 'focus', 'mark', 'danger', 'haunt-bg', 'haunt-fg', 'haunt-glow', 'haunt-edge', 'accent-ink', 'dead']) {
       expect(t[k], k).toBeDefined();
     }
   });
@@ -35,6 +35,7 @@ describe('theme token contrast', () => {
     ['fg', 'bg'], ['fg', 'surface'], ['muted', 'bg'], ['muted', 'surface'],
     ['accent', 'bg'], ['accent', 'surface'], ['danger', 'bg'], ['danger', 'haunt-bg'],
     ['fg', 'mark'], ['haunt-fg', 'haunt-bg'], ['haunt-glow', 'haunt-bg'],
+    ['accent-ink', 'accent'], ['dead', 'haunt-bg'], ['haunt-glow', 'surface'], ['danger', 'surface'],
   ];
   it.each(text)('text %s on %s is at least 4.5:1', (fg, bg) => {
     expect(ratio(t[fg]!, t[bg]!)).toBeGreaterThanOrEqual(4.5);
@@ -43,7 +44,7 @@ describe('theme token contrast', () => {
   const nonText: Array<[string, string]> = [
     ['border', 'bg'], ['border', 'surface'], ['accent', 'bg'], ['accent', 'surface'],
     ['focus', 'bg'], ['focus', 'surface'], ['focus', 'haunt-bg'],
-    ['haunt-edge', 'bg'], ['danger', 'bg'],
+    ['haunt-edge', 'bg'], ['danger', 'bg'], ['dead', 'haunt-bg'],
   ];
   it.each(nonText)('border/indicator %s against %s is at least 3:1', (fg, bg) => {
     expect(ratio(t[fg]!, t[bg]!)).toBeGreaterThanOrEqual(3);

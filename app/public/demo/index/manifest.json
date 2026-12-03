@@ -1,0 +1,13 @@
+{
+  "shardPrefixes": [
+    "de"
+  ],
+  "entryCount": 1,
+  "buildDate": "2026-01-01",
+  "complete": true,
+  "missing": [],
+  "totalsByType": {
+    "python": 1
+  },
+  "captureCutoff": "20260831000000"
+}

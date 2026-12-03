@@ -52,7 +52,7 @@ import {
   requestStop,
   runProgram,
 } from "./skulpt-wrapper";
-import { assetNamesForNote, chooseMainFile, formatCaptureTimestamp } from "./runner-model";
+import { DEMO_PROVENANCE_TEXT, assetNamesForNote, chooseMainFile, formatCaptureTimestamp } from "./runner-model";
 import { makeStatus, parseHostCommand, type RunnerState } from "./messages";
 
 /**
@@ -169,6 +169,13 @@ function showDamaged(): void {
 }
 
 function renderProvenance(p: FragmentPayload): void {
+  if (p.demo === true) {
+    els.provText.textContent = DEMO_PROVENANCE_TEXT;
+    els.provLink.removeAttribute("href");
+    els.provLink.hidden = true;
+    els.provUrl.hidden = true;
+    return;
+  }
   const date = formatCaptureTimestamp(p.captureTimestamp);
   const when = date ?? (p.captureTimestamp !== "" ? p.captureTimestamp : "date not recorded");
   els.provText.textContent = `This is an archived copy by its original author. Captured by the Internet Archive on ${when}.`;

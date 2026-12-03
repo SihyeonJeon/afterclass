@@ -1,0 +1,27 @@
+/*
+ * Typefaces, vendored in ./fonts (no font host is contacted). Licences: SIL Open Font License 1.1,
+ * texts beside the files and in THIRD_PARTY_NOTICES.md.
+ *   Fraunces (variable weight, WONK axis): headings and the dead-address lettering.
+ *   Atkinson Hyperlegible 400 and 700: text and controls.
+ */
+@font-face {
+  font-family: "Fraunces";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("./fonts/fraunces-latin-wonk-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./fonts/atkinson-hyperlegible-latin-400-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("./fonts/atkinson-hyperlegible-latin-700-normal.woff2") format("woff2");
+}

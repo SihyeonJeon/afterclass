@@ -23,13 +23,19 @@ export interface FragmentPayload {
   assetsOmitted?: number;
   /**
    * Asset names with the asset URLs as written in the capture, for the opt-in archived image
-   * mode (Req 19). Absent means none. At most MAX_ASSET_REFERENCES entries, each field at most
-   * MAX_ASSET_REFERENCE_FIELD_LENGTH code points; an entry with a longer field is dropped
-   * (a cut URL would name a different file).
+   * mode (Req 19). Absent means none. At most MAX_ASSET_REFERENCES entries; a name over
+   * MAX_ASSET_REFERENCE_FIELD_LENGTH or an address over MAX_ASSET_REFERENCE_URL_LENGTH code
+   * points drops the entry (a cut URL would name a different file). Addresses of the known real
+   * shape are written compactly and read back exactly.
    */
   assetReferences?: AssetReference[];
   /** True when the sender chose to load archived images. Absent means false. */
   archivedImageMode?: boolean;
+  /**
+   * True for the demonstration lesson written for this project (Req 30.2). The Runner then says
+   * the lesson is a demonstration and not an archived copy, and shows no archive link. Absent means false.
+   */
+  demo?: boolean;
 }
 
 export type FragmentDecodeError =
@@ -56,13 +62,37 @@ export const FRAGMENT_LENGTH_LIMIT = 8000;
 export const MAX_INFLATED_BYTES = 4 * 1024 * 1024;
 
 /** Asset-name caps for the fragment. Names beyond the count are dropped and counted in assetsOmitted. */
-export const MAX_ASSET_NAMES = 20;
+export const MAX_ASSET_NAMES = 40;
 /** Longer names are truncated to this many code points. */
 export const MAX_ASSET_NAME_LENGTH = 100;
 
-/** Asset reference caps (Req 19.9, 19.12). */
-export const MAX_ASSET_REFERENCES = 20;
+/**
+ * Asset reference caps (Req 19.9, 19.12, 28.1). A real lesson has 21 assets and every real
+ * address seen is 133 characters, so the address limit sits well above that. An address over the
+ * limit is dropped, never cut (a cut address names a different file).
+ */
+export const MAX_ASSET_REFERENCES = 40;
+/** Longest asset name carried, in code points. */
 export const MAX_ASSET_REFERENCE_FIELD_LENGTH = 100;
+/** Longest asset address carried, in code points. */
+export const MAX_ASSET_REFERENCE_URL_LENGTH = 300;
+
+const KNOWN_ASSET_PREFIX = "https://trinket.io/proxy/https://trinket-user-assets.trinket.io/";
+/**
+ * The address shape every real capture seen so far uses: two hex runs joined by a hyphen, then an
+ * extension. The report that named this shape said 40 + 40 hex characters and 133 characters in
+ * all; those two figures disagree (40 + 40 gives 149, 32 + 32 gives 133), so the run length is
+ * accepted from 8 to 64 rather than assumed.
+ */
+const KNOWN_ASSET_RE = /^https:\/\/trinket\.io\/proxy\/https:\/\/trinket-user-assets\.trinket\.io\/([0-9a-f]{8,64}-[0-9a-f]{8,64})\.([a-z0-9]{1,5})$/;
+
+/** Wire form of one reference: compact for the known shape, full otherwise. */
+type WireReference = { name: string; url: string } | { name: string; k: string; e: string };
+
+function toWire(r: AssetReference): WireReference {
+  const m = KNOWN_ASSET_RE.exec(r.url);
+  return m ? { name: r.name, k: m[1]!, e: m[2]! } : { name: r.name, url: r.url };
+}
 
 const VERSION_CHAR = "1";
 const B64URL_ALPHABET =
@@ -174,7 +204,7 @@ function capReferences(refs: readonly AssetReference[]): AssetReference[] {
     const name = wellFormed(r.name);
     const url = wellFormed(r.url);
     if (Array.from(name).length > MAX_ASSET_REFERENCE_FIELD_LENGTH) continue;
-    if (Array.from(url).length > MAX_ASSET_REFERENCE_FIELD_LENGTH) continue;
+    if (Array.from(url).length > MAX_ASSET_REFERENCE_URL_LENGTH) continue;
     out.push({ name, url });
   }
   return out;
@@ -207,9 +237,10 @@ function normalize(payload: FragmentPayload): Record<string, unknown> {
         (r): r is AssetReference => typeof r === "object" && r !== null && typeof r.name === "string" && typeof r.url === "string",
       ),
     );
-    if (refs.length > 0) obj.assetReferences = refs;
+    if (refs.length > 0) obj.assetReferences = refs.map(toWire);
   }
   if (payload?.archivedImageMode === true) obj.archivedImageMode = true;
+  if (payload?.demo === true) obj.demo = true;
   return obj;
 }
 
@@ -257,16 +288,25 @@ function validateShape(
     if (!Array.isArray(v.assetReferences)) return { ok: false, field: "assetReferences" };
     const raw: AssetReference[] = [];
     for (const r of v.assetReferences) {
-      if (!isRecord(r) || typeof r.name !== "string" || typeof r.url !== "string") {
+      if (!isRecord(r) || typeof r.name !== "string") return { ok: false, field: "assetReferences" };
+      if (typeof r.url === "string") {
+        raw.push({ name: r.name, url: r.url });
+      } else if (typeof r.k === "string" && typeof r.e === "string") {
+        // Expand the compact form; the text is checked against the known shape, so a hand-made
+        // fragment cannot smuggle another address through it.
+        const url = `${KNOWN_ASSET_PREFIX}${r.k}.${r.e}`;
+        if (!KNOWN_ASSET_RE.test(url)) return { ok: false, field: "assetReferences" };
+        raw.push({ name: r.name, url });
+      } else {
         return { ok: false, field: "assetReferences" };
       }
-      raw.push({ name: r.name, url: r.url });
     }
     references = capReferences(raw);
   }
   if (v.archivedImageMode !== undefined && typeof v.archivedImageMode !== "boolean") {
     return { ok: false, field: "archivedImageMode" };
   }
+  if (v.demo !== undefined && typeof v.demo !== "boolean") return { ok: false, field: "demo" };
   const payload: FragmentPayload = {
     files,
     name: v.name as string,
@@ -283,6 +323,7 @@ function validateShape(
   }
   if (references !== undefined && references.length > 0) payload.assetReferences = references;
   if (v.archivedImageMode === true) payload.archivedImageMode = true;
+  if (v.demo === true) payload.demo = true;
   return { ok: true, payload };
 }
 

@@ -27,3 +27,24 @@
 - Licence: MIT. Full text: `vendor/processing-sk/LICENSE-processing-js`.
 - URL: https://github.com/trinketapp/processing-js
 - Files: `vendor/processing-sk/processing.min.js`.
+
+## fflate
+
+- Version: 0.8.3 (npm dependency)
+- Licence: MIT (Copyright (c) 2026 Arjun Barrett).
+- URL: https://github.com/101arrowz/fflate
+- Use: compresses and decompresses the lesson in the replacement link.
+
+## Fraunces (typeface)
+
+- Version: Fontsource build 5.3.0 of Fraunces (variable weight, WONK axis, Latin subset).
+- Licence: SIL Open Font License 1.1 (Copyright 2020 The Fraunces Project Authors). Full text: `app/src/theme/fonts/LICENSE-Fraunces.txt`.
+- URL: https://github.com/undercasetype/Fraunces
+- Files: `app/src/theme/fonts/fraunces-latin-wonk-normal.woff2`. Used for headings.
+
+## Atkinson Hyperlegible (typeface)
+
+- Version: Fontsource build 5.3.0, weights 400 and 700, Latin subset.
+- Licence: SIL Open Font License 1.1 (Copyright 2020 Braille Institute of America, Inc.). Full text: `app/src/theme/fonts/LICENSE-AtkinsonHyperlegible.txt`.
+- URL: https://github.com/googlefonts/atkinson-hyperlegible
+- Files: `app/src/theme/fonts/atkinson-hyperlegible-latin-400-normal.woff2`, `atkinson-hyperlegible-latin-700-normal.woff2`. Used for text and controls.

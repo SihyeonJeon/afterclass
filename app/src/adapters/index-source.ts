@@ -23,6 +23,8 @@ export interface IndexSourceOptions {
   fetch?: FetchLike;
   /** Base for relative URLs; defaults to the page base URI so sub-paths work. */
   baseUrl?: string;
+  /** Folder holding manifest.json and the shards, relative to the base. Defaults to "index". */
+  indexPath?: string;
 }
 
 const PREFIX_RE = new RegExp(`^[0-9a-f]{${SHARD_PREFIX_LENGTH}}$`);
@@ -81,16 +83,17 @@ export function createIndexSource(options: IndexSourceOptions = {}): IndexSource
     }
   }
 
+  const indexPath = (options.indexPath ?? "index").replace(/\/+$/, "");
   return {
     async loadManifest() {
-      const r = await getJson("index/manifest.json");
+      const r = await getJson(`${indexPath}/manifest.json`);
       if (!r.ok) return { ok: false };
       const manifest = decodeManifest(r.json);
       return manifest === null ? { ok: false } : { ok: true, manifest };
     },
     async loadShard(prefix: string): Promise<ShardLoadResult> {
       if (!PREFIX_RE.test(prefix)) return { ok: false };
-      const r = await getJson(`index/${prefix}.json`);
+      const r = await getJson(`${indexPath}/${prefix}.json`);
       if (!r.ok) return { ok: false };
       const entries = decodeShard(r.json);
       return entries === null ? { ok: false } : { ok: true, entries };

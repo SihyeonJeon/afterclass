@@ -18,7 +18,7 @@ The length limit applies to the fragment string (version character plus base64ur
 
 ## Asset names
 
-`assetNames` lists the names of assets (images etc.) that Trinket hosted. Only names are carried, never URLs or content, so the runner page can show the "not recovered" note. Caps: at most `MAX_ASSET_NAMES` = 20 names, each at most `MAX_ASSET_NAME_LENGTH` = 100 code points. Longer names are truncated. Names beyond the 20th are dropped and counted in `assetsOmitted`, so the runner still states the true number of assets. The decoder applies the same caps. Both fields are optional and omitted when empty, so a fragment without them decodes as before. Measured cost: 3 typical names (`logo.png`, `background.jpg`, `sprite.gif`) add 49 fragment characters; 20 names of 100 characters add 1,264 (worst case, mostly incompressible). Both fit the 8000 limit with the small lesson measured above.
+`assetNames` lists the names of assets (images etc.) that Trinket hosted. Only names are carried, never URLs or content, so the runner page can show the "not recovered" note. Caps: at most `MAX_ASSET_NAMES` = 20 names, each at most `MAX_ASSET_NAME_LENGTH` = 100 code points. Longer names are truncated. Names beyond the 40th are dropped and counted in `assetsOmitted`, so the runner still states the true number of assets. The decoder applies the same caps. Both fields are optional and omitted when empty, so a fragment without them decodes as before. Measured cost: 3 typical names (`logo.png`, `background.jpg`, `sprite.gif`) add 49 fragment characters; 20 names of 100 characters add 1,264 (measured when the cap was 20) (worst case, mostly incompressible). Both fit the 8000 limit with the small lesson measured above.
 
 ## Measured fragment lengths
 
@@ -67,7 +67,8 @@ Other unmeasured limits: how much of a long link survives a learning management 
 
 `FragmentPayload` has two optional fields for the opt-in archived image mode (see `docs/runtime-fidelity.md`). The scheme version stays `1`: the fields are additive, and a fragment without them decodes as before (absent means no references and mode off).
 
-- `assetReferences`: `{ name, url }` entries, `url` as written in the capture. At most 20 entries. An entry with a name or url longer than 100 code points is dropped, not cut, because a cut URL names a different file.
+- `assetReferences`: `{ name, url }` entries, `url` as written in the capture. At most `MAX_ASSET_REFERENCES` = 40 entries. An entry with a name longer than 100 code points or an address longer than `MAX_ASSET_REFERENCE_URL_LENGTH` = 300 code points is dropped, not cut, because a cut URL names a different file. (Build f087503 dropped every address over 100 code points, and every real address is 133, so no real lesson ever got an image request. Fixed in the build that wrote this paragraph.)
+- Compact form: an address `https://trinket.io/proxy/https://trinket-user-assets.trinket.io/<hex>-<hex>.<ext>` (hex runs of 8 to 64 lowercase characters, extension of 1 to 5 lowercase letters or digits) is written on the wire as `{ name, k: "<hex>-<hex>", e: "<ext>" }` and expanded on decoding. Any other address is written as `{ name, url }`. The decoder re-checks an expanded address against the shape and rejects the fragment otherwise.
 - `archivedImageMode`: written only when true (about 24 to 30 characters of encoded length).
 
 Added length, measured with an invented 20-line turtle lesson and invented 80-character asset URLs (one run, `FRAGMENT_LENGTH_LIMIT` is 8000):
@@ -77,7 +78,9 @@ Added length, measured with an invented 20-line turtle lesson and invented 80-ch
 | 3 | 291 | 396 (+105) | 420 |
 | 20 | 347 | 749 (+402) | 779 |
 
-Real asset URLs may be longer and less repetitive than these. These figures describe the invented example only. The limit is checked on the full payload, so a lesson whose references push the fragment over `FRAGMENT_LENGTH_LIMIT` is offered without references and with the mode off.
+Real-length measurement (task 36.2, `tests/core/fragment.property.test.ts`): 21 references of 133 characters each (two 32-character hex runs, generated, so incompressible like real identifiers), 21 names, and 3,000 characters of lesson code, with the mode on, encode to 2,347 characters (965 without the references). With two 40-character runs (149-character addresses) the figure is 2,617. The same references written in full (a suffix keeps them out of the compact form) measure 2,400 and 2,679, so the compact form saves about 2 %: hex does not compress, the saving is the shared prefix only. Both fit in 8,000. The report that prompted this fix gave the shape as 40 + 40 hex characters and the length as 133; those disagree (40 + 40 gives 149, 32 + 32 gives 133), so the compact form accepts 8 to 64. These figures describe generated identifiers, not real ones.
+
+Earlier figures above describe the invented example only. The limit is checked on the full payload, so a lesson whose references push the fragment over `FRAGMENT_LENGTH_LIMIT` is offered without references and with the mode off.
 
 ## Test
 

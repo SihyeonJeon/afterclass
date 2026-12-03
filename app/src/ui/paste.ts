@@ -67,22 +67,23 @@ export function mountPaste(root: HTMLElement, options: PasteOptions): PasteHandl
   submit.type = "button";
   submit.id = "paste-submit";
   submit.textContent = "Look for these embeds";
+  submit.className = "primary";
   submit.setAttribute("aria-label", "Look for these embeds");
 
   const sample = doc.createElement("button");
   sample.type = "button";
   sample.id = "paste-sample";
-  sample.textContent = "Try a sample";
+  sample.textContent = "Fill in real example addresses";
   sample.setAttribute("aria-describedby", "sample-note");
 
   const sampleNote = doc.createElement("p");
   sampleNote.className = "hint";
   sampleNote.id = "sample-note";
   sampleNote.textContent =
-    "The sample fills the box with two real embeds that are in the shipped index and one made-up ID that is not. Nothing is fetched for them until you choose to recover one.";
+    "This fills the box with two real embeds that are in the shipped index and one made-up ID that is not, then looks them up. Nothing is fetched for them until you choose to recover one; then you open the capture and paste its source yourself (the steps are shown).";
 
   actions.append(submit, sample);
-  form.append(label, hint, liveNote, input, actions, sampleNote);
+  form.append(label, hint, input, actions, sampleNote, liveNote);
   root.append(form);
 
   const run = (): void => options.onSubmit(input.value);

@@ -1,27 +1,32 @@
 /* Design tokens. tests/app/contrast.test.ts parses this file: keep colours as
-   `--name: #rrggbb;` declarations inside :root. */
+   `--name: #rrggbb;` declarations inside :root.
+   Palette: a dead screen (green-black), candle orange for what is alive and clickable,
+   ectoplasm green for "found", rust for "not found". No blue, no beige. */
 :root {
   color-scheme: dark;
 
   /* Working areas: plain */
-  --bg: #14121a;
-  --surface: #1e1b27;
-  --fg: #ececf1;
-  --muted: #bab6cb;
-  --border: #8d89a3;
-  --accent: #b9aefc;
-  --focus: #fbbf24;
-  --mark: #5b4a05;
-  --danger: #ffb4b4;
+  --bg: #0c0e0d;
+  --surface: #151917;
+  --fg: #e8eee9;
+  --muted: #a9b6ad;
+  --border: #76877c;
+  --accent: #ffa64d;
+  --accent-ink: #0c0e0d;
+  --focus: #86f2b0;
+  --mark: #4d3a08;
+  --danger: #ff9d8f;
 
   /* Atmosphere: header and empty/failure states only */
-  --haunt-bg: #0b0a10;
-  --haunt-fg: #f2f0fa;
-  --haunt-glow: #9fe3c8;
-  --haunt-edge: #6f6a8f;
+  --haunt-bg: #070908;
+  --haunt-fg: #f1f6f2;
+  --haunt-glow: #86f2b0;
+  --haunt-edge: #6f8478;
+  --dead: #8b9a91;
 
   --editor-pad: 0.5em;
-  --radius: 4px;
-  --font-body: system-ui, sans-serif;
+  --radius: 2px;
+  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-body: "Atkinson Hyperlegible", system-ui, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }

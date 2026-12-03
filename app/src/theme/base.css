@@ -1,4 +1,7 @@
-/* Plain working styles plus the restrained haunted treatment. */
+/* Plain working styles plus the dead-frame identity. Atmosphere (grain, glow, lettering) is confined to
+   the masthead, the dead screen, empty and failure states; the paste area, results, lesson panel and
+   runner use plain styling. */
+@import "./fonts.css";
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -9,19 +12,22 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--fg);
-  font: 1rem/1.5 var(--font-body);
+  font: 1.0625rem/1.55 var(--font-body);
   /* Long unbroken strings (embed URLs in hints) must wrap, not widen the page at 320 px. */
   overflow-wrap: anywhere;
 }
 
-a { color: var(--accent); }
-h1, h2, h3 { line-height: 1.25; }
-h2 { font-size: 1.25rem; margin: 0 0 0.5rem; }
-h3 { font-size: 1.05rem; margin: 0 0 0.5rem; }
+a { color: var(--accent); text-underline-offset: 0.18em; }
+a:hover { text-decoration-thickness: 3px; }
+h1, h2, h3, h4 { line-height: 1.15; }
+h2 { font: 600 1.55rem/1.15 var(--font-display); font-variation-settings: "WONK" 1; margin: 0 0 0.6rem; letter-spacing: -0.005em; }
+h3 { font: 600 1.2rem/1.2 var(--font-display); margin: 0 0 0.5rem; }
+h4 { font: 700 1rem/1.3 var(--font-body); margin: 1rem 0 0.25rem; }
+p { margin: 0.5rem 0; }
 
 :focus-visible {
   outline: 3px solid var(--focus);
-  outline-offset: 2px;
+  outline-offset: 3px;
 }
 
 .visually-hidden {
@@ -41,39 +47,47 @@ h3 { font-size: 1.05rem; margin: 0 0 0.5rem; }
   background: var(--bg);
   color: var(--fg);
   border: 2px solid var(--focus);
-  border-radius: var(--radius);
   z-index: 10;
 }
 .skip-link:focus { top: 0.5rem; }
 
 /* Layout */
-.shell { max-width: 60rem; margin: 0 auto; padding: 0 1rem 2rem; }
-main > section { margin: 1.5rem 0; }
+.shell { max-width: 68rem; margin: 0 auto; padding: 0 1.25rem 2.5rem; }
+main > section { margin: 2rem 0; }
+main > .first-screen { margin: 2rem 0; }
 
-/* Controls (plain) */
+/* Controls */
 button, .button {
-  font: inherit;
-  min-height: 2.5rem;
-  padding: 0.4rem 1rem;
-  border: 2px solid var(--accent);
+  font: 700 1rem/1.2 var(--font-body);
+  min-height: 2.75rem;
+  padding: 0.5rem 1.1rem;
+  border: 2px solid var(--fg);
   border-radius: var(--radius);
-  background: var(--surface);
+  background: transparent;
   color: var(--fg);
   cursor: pointer;
 }
-button:disabled { border-color: var(--border); color: var(--muted); cursor: not-allowed; }
+button:hover { background: var(--surface); }
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  box-shadow: 4px 4px 0 var(--haunt-bg), 4px 4px 0 1px var(--accent);
+}
+button.primary:hover { background: #ffb86b; }
+button:disabled { border-color: var(--border); background: transparent; color: var(--muted); box-shadow: none; cursor: not-allowed; }
 
 textarea, input[type="text"], input[type="url"] {
   font: inherit;
   width: 100%;
-  padding: 0.5rem;
+  padding: 0.6rem;
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  background: var(--surface);
+  background: var(--bg);
   color: var(--fg);
 }
 textarea { min-height: 9rem; resize: vertical; font-family: var(--font-mono); font-size: 0.95rem; }
-label { display: block; font-weight: 600; margin-bottom: 0.25rem; }
+label { display: block; font-weight: 700; margin-bottom: 0.25rem; }
 
 /* Plain panels: paste area, results, lesson, provenance, batch summary */
 .panel {
@@ -84,61 +98,172 @@ label { display: block; font-weight: 600; margin-bottom: 0.25rem; }
 }
 .panel + .panel { margin-top: 1rem; }
 .hint { color: var(--muted); margin: 0.25rem 0 0.75rem; }
-.badge {
-  display: inline-block;
-  padding: 0.1rem 0.6rem;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  font-weight: 600;
-}
 .mono { font-family: var(--font-mono); overflow-wrap: anywhere; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 0.5rem 0; }
 
-/* Haunted: header, empty state, failure state only */
-.haunted {
-  background: var(--haunt-bg);
+/* ---------- Masthead: the one place for big lettering ---------- */
+.masthead {
+  margin: 0;
+  padding: 2.5rem 0 1.75rem;
+  border-bottom: 1px solid var(--haunt-edge);
+  background: transparent;
+}
+.eyebrow {
+  margin: 0 0 0.75rem;
+  font: 700 0.85rem/1.2 var(--font-body);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--dead);
+}
+.masthead h1 {
+  margin: 0 0 1rem;
+  font: 800 clamp(2.5rem, 9vw, 5.6rem)/0.92 var(--font-display);
+  font-variation-settings: "WONK" 1;
+  letter-spacing: -0.02em;
   color: var(--haunt-fg);
-  border: 1px solid var(--haunt-edge);
-  border-radius: var(--radius);
+  text-shadow: 0 0 28px rgb(134 242 176 / 0.35);
 }
-.site-header { margin: 1rem 0 0; padding: 1.5rem 1rem; text-align: center; }
-.site-header h1 {
-  margin: 0 0 0.5rem;
-  font-size: clamp(1.6rem, 7vw, 2.6rem);
-  letter-spacing: 0.04em;
-  text-shadow: 0 0 12px var(--haunt-glow);
-  animation: flicker 7s infinite;
-}
-.site-header .tagline { margin: 0 auto; max-width: 40rem; }
-.site-header .whisper { margin: 0.75rem 0 0; font-style: italic; color: var(--haunt-glow); }
+.masthead .lead { margin: 0; max-width: 46rem; font-size: 1.15rem; color: var(--haunt-fg); }
 
-.empty-state, .failure-state { padding: 1.25rem 1rem; }
-.empty-state { text-align: center; }
-.empty-state .whisper, .failure-state .whisper { color: var(--haunt-glow); font-style: italic; margin: 0 0 0.5rem; }
-.failure-state { border-color: var(--danger); }
+/* ---------- First screen: paste (primary) beside the dead screen ---------- */
+.first-screen { display: grid; gap: 2rem; grid-template-columns: minmax(0, 1fr); align-items: start; }
+@media (min-width: 56rem) {
+  .first-screen { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 3rem; }
+}
+.first-main > h2, .first-side > h2 { margin-bottom: 0.75rem; }
+.paste-area { padding: 1rem; }
+.paste-area label { font-size: 1.05rem; }
+
+/* The dead screen: a frame with no signal. It stays dead until a lesson is shown. */
+.tombstone {
+  position: relative;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 0.35rem;
+  min-height: 11rem;
+  padding: 1.5rem 1rem;
+  border: 2px dashed var(--dead);
+  background: var(--haunt-bg);
+  text-align: center;
+  overflow: hidden;
+}
+.tomb-label { margin: 0; font: 800 clamp(1.6rem, 4.5vw, 2.2rem)/1 var(--font-display); font-variation-settings: "WONK" 1; letter-spacing: 0.04em; text-transform: uppercase; color: var(--dead); }
+.tomb-address { margin: 0; font: 0.95rem/1.3 var(--font-mono); color: var(--dead); }
+.tomb-address s { text-decoration-thickness: 2px; text-decoration-color: var(--danger); }
+.dead-screen .primary { margin-top: 1rem; }
+
+/* Grain over a dead frame. Static; it drifts only while the frame is dead (motion means "no signal"). */
+.tombstone::after, .frame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    repeating-linear-gradient(0deg, rgb(0 0 0 / 0.28) 0 1px, transparent 1px 3px),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .7 0 0 0 0 .85 0 0 0 0 .75 0 0 0 .75 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity: 0.22;
+  animation: drift 0.5s steps(3) infinite;
+}
+@keyframes drift {
+  0% { background-position: 0 0, 0 0; }
+  33% { background-position: 0 1px, -37px 11px; }
+  66% { background-position: 0 2px, 23px -29px; }
+  100% { background-position: 0 3px, -11px 17px; }
+}
+
+/* A frame for a lesson: dead (dashed, grain) until the Runner has the lesson, then lit. */
+.frame { position: relative; border: 2px dashed var(--dead); background: var(--haunt-bg); transition: border-color 0.7s ease-out, box-shadow 0.7s ease-out; }
+.frame::after { opacity: 0.5; transition: opacity 0.7s ease-out; }
+.frame[data-state="lit"] {
+  border-style: solid;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent), 0 0 36px rgb(255 166 77 / 0.35);
+}
+.frame[data-state="lit"]::after { opacity: 0; animation: none; }
+
+/* ---------- Statuses: a word, a mark and a rule; no badges ---------- */
+.status-word { font-weight: 800; letter-spacing: 0.03em; white-space: nowrap; }
+.status-word::before { margin-right: 0.35em; font-weight: 400; }
+.status-recoverable { color: var(--haunt-glow); }
+.status-recoverable::before { content: "\25CF"; }
+.status-not-captured { color: var(--danger); }
+.status-not-captured::before { content: "\2715"; }
+.status-unavailable { color: var(--accent); }
+.status-unavailable::before { content: "?"; }
+
+.results-list { margin: 0; padding: 0; list-style: none; }
+.result-row { border-left-width: 1px; }
+.result-head { margin: 0 0 0.25rem; }
+.result-id { font-weight: 700; }
+.result-note { margin: 0.25rem 0; }
+
+/* ---------- Ordered steps with a state each ---------- */
+.stages { list-style: none; margin: 0.75rem 0; padding: 0; counter-reset: step; }
+.stages > li { counter-increment: step; position: relative; padding: 0.55rem 0 0.55rem 2.6rem; border-top: 1px solid var(--border); }
+.stages > li:last-child { border-bottom: 1px solid var(--border); }
+.stages > li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: 0.35rem;
+  width: 2rem;
+  font: 800 1.5rem/1 var(--font-display);
+  font-variation-settings: "WONK" 1;
+  color: var(--dead);
+  text-align: center;
+}
+.stages > li[data-state="done"]::before { color: var(--haunt-glow); }
+.stages > li[data-state="working"]::before { color: var(--accent); }
+.stages > li[data-state="failed"]::before { color: var(--danger); }
+.stage-label { font-weight: 700; }
+.stage-state { font: 800 0.8rem/1 var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; margin-left: 0.4rem; }
+.stages > li[data-state="done"] .stage-state { color: var(--haunt-glow); }
+.stages > li[data-state="failed"] .stage-state { color: var(--danger); }
+.stages > li[data-state="working"] .stage-state { color: var(--accent); }
+.stages > li[data-state="waiting"] .stage-state { color: var(--muted); }
+.stage-mark { margin-right: 0.35rem; }
+.stage-detail { display: block; color: var(--muted); }
+.stage-detail:empty { display: none; }
+
+.demo-notice { margin: 0.75rem 0; padding: 0.5rem 0; border-block: 1px solid var(--border); font-weight: 700; }
+
+/* ---------- Empty and failure states (atmosphere allowed) ---------- */
+.haunted { color: var(--haunt-fg); }
+.empty-state, .failure-state { padding: 1.25rem 0; border-top: 1px solid var(--haunt-edge); }
+.empty-state h2, .failure-state h3 { color: var(--dead); }
+.empty-state p { max-width: 40rem; color: var(--muted); }
 .failure-state h3 { color: var(--danger); }
-.failure-state .whisper { animation: breathe 5s ease-in-out infinite; }
-.empty-state .whisper { animation: breathe 6s ease-in-out infinite; }
-
-@keyframes flicker {
-  0%, 90%, 100% { text-shadow: 0 0 12px var(--haunt-glow); }
-  92% { text-shadow: 0 0 2px var(--haunt-glow); }
-  94% { text-shadow: 0 0 14px var(--haunt-glow); }
-  96% { text-shadow: 0 0 4px var(--haunt-glow); }
-}
-@keyframes breathe {
-  0%, 100% { text-shadow: 0 0 0 transparent; }
-  50% { text-shadow: 0 0 8px var(--haunt-glow); }
-}
 
 /* Footer */
-.site-footer { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--border); color: var(--muted); }
+.site-footer { margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid var(--border); color: var(--muted); }
 .site-footer p { margin: 0.5rem 0; }
+
+/* Lesson panels: plain working styles */
+.lesson-panel h4 { margin: 1.25rem 0 0.25rem; }
+.lesson-panel dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 1rem; margin: 0.25rem 0; }
+.lesson-panel dt { font-weight: 700; }
+.lesson-panel dd { margin: 0; overflow-wrap: anywhere; }
+.drop-zone { border: 2px dashed var(--border); border-radius: var(--radius); padding: 0.75rem; margin: 0.75rem 0; }
+.runner-mount { margin: 1rem 0; }
+.runner-mount iframe { display: block; width: 100%; min-height: 34rem; border: 0; background: var(--surface); }
+
+/* Batch summary */
+.batch-summary { font-size: 1.25rem; font-weight: 700; }
+.table-scroll { overflow-x: auto; max-width: 100%; margin: 0.5rem 0 1rem; }
+.batch-table { border-collapse: collapse; min-width: 34rem; width: 100%; }
+.batch-table caption { text-align: left; padding: 0.25rem 0; color: var(--muted); }
+.batch-table th, .batch-table td { text-align: left; padding: 0.4rem 0.6rem; border: 1px solid var(--border); }
+.batch-table thead th { background: var(--surface); }
 
 /* Narrow screens (320px and up) */
 @media (max-width: 480px) {
-  .shell { padding: 0 0.5rem 1.5rem; }
+  .shell { padding: 0 0.75rem 1.5rem; }
+  .masthead { padding-top: 1.5rem; }
   .panel { padding: 0.75rem; }
   button, .button { width: 100%; }
+  .stages > li { padding-left: 2.2rem; }
+  .lesson-panel dl { grid-template-columns: 1fr; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -148,19 +273,3 @@ label { display: block; font-weight: 600; margin-bottom: 0.25rem; }
     scroll-behavior: auto !important;
   }
 }
-
-/* Lesson panels (task 13.3): plain working styles */
-.lesson-panel h4 { margin: 1rem 0 0.25rem; font-size: 1rem; }
-.lesson-panel dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 1rem; margin: 0.25rem 0; }
-.lesson-panel dt { font-weight: 600; }
-.lesson-panel dd { margin: 0; overflow-wrap: anywhere; }
-.drop-zone { border: 2px dashed var(--border); border-radius: var(--radius); padding: 0.75rem; margin: 0.75rem 0; }
-.runner-mount iframe { width: 100%; min-height: 28rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
-
-/* Batch summary */
-.batch-summary { font-size: 1.25rem; font-weight: 600; }
-.table-scroll { overflow-x: auto; max-width: 100%; margin: 0.5rem 0 1rem; }
-.batch-table { border-collapse: collapse; min-width: 34rem; width: 100%; }
-.batch-table caption { text-align: left; padding: 0.25rem 0; color: var(--muted); }
-.batch-table th, .batch-table td { text-align: left; padding: 0.4rem 0.6rem; border: 1px solid var(--border); }
-.batch-table thead th { background: var(--surface); }

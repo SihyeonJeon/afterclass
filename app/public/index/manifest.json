@@ -257,20 +257,20 @@
     "fe",
     "ff"
   ],
-  "entryCount": 9478,
+  "entryCount": 15499,
   "buildDate": "2026-12-03",
   "complete": true,
   "missing": [],
   "totalsByType": {
-    "python": 4467,
-    "python3": 3009,
-    "html": 737,
-    "glowscript": 417,
-    "blocks": 62,
-    "pygame": 222,
-    "music": 106,
-    "java": 368,
-    "R": 90
+    "python": 7601,
+    "python3": 4457,
+    "html": 1103,
+    "glowscript": 1122,
+    "blocks": 113,
+    "pygame": 329,
+    "music": 220,
+    "java": 456,
+    "R": 98
   },
   "captureCutoff": "20260831000000"
 }

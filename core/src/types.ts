@@ -7,7 +7,7 @@ export type TypeSegment =
   | "blocks" | "pygame" | "music" | "java" | "R";
 
 export interface EmbedReference {
-  trinketId: string;                 // 10 or 12 lowercase hex chars
+  trinketId: string;                 // 10, 12 or 24 lowercase hex chars
   typeSegment: TypeSegment | "unrecognized" | "unspecified";
   rawTypeSegment?: string;           // original text when unrecognized
   occurrenceCount: number;           // >= 1

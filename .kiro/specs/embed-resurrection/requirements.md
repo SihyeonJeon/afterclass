@@ -16,7 +16,7 @@ The requirements below do not assume any of the unknown figures.
 
 - **App**: The Embed Resurrection static web app, including the paste interface, results list, runner and report.
 - **Embed_Reference**: A single occurrence of a Trinket embed in pasted text, consisting of a type segment and an ID, and optionally the original URL and its query string.
-- **Trinket_ID**: A hexadecimal identifier of 10 or 12 characters (`[0-9a-f]`) that names one trinket.
+- **Trinket_ID**: A hexadecimal identifier of 10, 12 or 24 characters (`[0-9a-f]`) that names one trinket. The 24-character form is a database object ID found in `sharePage=true` addresses.
 - **Type_Segment**: The path segment after `/embed/` naming the trinket type. Recognized values are `python`, `python3`, `html`, `glowscript`, `blocks`, `pygame`, `music`, `java` and `R`.
 - **Reference_Parser**: The component in `core/` that finds Embed_References in pasted text.
 - **Capture_Index**: The prebuilt, sharded set of files under `app/public/index/` that maps a Trinket_ID to its type, newest capture timestamp and original URL. The Capture_Index holds locations only and no lesson content.
@@ -77,14 +77,14 @@ The requirements below do not assume any of the unknown figures.
 1. WHEN pasted text contains a URL of the form `http(s)://trinket.io/embed/<Type_Segment>/<Trinket_ID>`, THE Reference_Parser SHALL return an Embed_Reference with that Type_Segment and Trinket_ID.
 2. WHEN a URL in pasted text carries a query string or a fragment after the Trinket_ID, THE Reference_Parser SHALL return the same Type_Segment and Trinket_ID as for the URL without them.
 3. WHEN a URL in pasted text uses the scheme `http` or the scheme `https`, THE Reference_Parser SHALL treat both as the same embed.
-4. WHEN pasted text consists of a bare Trinket_ID of exactly 10 or exactly 12 hexadecimal characters, THE Reference_Parser SHALL return an Embed_Reference with that Trinket_ID and an unspecified Type_Segment.
+4. WHEN pasted text consists of a bare Trinket_ID of exactly 10, exactly 12 or exactly 24 hexadecimal characters, THE Reference_Parser SHALL return an Embed_Reference with that Trinket_ID and an unspecified Type_Segment.
 5. WHEN pasted text contains several embeds, THE Reference_Parser SHALL return one Embed_Reference per distinct Type_Segment and Trinket_ID pair, in order of first appearance.
 6. WHEN the same Type_Segment and Trinket_ID pair appears more than once in pasted text, THE Reference_Parser SHALL return one Embed_Reference for that pair and record the number of occurrences.
 7. WHEN pasted text contains HTML iframe markup or Markdown link syntax around an embed URL, THE Reference_Parser SHALL return the embed URL without the surrounding markup characters.
 8. WHEN the Type_Segment is one of `python`, `python3`, `html`, `glowscript`, `blocks`, `pygame`, `music`, `java` or `R`, THE Reference_Parser SHALL return the Type_Segment unchanged.
 9. IF the Type_Segment in an embed URL is not one of the recognized values, THEN THE Reference_Parser SHALL return the Embed_Reference with the Type_Segment marked `unrecognized` and the original segment text preserved.
 10. IF pasted text contains no Embed_Reference, THEN THE Reference_Parser SHALL return an empty list.
-11. IF a hexadecimal run in pasted text has a length other than 10 or 12 characters or is part of a longer alphanumeric word, THEN THE Reference_Parser SHALL not return that run as a bare Trinket_ID.
+11. IF a hexadecimal run in pasted text has a length other than 10, 12 or 24 characters or is part of a longer alphanumeric word, THEN THE Reference_Parser SHALL not return that run as a bare Trinket_ID.
 12. FOR ALL arbitrary input strings, THE Reference_Parser SHALL return a result without throwing an error.
 13. FOR ALL lists of valid Embed_References, formatting the list into text and parsing the text SHALL return an equivalent list (round-trip property).
 
@@ -512,6 +512,61 @@ Measured background: an outside re-check ran seven real lessons through the buil
 1. THE Fetch_Proxy SHALL cache successful responses, SHALL rate limit each client, SHALL cap the upstream body size, SHALL be an Allow_List-only fetch (no open relay), SHALL run locally for tests and SHALL deploy as a Cloudflare Worker with steps in `proxy/README.md`.
 2. THE App SHALL be fully usable through the Manual_Adapter when no proxy is configured.
 3. THE Verify_Script SHALL cover: a lookup of one ID present in the built Capture_Index (status only, no lesson fetched or stored), the Live_Check wording for found, nothing found and unavailable with the network call mocked, and the Fidelity_Fixtures of Requirements 22 and 23.
+
+### Requirement 28: Carry the asset addresses real captures contain
+
+**User Story:** As a teacher whose lesson draws uploaded images, I want the archived images to be requested when I switch the mode on, so that the sketch can draw.
+
+Measured background: all 24 real asset addresses seen so far are 133 characters and have one shape, `https://trinket.io/proxy/https://trinket-user-assets.trinket.io/<40 hex>-<40 hex>.<extension>`. One real lesson has 21 assets. Build f087503 dropped every asset address longer than 100 code points, so no image request was ever made.
+
+#### Acceptance Criteria
+
+1. THE Fragment_Codec SHALL keep an asset reference whose address is up to 300 code points long, and SHALL keep at least 40 asset references per lesson.
+2. THE Fragment_Codec SHALL write an address of the known shape above in a compact form (the two hex runs and the extension) and expand it on decoding to exactly the original text. An address of any other shape SHALL be written in full.
+3. THE Fragment_Codec SHALL still drop a reference whose address exceeds 300 code points, because a cut address names a different file.
+4. FOR ALL lists of references, encoding then decoding SHALL return the same names and addresses when each is within the limits (round-trip property, covering both shapes).
+5. A lesson with 21 assets of the known shape and a lesson file of 3,000 characters SHALL encode within the Fragment_Limit, and `docs/fragment-encoding.md` SHALL record the measured length.
+6. THE project fixtures that carry asset references SHALL use addresses of the known shape and length.
+7. THE browser verification SHALL open a Replacement_URL for a lesson with real-shape asset addresses, turn Archived_Image_Mode on, and assert that a request to `web.archive.org/web/<timestamp>im_/<address>` is made for each used asset (answered by the test, not the network), that the sketch finishes, and that the canvas holds drawn pixels.
+
+### Requirement 29: Read 24-character Trinket IDs
+
+**User Story:** As a teacher whose embed address carries a long ID, I want it looked up like any other.
+
+Measured background: the index build saw 6,021 distinct 24-character IDs that the parser could not read (python 3,134, python3 1,448, glowscript 705, html 366, java 88, pygame 107, music 114, blocks 51, R 8).
+
+#### Acceptance Criteria
+
+1. THE Reference_Parser SHALL read a Trinket_ID of 10, 12 or 24 lowercase hex characters, in an address and as a bare ID, with the boundary rules of Requirement 1.
+2. THE Index_Builder SHALL write an entry for an eligible row whose ID has 24 characters, and THE shard decoder, the Index_Lookup and the capture URL builder SHALL accept it.
+3. THE index SHALL be rebuilt from the cached CDX pages without a new request to the archive, and `docs/index-build.md` SHALL record the entry count before and after, per type.
+4. THE tests SHALL cover a 24-character ID in the parser (properties included), the row decision, the shard tuple, the lookup and the capture URL.
+
+### Requirement 30: Show a lesson coming back, and say what the visitor must do
+
+**User Story:** As a judge or a teacher opening the page, I want to see within seconds what the app does, and for a real lesson I want to know exactly which steps are mine.
+
+#### Acceptance Criteria
+
+1. THE first screen SHALL offer a control labelled "Watch a demonstration" that, with no network request, takes a dead embed address written for this project through the same stages as a real embed: parse, look-up in a bundled demo index, read the bundled demo capture through a Capture_Adapter, extract the lesson, run it in the Runner, and build the Replacement_URL.
+2. THE demonstration SHALL state in text, wherever its result is shown, that the lesson was written for this project as a demonstration and is not a recovered lesson, and its capture SHALL carry `"__fixture": true`.
+3. THE demonstration SHALL show each stage with its state (waiting, done, failed) in an ordered list, and SHALL show the drawing within the Runner without the visitor pasting anything.
+4. THE paste area for the visitor's own embeds SHALL stay the first and primary control, and the demonstration SHALL not read or write the Capture_Index of real embeds.
+5. WHEN a recoverable real embed is selected and no proxy is configured, THE App SHALL show the manual steps as a numbered list with a state for each (to do, done), where "open the capture" becomes done when the visitor has activated the link, "copy the page source" is shown as the visitor's own step, and "paste" becomes done when a lesson was read or failed when the text held none.
+6. THE App SHALL set all user-facing wording to say what was found, what was not and what the visitor must do, and SHALL not state any figure beyond the measured ones.
+7. THE App SHALL use one typeface vendored under `app/public/fonts/` with its licence text, listed in `THIRD_PARTY_NOTICES.md`, and SHALL load no font or style from another origin.
+8. THE theme SHALL keep body text at contrast 4.5:1 or more and control boundaries at 3:1 or more (checked by the contrast test), a visible focus indicator, a 320 px wide layout without horizontal scrolling, and no animation under `prefers-reduced-motion: reduce`.
+9. THE only animation SHALL be a "frame coming back to life" transition on the demonstration and recovery result (a frame drawn dead, then lit), and it SHALL not run when a lesson is merely listed.
+10. THE verification SHALL save screenshots at 1280x800 and 390x844 under `docs/screens/` of the first screen, the finished demonstration, a real indexed ID waiting for the manual paste, a lesson that cannot run here, and the standalone Runner opened from a Replacement_URL.
+
+### Requirement 31: Documentation, one product name, CI, and the end-to-end check
+
+#### Acceptance Criteria
+
+1. THE product name SHALL be defined in one configuration constant that the UI and the docs build read, and the live URL SHALL appear in exactly one marked line of `README.md`.
+2. THE `README.md` SHALL state what the project is and for whom; the measured numbers with their scope (60 sampled, 41 answered, 9 usable; index totals per type and the Capture_Cutoff; the fixture-based engine table, with no claim about real lessons beyond what is measured); how to use it (manual path first); what leaves the browser; how to run, test, rebuild the index and deploy the proxy; the licence and third-party notices; that recovered lessons belong to their authors, that the Internet Archive's terms of use govern its captures, that whoever recovers a lesson is responsible for having the right to reuse it; and a credit to the Internet Archive's Wayback Machine.
+3. THE CI workflow SHALL run typecheck, test and build on push and pull request, and the Pages workflow SHALL deploy `dist/` from `main` with the official Pages actions, every action pinned to a version.
+4. THE single Playwright check SHALL paste a fixture embed, see `recoverable`, supply the fixture capture, run the lesson, read the Replacement_URL, open it in a fresh page and confirm no request for lesson data, and SHALL be excluded from `npm test`.
 
 ## Non-Goals
 

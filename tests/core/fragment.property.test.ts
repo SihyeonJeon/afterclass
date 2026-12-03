@@ -1,9 +1,12 @@
 import { describe, it, expect } from "vitest";
+import { deflateSync, strToU8 } from "fflate";
 import fc from "fast-check";
 import {
   MAX_ASSET_NAMES,
   MAX_ASSET_REFERENCES,
   MAX_ASSET_REFERENCE_FIELD_LENGTH,
+  MAX_ASSET_REFERENCE_URL_LENGTH,
+  FRAGMENT_LENGTH_LIMIT,
   MAX_ASSET_NAME_LENGTH,
   decodeFragment,
   encodeFragment,
@@ -159,12 +162,13 @@ describe("asset references and the image-mode flag", () => {
     );
   });
 
-  it("applies the caps: at most 20 references, and an over-long field drops its entry", () => {
+  it("applies the caps: at most MAX_ASSET_REFERENCES references, and an over-long name or address drops its entry", () => {
     const many = Array.from({ length: MAX_ASSET_REFERENCES + 5 }, (_, i) => ({ name: `n${i}`, url: `https://x.invalid/${i}` }));
     const r = decodeFragment(encodeFragment({ ...base, assetReferences: many }));
     expect(r.ok && r.payload.assetReferences?.length).toBe(MAX_ASSET_REFERENCES);
-    const long = { name: "ok", url: "u".repeat(MAX_ASSET_REFERENCE_FIELD_LENGTH + 1) };
-    const r2 = decodeFragment(encodeFragment({ ...base, assetReferences: [long, { name: "b", url: "c" }] }));
+    const long = { name: "ok", url: "u".repeat(MAX_ASSET_REFERENCE_URL_LENGTH + 1) };
+    const longName = { name: "n".repeat(MAX_ASSET_REFERENCE_FIELD_LENGTH + 1), url: "c" };
+    const r2 = decodeFragment(encodeFragment({ ...base, assetReferences: [long, longName, { name: "b", url: "c" }] }));
     expect(r2.ok && r2.payload.assetReferences).toEqual([{ name: "b", url: "c" }]);
   });
 
@@ -182,5 +186,102 @@ describe("asset references and the image-mode flag", () => {
     // The encoder drops malformed entries instead of failing, so the decoded payload has none.
     const r = decodeFragment(json({ ...base, assetReferences: [{ name: 1, url: 2 }, "x"] }));
     expect(r.ok && r.payload.assetReferences).toBeUndefined();
+  });
+});
+
+describe("real asset addresses (Req 28)", () => {
+  // The one shape every real capture seen so far uses: 133 characters.
+  // The runs are 32 or 40 characters: the stated length (133) fits 32 + 32, the stated runs (40) give 149.
+  const hex40 = fc.oneof(fc.stringMatching(/^[0-9a-f]{40}$/), fc.stringMatching(/^[0-9a-f]{32}$/));
+  const ext = fc.constantFrom("png", "jpg", "jpeg", "gif", "svg", "webp");
+  const realUrl = fc
+    .tuple(hex40, hex40, ext)
+    .map(([a, b, e]) => `https://trinket.io/proxy/https://trinket-user-assets.trinket.io/${a}-${b}.${e}`);
+  const base = { files: [], name: "n", language: "python", captureTimestamp: "20200102030405", originalUrl: "" };
+
+  it("the measured length of 133 characters is two 32-character runs; two 40-character runs give 149", () => {
+    const make = (n: number): string => `https://trinket.io/proxy/https://trinket-user-assets.trinket.io/${"a".repeat(n)}-${"b".repeat(n)}.png`;
+    expect(make(32).length).toBe(133);
+    expect(make(40).length).toBe(149);
+  });
+
+  it("round trips real-shape and other addresses together, in order", () => {
+    // Feature: embed-resurrection, Property 22: Fragment round trip preserves asset references and the image-mode flag
+    fc.assert(
+      fc.property(
+        fc.array(fc.tuple(fc.string({ maxLength: 20 }), fc.oneof(realUrl, fc.webUrl())), { minLength: 1, maxLength: MAX_ASSET_REFERENCES }),
+        (pairs) => {
+          const refs = pairs
+            .map(([name, url]) => ({ name: name.normalize(), url }))
+            .filter((r) => Array.from(r.url).length <= MAX_ASSET_REFERENCE_URL_LENGTH);
+          const r = decodeFragment(encodeFragment({ ...base, assetReferences: refs, archivedImageMode: true }));
+          expect(r.ok && r.payload.assetReferences).toEqual(refs.length > 0 ? refs : undefined);
+        },
+      ),
+      { numRuns: 100 },
+    );
+  });
+
+  it("an address that only looks like the known shape is written in full and comes back unchanged", () => {
+    const lookalikes = [
+      `https://trinket.io/proxy/https://trinket-user-assets.trinket.io/${"A".repeat(40)}-${"b".repeat(40)}.png`,
+      `https://trinket.io/proxy/https://trinket-user-assets.trinket.io/${"a".repeat(40)}-${"b".repeat(40)}.png?x=1`,
+      `https://trinket.io/proxy/https://trinket-user-assets.trinket.io/${"a".repeat(39)}-${"b".repeat(40)}.png`,
+    ];
+    const refs = lookalikes.map((url, i) => ({ name: `n${i}.png`, url }));
+    const r = decodeFragment(encodeFragment({ ...base, assetReferences: refs }));
+    expect(r.ok && r.payload.assetReferences).toEqual(refs);
+  });
+
+  it("a hand-made compact entry that does not match the shape is rejected, not expanded", () => {
+    const wire = (entry: unknown): string => {
+      const json = JSON.stringify({ files: [], name: "n", language: "python", captureTimestamp: "20200102030405", originalUrl: "", assetReferences: [entry] });
+      const bytes = deflateSync(strToU8(json));
+      let bin = "";
+      for (const b of bytes) bin += String.fromCharCode(b);
+      return "1" + btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    };
+    const ok = decodeFragment(wire({ name: "a.png", k: `${"a".repeat(32)}-${"b".repeat(32)}`, e: "png" }));
+    expect(ok.ok && ok.payload.assetReferences?.[0]?.url).toBe(
+      `https://trinket.io/proxy/https://trinket-user-assets.trinket.io/${"a".repeat(32)}-${"b".repeat(32)}.png`,
+    );
+    for (const bad of [
+      { name: "a", k: "../../evil", e: "png" },
+      { name: "a", k: `${"a".repeat(32)}-${"b".repeat(32)}/../x`, e: "png" },
+      { name: "a", k: `${"a".repeat(32)}-${"b".repeat(32)}`, e: "png?x" },
+    ]) {
+      const r = decodeFragment(wire(bad));
+      expect(r.ok).toBe(false);
+    }
+  });
+
+  it("21 real-length assets and a 3,000 character lesson file fit the fragment limit (measured, see docs/fragment-encoding.md)", () => {
+    // Deterministic pseudo-random hex stands in for real, incompressible identifiers.
+    let seed = 12345;
+    const hex = (n: number): string => {
+      let out = "";
+      for (let i = 0; i < n; i++) {
+        seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+        out += "0123456789abcdef"[(seed >> 16) & 15];
+      }
+      return out;
+    };
+    const refs = Array.from({ length: 21 }, (_, i) => ({
+      name: `sprite-${i}.png`,
+      url: `https://trinket.io/proxy/https://trinket-user-assets.trinket.io/${hex(32)}-${hex(32)}.png`,
+    }));
+    const code = Array.from({ length: 100 }, (_, i) => `x${i} = loadImage('sprite-${i % 21}.png')  # step ${i}`).join("\n").slice(0, 3000);
+    const payload = {
+      ...base,
+      files: [{ name: "main.py", content: code }],
+      assetNames: refs.map((r) => r.name),
+      assetReferences: refs,
+      archivedImageMode: true,
+    };
+    const fragment = encodeFragment(payload);
+    const d = decodeFragment(fragment);
+    expect(d.ok && d.payload.assetReferences).toEqual(refs);
+    expect(fragment.length).toBeLessThanOrEqual(FRAGMENT_LENGTH_LIMIT);
+    console.log(`21 assets + ${code.length} characters of code: fragment length ${fragment.length}`);
   });
 });

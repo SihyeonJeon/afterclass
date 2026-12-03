@@ -38,3 +38,7 @@ export function assetNamesForNote(names: readonly string[] | undefined, omitted:
   for (let i = 0; i < extra; i++) out.push("");
   return out;
 }
+
+/** What the Runner says about a lesson written for this project (Req 30.2). */
+export const DEMO_PROVENANCE_TEXT =
+  "This is a demonstration lesson written for this project. It is not a recovered lesson and it was not captured by the Internet Archive.";

@@ -12,7 +12,11 @@ import { decodeShard, decodeShardTuple } from "../../core/src/index-lookup";
 
 const ROOT = join(__dirname, "..", "..");
 const FIXTURE_DIR = join(ROOT, "tests", "fixtures");
-const INDEX_DIRS = [join(ROOT, "app", "public", "index"), join(ROOT, "tests", "fixtures", "index")];
+const INDEX_DIRS = [
+  join(ROOT, "app", "public", "index"),
+  join(ROOT, "tests", "fixtures", "index"),
+  join(ROOT, "app", "public", "demo", "index"),
+];
 
 const MARKER = "trinketObject";
 const MARKER_KEY = '"__fixture":true';
@@ -188,5 +192,18 @@ describe("repository scan", () => {
       ),
     );
     expect(bad).toEqual([]);
+  });
+
+  it("the demonstration capture is a marked fixture and its copy under app/public/demo/ is identical", () => {
+    const a = readFileSync(join(ROOT, "tests", "fixtures", "demo", "capture.html"), "utf8");
+    const b = readFileSync(join(ROOT, "app", "public", "demo", "capture.html"), "utf8");
+    expect(b).toBe(a);
+    expect(a).toContain('trinketObject = {"__fixture":true');
+    expect(findMarkerProblems(a)).toEqual([]);
+    for (const f of ["manifest.json", "de.json"]) {
+      expect(readFileSync(join(ROOT, "app", "public", "demo", "index", f), "utf8")).toBe(
+        readFileSync(join(ROOT, "tests", "fixtures", "demo", "index", f), "utf8"),
+      );
+    }
   });
 });
