@@ -5,10 +5,10 @@
  */
 
 /** The public name shown in the page and in the documentation. */
-export const PRODUCT_NAME = "Embed Resurrection";
+export const PRODUCT_NAME = "Afterclass";
 
 /** One line the visitor can use to say what the product is. */
-export const PRODUCT_TAGLINE = "Bring dead Trinket embeds back from the Internet Archive, when it kept a copy.";
+export const PRODUCT_TAGLINE = "Trinket lessons that carry on after the service ended: dead embeds brought back from the Internet Archive, when it kept a copy.";
 
 /**
  * Where the site is published. `undefined` until the address is known; the README then says the

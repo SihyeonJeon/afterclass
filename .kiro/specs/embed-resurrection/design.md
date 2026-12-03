@@ -2,7 +2,7 @@
 
 ## Overview
 
-Embed Resurrection is a static, client-side web app plus two small satellite programs (a Node index builder and a serverless fetch proxy) that share a pure TypeScript core. The app lets a visitor paste a dead Trinket embed reference, looks up whether an archived copy exists in a prebuilt index, retrieves that archive through a pluggable adapter, extracts the lesson safely from the archived page, runs it in an isolated Skulpt sandbox, and produces a self-contained replacement link that needs no server.
+Afterclass is a static, client-side web app plus two small satellite programs (a Node index builder and a serverless fetch proxy) that share a pure TypeScript core. The app lets a visitor paste a dead Trinket embed reference, looks up whether an archived copy exists in a prebuilt index, retrieves that archive through a pluggable adapter, extracts the lesson safely from the archived page, runs it in an isolated Skulpt sandbox, and produces a self-contained replacement link that needs no server.
 
 Everything that can be a pure function — parsing, extraction, URL building, fragment encoding, index lookup, allow-listing — lives in `core/` with no DOM or network dependency, so it can be property-tested with fast-check and reused unmodified by the app, the proxy and the build script.
 

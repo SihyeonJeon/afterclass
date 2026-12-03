@@ -259,7 +259,7 @@ async function recoverInApp(
 
   const row = page.locator(".result-row");
   await row.first().waitFor();
-  const badge = await row.first().locator(".badge").textContent();
+  const badge = await row.first().locator(".status-word").textContent();
   const rowText = (await row.first().textContent()) ?? "";
   if (!check(`${fx.name}: lookup shows exactly one status "recoverable"`, (await row.count()) === 1 && badge === "recoverable", `rows=${await row.count()} badge=${badge}`)) {
     return undefined;
@@ -549,16 +549,25 @@ async function phoneScenario(browser: Browser, appOrigin: string, sample: Recove
     await overflow("empty state", page);
 
     const seen: string[] = [];
-    for (let i = 0; i < 4; i++) {
+    let jump = 0;
+    for (let i = 0; i < 5; i++) {
+      if (i === 4 && jump === 0) break;
       await page.keyboard.press("Tab");
-      seen.push(await activeDescription(page));
+      const d = await activeDescription(page);
+      // On a phone the masthead has a jump link to the demonstration after the skip link; it is checked here and then left out.
+      if (i === 1 && d.startsWith("a|No embed at hand?")) {
+        check("on a phone the jump link to the demonstration follows the skip link", true);
+        jump = 1;
+        continue;
+      }
+      if (seen.length < 4) seen.push(d);
     }
     check("Tab order starts with the skip link", seen[0]?.startsWith("a|Skip to main content") === true, seen.join(" > "));
     check("Tab order then reaches the paste box", seen[1]?.startsWith("textarea#paste-input") === true, seen.join(" > "));
     check("Tab order then reaches the look-up button", seen[2]?.startsWith("button#paste-submit") === true, seen.join(" > "));
     check("Tab order then reaches the sample button", seen[3]?.startsWith("button#paste-sample") === true, seen.join(" > "));
 
-    for (let i = 0; i < 3; i++) await page.keyboard.press("Shift+Tab"); // back to the skip link
+    for (let i = 0; i < 3 + jump; i++) await page.keyboard.press("Shift+Tab"); // back to the skip link
     await page.keyboard.press("Enter"); // skip link
     const focusedMain = await page.evaluate(() => document.activeElement?.id);
     check("Skip link moves focus to #main", focusedMain === "main", String(focusedMain));
@@ -624,6 +633,55 @@ async function phoneScenario(browser: Browser, appOrigin: string, sample: Recove
 const ODDS_TEXT =
   "Of 60 embed IDs sampled from public GitHub files, the archive answered for 41, and 9 of those 41 had a usable capture.";
 
+/** The one-click demonstration (Req 30.1-30.4, 30.9): no network beyond the page's own files. */
+async function demoScenario(browser: Browser, origin: string): Promise<void> {
+  group("Demonstration (no network, same pipeline, labelled)");
+  const s = await newSession(browser, [origin], { block: true });
+  const page = await s.context.newPage();
+  await step("demonstration", async () => {
+    await page.goto(`${origin}/`);
+    const firstButtons = await page.locator("main button").evaluateAll((bs) => bs.map((b) => b.id));
+    check("the paste controls come before the demonstration button", firstButtons.indexOf("paste-submit") >= 0 && firstButtons.indexOf("paste-submit") < firstButtons.indexOf("demo-start"), firstButtons.join(","));
+    const before = s.requests.length;
+    const started = Date.now();
+    await page.locator("#demo-start").click();
+    await page.locator('#demo-stages-mount [data-stage="link"][data-state="done"]').waitFor({ timeout: 30_000 });
+    await page.locator('#demo-stages-mount [data-stage="run"][data-state="done"]').waitFor({ timeout: 30_000 });
+    const seconds = (Date.now() - started) / 1000;
+    const states = await page.locator("#demo-stages-mount [data-stage]").evaluateAll((ls) => ls.map((l) => `${(l as HTMLElement).dataset.stage}=${(l as HTMLElement).dataset.state}`));
+    check(`all six stages are done, in order (${seconds.toFixed(1)} s)`, states.join(",") === "parse=done,lookup=done,capture=done,extract=done,run=done,link=done", states.join(","));
+    const during = s.requests.slice(before).map((u) => new URL(u).pathname);
+    check("the demonstration reads only demo/ files and app assets, never the real index", during.some((p) => p.endsWith("/demo/capture.html")) && during.some((p) => p.includes("/demo/index/")) && !during.some((p) => /\/index\//.test(p) && !p.includes("/demo/index/")), during.join(" "));
+    const runner = page.frameLocator("#demo-mount iframe");
+    const drawn = (await runner.locator("#lesson-title").evaluate(
+      `(() => { let n = 0; for (const c of document.querySelectorAll("#turtle canvas")) { const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; for (let i = 3; i < d.length; i += 4) if (d[i] > 0) n++; } return n; })()`,
+    )) as number;
+    check("the turtle drawing has pixels", drawn > 500, `drawn=${drawn}`);
+    check("the runner frame is lit after the lesson loaded", (await page.locator("#demo-mount .runner-mount").getAttribute("data-state")) === "lit");
+    const text = ((await page.locator("#demo-section").textContent()) ?? "").replace(/\s+/g, " ");
+    check("the result says it is a demonstration written for this project, not a recovered lesson", text.includes("The lesson was written for this project. It is not a recovered lesson"));
+    check("the demonstration never calls itself recovered or archived", !/recovered copy|archived copy by its original author/i.test(text), text.slice(0, 200));
+    const link = await page.locator("#demo-mount .replacement textarea").first().inputValue();
+    const p2 = await s.context.newPage();
+    await p2.goto(link);
+    await p2.locator("#prov-text").waitFor();
+    const prov = (await p2.locator("#prov-text").textContent()) ?? "";
+    check("its replacement link opens a Runner that says it is a demonstration", prov.includes("demonstration lesson written for this project") && !(await p2.locator("#prov-link").isVisible()), prov);
+  });
+  assertSessionClean("demonstration", s, [origin]);
+  await s.context.close();
+
+  const r = await newSession(browser, [origin], { block: true });
+  const page3 = await r.context.newPage();
+  await page3.emulateMedia({ reducedMotion: "reduce" });
+  await step("demonstration, reduced motion", async () => {
+    await page3.goto(`${origin}/`);
+    const anim = await page3.locator(".tombstone").evaluate((e) => getComputedStyle(e, "::after").animationName);
+    check("with reduced motion the dead-frame grain does not move", anim === "none", anim);
+  });
+  await r.context.close();
+}
+
 async function firstScreenScenario(browser: Browser, origin: string): Promise<void> {
   group("First screen wording");
   const s = await newSession(browser, [origin]);
@@ -671,7 +729,7 @@ async function realIndexScenario(browser: Browser, origin: string): Promise<void
     await page.locator("#paste-submit").click();
     const row = page.locator(".result-row");
     await row.first().waitFor();
-    const badge = (await row.first().locator(".badge").textContent()) ?? "";
+    const badge = (await row.first().locator(".status-word").textContent()) ?? "";
     const note = (await row.first().locator(".result-note").textContent()) ?? "";
     check(`indexed ID ${hit.id} (${hit.type}, ${hit.timestamp.slice(0, 8)}) shows exactly one status: recoverable`, (await row.count()) === 1 && badge === "recoverable", `rows=${await row.count()} badge=${badge}`);
     check("the note says an archived capture exists in the index and has not been retrieved", note.includes("exists in the index") && note.includes("not been retrieved"), note);
@@ -691,8 +749,8 @@ async function realIndexScenario(browser: Browser, origin: string): Promise<void
     await p2.goto(`${origin}/`);
     await p2.locator("#paste-sample").click();
     await p2.locator(".result-row").first().waitFor();
-    await p2.locator(".result-row .badge").nth(2).waitFor();
-    const badges = await p2.locator(".result-row .badge").allTextContents();
+    await p2.locator(".result-row .status-word").nth(2).waitFor();
+    const badges = await p2.locator(".result-row .status-word").allTextContents();
     check(`sample shows recoverable for its indexed IDs and one more status for the made-up one (${badges.join(", ")})`, badges.filter((b) => b === "recoverable").length >= 2 && badges.length >= 3, badges.join(","));
   });
   await s2.context.close();
@@ -744,7 +802,7 @@ async function liveCheckScenario(browser: Browser, origin: string): Promise<void
     await page.locator("#paste-submit").click();
     await page.locator(".result-row").nth(3).waitFor();
     const row = (id: string) => page.locator(".result-row", { hasText: id });
-    const badge = async (id: string) => (await row(id).locator(".badge").textContent()) ?? "";
+    const badge = async (id: string) => (await row(id).locator(".status-word").textContent()) ?? "";
     const note = async (id: string) => (await row(id).locator(".result-note").textContent()) ?? "";
 
     check("found by live check: status recoverable", (await badge(MISS_A)) === "recoverable", await badge(MISS_A));
@@ -834,6 +892,7 @@ async function main(): Promise<void> {
     await subPathScenario(browser, app.origin);
     await phoneScenario(browser, app.origin, recovered.find((r) => r.fx.name === "print-lesson"));
     await firstScreenScenario(browser, real.origin);
+    await demoScenario(browser, real.origin);
     await realIndexScenario(browser, real.origin);
     await liveCheckScenario(browser, real.origin);
   } finally {

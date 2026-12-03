@@ -21,7 +21,7 @@ const UA = buildUserAgent(undefined);
 
 describe("user agent and config", () => {
   it("names the project and holds no personal detail", () => {
-    expect(UA).toContain("embed-resurrection/");
+    expect(UA).toContain("afterclass/");
     expect(UA).not.toMatch(/@/);
   });
   it("adds the contact URL only when configured", () => {

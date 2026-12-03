@@ -1,5 +1,5 @@
 # Cloudflare Worker for the fetch proxy. Steps: proxy/README.md.
-name = "embed-resurrection-proxy"
+name = "afterclass-proxy"
 main = "src/worker.ts"
 compatibility_date = "2026-01-01"
 

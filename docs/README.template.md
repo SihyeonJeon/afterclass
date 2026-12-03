@@ -38,8 +38,9 @@ Most dead embeds cannot be recovered. The page says so for each one.
 1. Paste your embeds and choose "Look for these embeds". Each embed gets one status: recoverable, not captured, or
    lookup unavailable.
 2. For a recoverable embed choose "Recover this lesson" and do three steps by hand (each shows its state): open the
-   capture link, copy the page source, paste it into the box. This manual path needs nothing else and is the
-   default. If the site is built with a fetch proxy (below), the page fetches the capture itself.
+   capture link, copy the page source, paste it into the box. This manual path is how the published site works;
+   it needs nothing else. (Browsers cannot fetch archive captures directly, because the archive sends no CORS
+   headers. That is why the copy and paste step exists.)
 3. The lesson appears with its fidelity class and source (capture date, Wayback link, "archived copy by its original
    author"). Run it, then copy the replacement link or iframe snippet.
 
@@ -52,7 +53,6 @@ recovered lesson and is labelled as such.
 - For an embed not in the shipped index, one request to `https://archive.org/wayback/available` with the embed
   address and no cookies. This is the only third-party request the main page makes.
 - If you switch on archived images in the runner, requests for those images to `https://web.archive.org`.
-- If the site was built with a proxy, capture requests to that proxy.
 
 ## Run, test, rebuild, deploy
 
@@ -71,8 +71,10 @@ npm run build:index    # rebuild the capture index from the CDX API (slow; reads
 ```
 
 Rebuilding the index sends a `User-Agent` naming the project; set `CONTACT_URL` or `scripts/config.local.json`
-(gitignored) so it carries a contact address. The proxy is optional: see `proxy/README.md` (`npm run proxy:local`,
-and the Cloudflare Worker steps). GitHub Pages deploys `dist/` from `main` (`.github/workflows/pages.yml`).
+(gitignored) so it carries a contact address. `proxy/` holds an optional fetch proxy that would fetch captures for the visitor. **It is
+not deployed and the published site does not use it.** `proxy/README.md` describes how to run it locally and how
+someone could deploy it; a build only talks to a proxy when `VITE_PROXY_URL` is set, and the Pages workflow does
+not set it. GitHub Pages deploys `dist/` from `main` (`.github/workflows/pages.yml`).
 The product name and live address are set in `core/src/product.ts`.
 
 ## Licence and third-party notices

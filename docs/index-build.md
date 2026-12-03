@@ -23,7 +23,7 @@ complete). The app shows a notice naming `missing` when `complete` is false.
   `music`, `java`, `R`), first `showNumPages=true` for the page count, then pages `0` to `n-1`.
 - Query shape: `url=trinket.io/embed/<type>/&matchType=prefix&filter=statuscode:200&filter=mimetype:text/html&to=20260830235959&collapse=urlkey&sort=reverse&fl=original,timestamp,statuscode,mimetype&page=N`.
 - One request at a time, through `scripts/ia-client.ts`. The `User-Agent` is
-  `embed-resurrection/0.1.0 (open-source recovery of archived Trinket embeds)`, plus
+  `afterclass/0.1.0 (open-source recovery of archived Trinket embeds)`, plus
   `; +<contact URL>` when `CONTACT_URL` or `scripts/config.local.json` supplies one. No personal detail.
 - HTTP 502, 503, 504 and network failures retry with exponential backoff (5 s doubling to 120 s,
   at most 8 retries), then the page is recorded as missing. 502 was added to the retry list after

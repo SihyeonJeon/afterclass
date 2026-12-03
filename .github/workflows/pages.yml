@@ -25,10 +25,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      # Built without VITE_PROXY_URL: the published site uses the manual path only (proxy/ is not deployed).
       - run: npm run build
-        env:
-          # Optional fetch proxy (see proxy/README.md). Leave the variable unset for the manual path only.
-          VITE_PROXY_URL: ${{ vars.VITE_PROXY_URL }}
       - uses: actions/configure-pages@v5.0.0
       - uses: actions/upload-pages-artifact@v3.0.1
         with:

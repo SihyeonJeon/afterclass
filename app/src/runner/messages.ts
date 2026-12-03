@@ -11,7 +11,7 @@
  * the origin "null".
  */
 
-export const PROTOCOL = "embed-resurrection-runner";
+export const PROTOCOL = "afterclass-runner";
 export const PROTOCOL_VERSION = 1;
 
 /** Upper bound on a `load` fragment, well above FRAGMENT_LENGTH_LIMIT, to reject absurd messages early. */

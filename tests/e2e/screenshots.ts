@@ -7,7 +7,7 @@
  *   first-screen          the page as a visitor first sees it (viewport only)
  *   demo-finished         after "Watch a demonstration" (full page)
  *   real-id-waiting       an indexed real ID, selected, waiting for the manual paste (full page)
- *   cannot-run            a capture whose lesson cannot run here, read through the manual steps (full page)
+ *   cannot-run            a project-written capture that imports numpy (cannot run here), pasted through the manual steps
  *   notes-lesson          a python3 capture: runs with notes (full page)
  *   runner-standalone     the Runner opened from the demonstration's replacement link, after Run (full page)
  */
@@ -16,6 +16,19 @@ import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { chromium, type Page } from "@playwright/test";
 import { ROOT, serveDist } from "./serve-dist";
+import { wrapLessonInCapturePage } from "../../core/src/extract";
+
+/** A lesson written here for the "cannot run here" scene: it imports numpy, which no engine here has. */
+const CANNOT_RUN_CAPTURE = wrapLessonInCapturePage(
+  {
+    name: "Screenshot lesson: averages with numpy (written for this project)",
+    language: "python",
+    files: [{ name: "main.py", content: "import numpy as np\nmarks = np.array([12, 15, 9])\nprint(marks.mean())\n" }],
+    assetNames: [],
+    assetReferences: [],
+  },
+  { timestamp: "20250211183314", originalUrl: "https://trinket.io/embed/python/003d561957" },
+);
 
 const OUT = join(ROOT, "docs", "screens");
 const SIZES = [
@@ -32,7 +45,7 @@ async function lookUp(page: Page, text: string): Promise<void> {
   await page.locator(".result-row").first().waitFor();
 }
 
-async function manualCapture(page: Page, fixtureFile: string): Promise<void> {
+async function manualCapture(page: Page, fixtureFile: string, text?: string): Promise<void> {
   const area = page.locator(".lesson-panel textarea").first();
   await area.waitFor();
   // A paste event with the capture text, as the browser sends it when the visitor pastes.
@@ -40,7 +53,7 @@ async function manualCapture(page: Page, fixtureFile: string): Promise<void> {
     const data = new DataTransfer();
     data.setData("text/plain", text as string);
     el.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
-  }, readFileSync(join(CAPTURES, fixtureFile), "utf8"));
+  }, text ?? readFileSync(join(CAPTURES, fixtureFile), "utf8"));
 }
 
 async function main(): Promise<void> {
@@ -55,6 +68,12 @@ async function main(): Promise<void> {
       await context.route("https://web.archive.org/**", (r) => r.abort("failed"));
       await context.route("https://archive.org/**", (r) => r.abort("failed"));
       const snap = async (page: Page, name: string, fullPage: boolean): Promise<void> => {
+        // An iframe that was never in the viewport is not painted in a full-page shot, so show each one first.
+        for (const f of await page.locator("iframe").all()) {
+          await f.scrollIntoViewIfNeeded();
+          await page.waitForTimeout(400);
+        }
+        await page.evaluate("window.scrollTo(0, 0)");
         await page.waitForTimeout(900); // let the frame finish lighting up
         await page.screenshot({ path: join(OUT, `${name}-${size.tag}.png`), fullPage });
         const overflow = await page.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth");
@@ -83,8 +102,8 @@ async function main(): Promise<void> {
       await page.locator(".manual-steps").waitFor();
       await snap(page, "real-id-waiting", true);
 
-      // 4. a lesson that cannot run here (a fixture capture pasted for a real indexed ID)
-      await manualCapture(page, "unsupported-import-lesson.html");
+      // 4. a lesson that cannot run here (a capture page written in this script, pasted for a real indexed ID)
+      await manualCapture(page, "", CANNOT_RUN_CAPTURE);
       await page.locator(".fidelity-note").waitFor();
       await snap(page, "cannot-run", true);
 

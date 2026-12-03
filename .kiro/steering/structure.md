@@ -1,6 +1,6 @@
 # Structure
 
-Proposed layout. Nothing below exists yet except `.kiro/`. Keep to it; update this file if it changes.
+Layout of the Afterclass repository. Keep to it; update this file if it changes.
 
 ```
 .kiro/steering/        product.md, tech.md, structure.md
@@ -8,11 +8,14 @@ app/                   Vite web app (UI, runner, theme). Imports from core/ only
   index.html
   src/
     main.ts            entry
-    ui/                paste box, results list, status badges, provenance panel
+    config.ts          build-time config (proxy URL; unset in the submitted build)
+    ui/                paste box, results list, status words, step lists (stages.ts),
+                       demonstration (demo.ts), lesson panel, provenance, replacement
     runner/            Skulpt wrapper, engine loader (stock + fork), editor, output pane,
                        turtle canvas, Sense HAT emulator, Processing canvas, archived images
-    adapters/          manual.ts (paste/drop), proxy.ts (fetch via proxy), index-source.ts, live-check.ts
-    theme/             CSS, tokens, reduced-motion rules
+    adapters/          manual.ts (paste/drop), proxy.ts (optional, fetch via proxy), demo.ts (bundled
+                       demonstration capture and index), index-source.ts, live-check.ts
+    theme/             CSS, tokens, fonts.css, fonts/ (vendored woff2 + OFL texts), reduced-motion rules
   runner.html          static runner page; hosts the sandboxed lesson iframe
   public/
     index/             prebuilt capture-location index, sharded by ID prefix
@@ -20,8 +23,12 @@ app/                   Vite web app (UI, runner, theme). Imports from core/ only
     vendor/skulpt/     Skulpt 1.2.0 static assets (skulpt.min.js, skulpt-stdlib.js)
     vendor/skulpt-dist/ Trinket's Skulpt fork 0.11.1.34 (adopted for constructs only it runs)
     vendor/processing-sk/ processing.sk and Processing.js, used with the fork
+    demo/              demonstration capture + one-entry demo index (copy of tests/fixtures/demo/)
 core/                  Pure TypeScript library. No DOM, no network, no Node-only APIs.
   src/
+    product.ts         product name, tagline, live URL (the one place they are set)
+    ids.ts             Trinket ID shapes (10, 12 or 24 hex)
+    demo.ts            demonstration constants and notice
     parse-refs.ts      find embed URLs / bare IDs in pasted text
     extract.ts         trinketObject extraction from capture text (never executes it)
     fragment.ts        compress/encode and decode lesson code for URL fragment
@@ -40,7 +47,7 @@ scripts/               Node build scripts
   build-index.ts       CDX crawl -> app/public/index/ (manifest + shards)
   ia-client.ts         polite client: User-Agent, 2 concurrent, backoff, disk cache
   .cache/              gitignored response cache
-proxy/                 Serverless fetch proxy
+proxy/                 Optional serverless fetch proxy (not deployed; the app works without it)
   src/handler.ts       allow-list check + fetch + cache + rate limit + CORS headers
   src/worker.ts        Cloudflare Worker entry; src/local.ts runs it locally
   wrangler.toml, README.md   deployment steps
@@ -52,9 +59,10 @@ tests/
   fixtures/            original lessons, wrapped in trinketObject page shape
                        (index/: sample index for the fixture IDs, used by the e2e server only)
                        (runtime/: the Fidelity_Fixtures for the engine measurement)
-  e2e/                 browser checks: verify-app.ts (paste -> recover -> run -> replacement link),
+  e2e/                 browser checks: recover.spec.ts (the single Playwright check, npm run test:e2e),
+                       screenshots.ts (docs/screens/), serve-dist.ts, verify-app.ts (paste -> recover -> run -> replacement link),
                        verify-app.ts --runtime (engine table, Runner rows, regression checks)
-docs/                  encoding scheme, adapter contract, index format, index-build totals, fidelity notes
+docs/                  README.template.md, screens/, encoding scheme, adapter contract, index format, index-build totals, fidelity notes
 .github/workflows/     CI (test) and Pages deploy
 LICENSE                MIT
 README.md

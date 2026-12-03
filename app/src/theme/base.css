@@ -123,6 +123,8 @@ label { display: block; font-weight: 700; margin-bottom: 0.25rem; }
   color: var(--haunt-fg);
   text-shadow: 0 0 28px rgb(134 242 176 / 0.35);
 }
+.masthead .jump { margin: 0.9rem 0 0; font-weight: 700; }
+@media (min-width: 56rem) { .masthead .jump { display: none; } }
 .masthead .lead { margin: 0; max-width: 46rem; font-size: 1.15rem; color: var(--haunt-fg); }
 
 /* ---------- First screen: paste (primary) beside the dead screen ---------- */

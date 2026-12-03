@@ -1,4 +1,4 @@
-# Implementation Plan: Embed Resurrection
+# Implementation Plan: Afterclass
 
 ## Overview
 
@@ -324,29 +324,29 @@ Conventions for every task:
     - File: `tests/proxy/handler.test.ts`
     - _Requirements: 11.9, 12.2, 12.5, 12.6, 12.8_
 
-- [ ] 17. Write the required documentation
-  - [ ] 17.1 Write `docs/` files and `README.md`
+- [x] 17. Write the required documentation
+  - [x] 17.1 Write `docs/` files and `README.md`
     - `docs/adapter-contract.md`, `docs/index-format.md` (manifest, 2-hex shards, tuple layout, per-type CDX queries), `docs/fidelity.md` (per-type behaviour; the single CPython match stated as one measurement, not a guarantee)
     - Check `docs/fragment-encoding.md` from task 6.5 is complete; do not overwrite its measurements
     - `README.md`: what the project does, the 22 % sample figure with its sample size, the unknowns, how to run commands, the contact-URL config, the proxy deployment, the dependency justifications and the MIT licence
     - _Requirements: 6.9, 7.6, 10.10, 14.6_
 
-- [ ] 18. Add CI and Pages deploy
-  - [ ] 18.1 Create `.github/workflows/ci.yml`
+- [x] 18. Add CI and Pages deploy
+  - [x] 18.1 Create `.github/workflows/ci.yml`
     - Node 24, `npm ci`, `npm run typecheck`, `npm test`
     - _Requirements: 15.5_
 
-  - [ ] 18.2 Create `.github/workflows/pages.yml`
+  - [x] 18.2 Create `.github/workflows/pages.yml`
     - Build with `npm run build` and deploy `dist/` to GitHub Pages using the official Pages actions
     - _Requirements: 15.2, 15.5_
 
-- [ ] 19. Add the single end-to-end check
-  - [ ] 19.1 Create `playwright.config.ts` and `tests/e2e/recover.spec.ts`
+- [x] 19. Add the single end-to-end check
+  - [x] 19.1 Create `playwright.config.ts` and `tests/e2e/recover.spec.ts`
     - Serve the built site, paste a fixture embed reference, confirm status `recoverable`, supply the fixture capture through the Manual adapter, run the lesson and check its output, check the Replacement_URL and snippet are shown, then open the Replacement_URL in a fresh page and confirm the same lesson loads with no request for lesson data
     - Wired to `npm run test:e2e` only; excluded from `npm test`
     - _Requirements: 15.4, 7.2, 5.2_
 
-- [ ] 20. Final checkpoint
+- [x] 20. Final checkpoint
   - Ensure all tests pass, ask the user if questions arise.
 
 - [x] 21. Fidelity fixtures and the engine measurement harness (Requirements 16, 21)
@@ -554,40 +554,40 @@ Conventions for every task:
 - [x] 35. Final checkpoint for tasks 15, 16 and 29-34
   - Run `npm test`, `npm run typecheck`, `npm run build`, `npm run verify:runtime`; report what failed.
 
-- [ ] 36. Asset addresses survive the fragment (Requirement 28)
-  - [ ] 36.1 Raise the limits and add the compact form in `core/src/fragment.ts`; update `docs/fragment-encoding.md` with the measured length for 21 assets
+- [x] 36. Asset addresses survive the fragment (Requirement 28)
+  - [x] 36.1 Raise the limits and add the compact form in `core/src/fragment.ts`; update `docs/fragment-encoding.md` with the measured length for 21 assets
     - _Requirements: 28.1, 28.2, 28.3, 28.5_
-  - [ ] 36.2 Property and unit tests: round trip for both shapes, over-limit drop, 21-asset budget
+  - [x] 36.2 Property and unit tests: round trip for both shapes, over-limit drop, 21-asset budget
     - _Requirements: 28.4, 28.5_
-  - [ ] 36.3 Give `processing-loadimage` and the regression lesson addresses of the real shape and length; add the browser check that opens a Replacement_URL with the mode on, sees the `im_/` requests, a finished run and drawn pixels
+  - [x] 36.3 Give `processing-loadimage` and the regression lesson addresses of the real shape and length; add the browser check that opens a Replacement_URL with the mode on, sees the `im_/` requests, a finished run and drawn pixels
     - _Requirements: 28.6, 28.7_
 
-- [ ] 37. 24-character IDs (Requirement 29)
-  - [ ] 37.1 Parser, shard decoder, row decision, lookup and capture URL accept 24-character IDs; tests including properties
+- [x] 37. 24-character IDs (Requirement 29)
+  - [x] 37.1 Parser, shard decoder, row decision, lookup and capture URL accept 24-character IDs; tests including properties
     - _Requirements: 29.1, 29.2, 29.4_
-  - [ ] 37.2 Rebuild the index from the cache (no request) and record before and after in `docs/index-build.md`
+  - [x] 37.2 Rebuild the index from the cache (no request) and record before and after in `docs/index-build.md`
     - _Requirements: 29.3_
 
-- [ ] 38. Demonstration, guided steps, identity (Requirement 30)
-  - [ ] 38.1 Demo lesson, demo capture and demo index in fixtures, copied to `app/public/demo/`; copy-equality and marker tests
+- [x] 38. Demonstration, guided steps, identity (Requirement 30)
+  - [x] 38.1 Demo lesson, demo capture and demo index in fixtures, copied to `app/public/demo/`; copy-equality and marker tests
     - _Requirements: 30.1, 30.2_
-  - [ ] 38.2 Stage model (`app/src/ui/stages.ts`) with unit tests; demo driver; wiring in the first screen
+  - [x] 38.2 Stage model (`app/src/ui/stages.ts`) with unit tests; demo driver; wiring in the first screen
     - _Requirements: 30.1, 30.3, 30.4_
-  - [ ] 38.3 Numbered manual steps with states in the lesson panel
+  - [x] 38.3 Numbered manual steps with states in the lesson panel
     - _Requirements: 30.5, 30.6_
-  - [ ] 38.4 Typeface, tokens, theme, dead-frame transition; notices; contrast, reduced-motion and 320 px checks
+  - [x] 38.4 Typeface, tokens, theme, dead-frame transition; notices; contrast, reduced-motion and 320 px checks
     - _Requirements: 30.7, 30.8, 30.9_
-  - [ ] 38.5 Screenshots under `docs/screens/` and a list of what looks wrong
+  - [x] 38.5 Screenshots under `docs/screens/` and a list of what looks wrong
     - _Requirements: 30.10_
 
-- [ ] 39. Documentation, CI, Pages and the end-to-end check (tasks 17 to 20; Requirement 31)
-  - [ ] 39.1 Product name constant; README with the marked live URL line; docs files named in task 17
+- [x] 39. Documentation, CI, Pages and the end-to-end check (tasks 17 to 20; Requirement 31)
+  - [x] 39.1 Product name constant; README with the marked live URL line; docs files named in task 17
     - _Requirements: 31.1, 31.2_
-  - [ ] 39.2 `ci.yml` and `pages.yml` with pinned actions
+  - [x] 39.2 `ci.yml` and `pages.yml` with pinned actions
     - _Requirements: 31.3_
-  - [ ] 39.3 `tests/e2e/playwright.config.ts` and `tests/e2e/recover.spec.ts`
+  - [x] 39.3 `tests/e2e/playwright.config.ts` and `tests/e2e/recover.spec.ts`
     - _Requirements: 31.4_
-  - [ ] 39.4 Final checkpoint: `npm test`, `npm run typecheck`, `npm run build`, `npm run verify:runtime`, `npm run verify:app`, `npm run test:e2e`
+  - [x] 39.4 Final checkpoint: `npm test`, `npm run typecheck`, `npm run build`, `npm run verify:runtime`, `npm run verify:app`, `npm run test:e2e`
     - _Requirements: 31.4_
 
 ## Notes

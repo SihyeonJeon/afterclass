@@ -2,7 +2,7 @@
 
 ## Introduction
 
-Trinket (trinket.io) shut down on 31 August 2026. Lesson pages, course sites and open textbooks still contain iframes pointing at `https://trinket.io/embed/<type>/<id>`, and those iframes are dead. Embed Resurrection is a static web app that takes a dead embed URL, a bare Trinket ID, or a block of page text containing several embeds. For each reference it checks a prebuilt index of Internet Archive Wayback captures, recovers the lesson from the capture when one exists, runs the lesson in the browser, and produces a server-free replacement that a teacher can paste where the iframe was.
+Trinket (trinket.io) shut down on 31 August 2026. Lesson pages, course sites and open textbooks still contain iframes pointing at `https://trinket.io/embed/<type>/<id>`, and those iframes are dead. Afterclass is a static web app that takes a dead embed URL, a bare Trinket ID, or a block of page text containing several embeds. For each reference it checks a prebuilt index of Internet Archive Wayback captures, recovers the lesson from the capture when one exists, runs the lesson in the browser, and produces a server-free replacement that a teacher can paste where the iframe was.
 
 Context (measured or unknown, not a guarantee):
 - Measured: in a random sample of embeds found in public GitHub files, 9 of 41 (22 %) had an HTTP-200 capture, and all 9 contained the lesson object. Most dead embeds cannot be recovered.
@@ -14,7 +14,7 @@ The requirements below do not assume any of the unknown figures.
 
 ## Glossary
 
-- **App**: The Embed Resurrection static web app, including the paste interface, results list, runner and report.
+- **App**: The Afterclass static web app, including the paste interface, results list, runner and report.
 - **Embed_Reference**: A single occurrence of a Trinket embed in pasted text, consisting of a type segment and an ID, and optionally the original URL and its query string.
 - **Trinket_ID**: A hexadecimal identifier of 10, 12 or 24 characters (`[0-9a-f]`) that names one trinket. The 24-character form is a database object ID found in `sharePage=true` addresses.
 - **Type_Segment**: The path segment after `/embed/` naming the trinket type. Recognized values are `python`, `python3`, `html`, `glowscript`, `blocks`, `pygame`, `music`, `java` and `R`.

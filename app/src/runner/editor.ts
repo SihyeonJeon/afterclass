@@ -245,6 +245,8 @@ export function createEditor(options: EditorOptions = {}): Editor {
       boxSizing: 'border-box',
       width: '100%',
       minHeight: '12em',
+      // Tall enough for the lesson (up to 28 lines), so the code is not hidden behind a scroll bar.
+      height: `calc(${Math.min(28, Math.max(8, file.content.split('\n').length + 1)) * LINE_HEIGHT_EM}em + 2 * var(--editor-pad, 0.5em))`,
       margin: '0',
       padding: 'var(--editor-pad, 0.5em)',
       whiteSpace: 'pre',

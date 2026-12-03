@@ -20,7 +20,7 @@ function normaliseBase(raw: string | undefined): string {
 function cspPlugin(): Plugin {
   let dev = false;
   return {
-    name: 'embed-resurrection-csp',
+    name: 'afterclass-csp',
     configResolved(config) {
       dev = config.command === 'serve';
     },

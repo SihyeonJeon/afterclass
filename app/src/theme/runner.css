@@ -58,7 +58,9 @@ button:disabled { border-color: var(--border); color: var(--muted); cursor: not-
 .editor-tab { min-height: 2rem; padding: 0.2rem 0.8rem; border-width: 0 0 3px; border-radius: 0; }
 .editor-tab[aria-selected="true"] { border-bottom-color: var(--accent); font-weight: 700; }
 .editor-gutter { color: var(--muted); border-right: 1px solid var(--border); }
-.editor-area { border: 0; color: var(--fg); font-size: 0.95rem; }
+.editor-body { font-size: 0.95rem; }
+/* Same size as the gutter, so the line numbers and the lines stay level. */
+.editor-area { border: 0; color: var(--fg); font-size: inherit; }
 .editor-line-mark { background: var(--mark); }
 .editor-mark-status { margin: 0.25rem 0.5rem; color: var(--muted); }
 
@@ -104,3 +106,6 @@ button:disabled { border-color: var(--border); color: var(--muted); cursor: not-
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* No drawing yet: hide the empty "Turtle drawing" heading as well as the empty box. */
+.drawing-col section:has(> .turtle:empty) { display: none; }

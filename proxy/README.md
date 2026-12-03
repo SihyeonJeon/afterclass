@@ -6,7 +6,7 @@ the archive does not send, so the app can retrieve a capture without the visitor
 hand. **The app does not need it.** Without a proxy the app uses the manual path (open the capture,
 paste or drop the page source) and every feature works.
 
-It is not deployed by this repository. Nothing in `app/` calls it unless `VITE_PROXY_URL` is set at
+It is not deployed, and the published Afterclass site does not use it; it is kept as an optional component. Nothing in `app/` calls it unless `VITE_PROXY_URL` is set at
 build time.
 
 ## What it does and refuses
@@ -29,7 +29,7 @@ Other properties:
   nothing from the caller: no body, no cookies, no `Authorization`. Redirects are followed by hand, at
   most 3 times, and only to URLs the validator also accepts.
 - **Politeness.** At most 2 requests to the archive in flight per instance. 502, 503 and 504 retry twice with
-  500 ms then 1 s waits. The `User-Agent` is `embed-resurrection/0.1.0 (open-source recovery of archived Trinket embeds; +<CONTACT_URL>)`;
+  500 ms then 1 s waits. The `User-Agent` is `afterclass/0.1.0 (open-source recovery of archived Trinket embeds; +<CONTACT_URL>)`;
   the contact part appears only when `CONTACT_URL` is set.
 - **Cache.** A 200 is cached for a day (`caches.default` on Workers, memory locally). Archived pages do not change.
   Errors are never cached.
@@ -68,10 +68,10 @@ from this repository.
    details) and `ALLOW_ORIGIN` (your Pages origin, for example `https://your-user.github.io`; this is
    an origin, so it has no path).
 4. From the repository root: `npx wrangler deploy --config proxy/wrangler.toml`. Wrangler prints the
-   Worker URL, for example `https://embed-resurrection-proxy.<your-subdomain>.workers.dev`.
+   Worker URL, for example `https://afterclass-proxy.<your-subdomain>.workers.dev`.
 5. Check it: the `curl` lines above with that URL. A capture should answer 200 and an off-list URL 403.
-6. Build the app with the proxy: `VITE_PROXY_URL=https://embed-resurrection-proxy.<your-subdomain>.workers.dev/ npm run build`
-   (in the Pages workflow, set `VITE_PROXY_URL` as a repository variable).
+6. Build the app with the proxy: `VITE_PROXY_URL=https://afterclass-proxy.<your-subdomain>.workers.dev/ npm run build`
+   (the Pages workflow in this repository builds without it; you would add the variable to your own copy).
 7. Optional: in the Cloudflare dashboard add a rate limiting rule for the Worker route, because the
    in-memory limit is per isolate.
 

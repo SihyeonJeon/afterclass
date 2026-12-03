@@ -369,7 +369,7 @@
     },
     {
       "engine": "fork",
-      "check": "processing: Stop ends the draw loop within 2000 ms (measured 1 ms)",
+      "check": "processing: Stop ends the draw loop within 2000 ms (measured 2 ms)",
       "passed": true,
       "detail": ""
     },
@@ -418,6 +418,18 @@
     {
       "engine": "fork",
       "check": "loadImage with archived images on and the archive failing: the image is named",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "engine": "fork",
+      "check": "real-length asset addresses, mode on: every used asset is requested from web.archive.org as im_/<address>, none directly",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "engine": "fork",
+      "check": "real-length asset addresses, mode on: the sketch finishes and the canvas holds drawn pixels",
       "passed": true,
       "detail": ""
     },

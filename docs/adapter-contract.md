@@ -17,7 +17,7 @@ plain text. An adapter never throws for an expected failure and never executes o
 | Adapter | File | What it does |
 | --- | --- | --- |
 | Manual (default) | `app/src/adapters/manual.ts` | The visitor opens the capture link, copies the page source and pastes or drops it (5 MB limit). Works on static hosting with nothing else. |
-| Proxy | `app/src/adapters/proxy.ts` | Fetches the capture through the fetch proxy in `proxy/`, only when `VITE_PROXY_URL` is set at build time. A failure switches the panel to the manual steps. |
+| Proxy (optional, not deployed) | `app/src/adapters/proxy.ts` | Would fetch the capture through the fetch proxy in `proxy/`. Active only in a build with `VITE_PROXY_URL` set; the published site is built without it. A failure switches the panel to the manual steps. |
 | Bundled | `app/src/adapters/demo.ts` | Reads `demo/capture.html`, shipped with the page, for the demonstration only. No archive request. |
 
 The text goes to `extractLesson` (`core/src/extract.ts`), which finds `trinketObject`, un-escapes it,

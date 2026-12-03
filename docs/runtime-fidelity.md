@@ -224,7 +224,7 @@ Runner pick it. Written by `npm run verify:runtime`.
 | input() prompting | fork | passed |
 | Stop within 2000 ms (measured 202 ms) | fork | passed |
 | processing: canvas created inside the sandboxed Runner | fork | passed |
-| processing: Stop ends the draw loop within 2000 ms (measured 1 ms) | fork | passed |
+| processing: Stop ends the draw loop within 2000 ms (measured 2 ms) | fork | passed |
 | archived images: mode starts off and no request goes to web.archive.org or an asset address | fork | passed |
 | archived images: after opt-in the image is requested as web.archive.org/web/<timestamp>im_/<asset address> | fork | passed |
 | archived images: a failed image is named in the output and the program continues | fork | passed |
@@ -233,6 +233,8 @@ Runner pick it. Written by `npm run verify:runtime`.
 | loadImage with archived images off: no request, and the message says the lesson needs 1 image that Trinket hosted and names the control | fork | passed |
 | loadImage with archived images on: the archived address is requested and the sketch finishes | fork | passed |
 | loadImage with archived images on and the archive failing: the image is named | fork | passed |
+| real-length asset addresses, mode on: every used asset is requested from web.archive.org as im_/<address>, none directly | fork | passed |
+| real-length asset addresses, mode on: the sketch finishes and the canvas holds drawn pixels | fork | passed |
 | circular import through main: note shown, Run offered, the run ends in the lesson's own AttributeError | fork | passed |
 <!-- regression:end -->
 
