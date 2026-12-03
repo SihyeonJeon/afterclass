@@ -33,14 +33,34 @@ Most dead embeds cannot be recovered. The page says so for each one.
   Skulpt 1.2.0 with output identical to CPython; that is one lesson. Fidelity of `python3` lessons in a browser is
   unknown and is reported per lesson (`docs/fidelity.md`).
 
+- **Seven real lessons, four builds.** Seven real recovered `python` lessons (not in this repository) were run through
+  the built Runner in headless Chromium after each of four builds. The count that finished moved 2, 4, 5, 6:
+
+  | Build | Finished of 7 | What changed |
+  | --- | --- | --- |
+  | first runner (stock Skulpt 1.2.0) | 2 | two turtle lessons |
+  | engine choice and Sense HAT emulator | 4 | both Sense HAT lessons |
+  | `python` defaults to Trinket's fork | 5 | the turtle lesson that uses colour integers from 0 to 255 |
+  | archived images with measured limits (ab5882a) | 6 | the Processing sketch: 3 of 3 images loaded from the latest capture, sketch running, background drawn |
+
+  The seventh stops on its own circular import (a sibling module imports `main` and a name is used before it is
+  defined). With archived image mode on, its 21 images got no image capture from the archive on any attempt. This is
+  one convenience sample of seven lessons of type `python`. It isn't a rate for all lessons
+  (`docs/runtime-fidelity.md`).
+
 ## How to use it
 
 1. Paste your embeds and choose "Look for these embeds". Each embed gets one status: recoverable, not captured, or
    lookup unavailable.
-2. For a recoverable embed choose "Recover this lesson" and do three steps by hand (each shows its state): open the
-   capture link, copy the page source, paste it into the box. This manual path is how the published site works;
-   it needs nothing else. (Browsers cannot fetch archive captures directly, because the archive sends no CORS
-   headers. That is why the copy and paste step exists.)
+2. For a recoverable embed choose "Recover this lesson" and bring the capture's text. The page shows the exact keys
+   for your browser (view source, select all, copy) and offers an equal route: save the page and drop the file on the
+   box, or choose it with the file chooser. It reads page source, a saved `.html`, a Safari `.webarchive`, and
+   rendered text that still holds the lesson object. A Chrome or Edge `.mhtml` save leaves the lesson out, and the
+   page says so. If you bring the wrong thing (the capture link itself, Trinket's shutdown notice, the archive's
+   "not archived" page) it says which one it is and what to do. On a desktop an optional bookmark sends the
+   capture page here in one click. The manual path is how the published site works; it needs nothing else.
+   (Browsers cannot fetch archive captures directly, because the archive sends no CORS headers. That is why a
+   step by hand exists; `docs/adapter-contract.md` lists what was tried.)
 3. The lesson appears with its fidelity class and source (capture date, Wayback link, "archived copy by its original
    author"). Run it, then copy the replacement link or iframe snippet.
 

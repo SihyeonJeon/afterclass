@@ -15,11 +15,11 @@ Properties implemented (files in `tests/core/`):
 | 8 | Wayback URL build/validate | `wayback-url.property.test.ts` |
 | 9 to 12, 20 | Extractor: never throws, round trip (both code variants, observed layout), truncation, missing marker and malformed JSON, plain-text code never entity-decoded | `extract.property.test.ts`, `extract.regression.test.ts` |
 | 13 to 15 | Fragment codec: round trip, URL-safe output, never throws | `fragment.property.test.ts` |
-| 17 to 19 | Batch: count consistency, report round trip, one failing capture does not block the rest | `batch.property.test.ts` |
+| 17 to 19 | Batch: count consistency, report round trip, one failing capture doesn't block the rest | `batch.property.test.ts` |
 
-Property 16 (proxy allow-list) is not implemented yet. It belongs to task 16.
+Property 16 (proxy allow-list) isn't implemented yet. It belongs to task 16.
 
-## Notes that are not fast-check findings
+## Notes that aren't fast-check findings
 
 1. **Inflate-size cap in `core/src/fragment.ts`.** A manual review found that `decodeFragment` could be asked to inflate a small, hostile fragment into a very large buffer (a decompression bomb). A cap on inflated size was added. `tests/core/fragment.regression.test.ts` covers it. fast-check did not find this.
 2. **Test-authoring mistakes.** Some early test runs failed because of mistakes in the tests themselves (generators or assertions), not because of defects in the code. They were corrected in the tests. No code change came from them.

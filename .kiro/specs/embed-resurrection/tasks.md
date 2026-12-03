@@ -652,6 +652,42 @@ Conventions for every task:
 
 - [x] 49. Final checkpoint for tasks 46 to 48: `npm test`, `npm run typecheck`, `npm run build`, `npm run verify:runtime`, `npm run verify:app`, `npm run test:e2e`, `npm run screens`
 
+- [x] 50. The repeated outside check in the documents (Requirement 40)
+  - [x] 50.1 Update README template and README, `docs/runtime-fidelity.md`, `docs/kiro-usage.md`, `docs/submission.md` and the "What to expect" text with the figures, the history and the cause of the seventh
+    - _Requirements: 40.1 to 40.4_
+  - [x] 50.2 Check table rows in the wording test and fix `docs/kiro-hooks.md`
+    - _Requirements: 40.5_
+
+- [x] 51. Hooks that see the shell (Requirement 41)
+  - [x] 51.1 `scripts/hooks/capture-rule.ts` shared by the write guard, the shell hook and the pre-commit check, with tests
+    - _Requirements: 41.2, 41.5_
+  - [x] 51.2 `tree-watch.ts` and `after-shell.ts`, registered as a `PostToolUse` hook for `execute_bash`, with tests
+    - _Requirements: 41.1, 41.4_
+  - [x] 51.3 `guard-staged.ts` and `scripts/install-git-hook.ts`, `npm run prepare`, with tests
+    - _Requirements: 41.3_
+  - [x] 51.4 Exercise each hook, keep the log lines, update `docs/kiro-hooks.md` and the hooks paragraph of `docs/kiro-usage.md`
+    - _Requirements: 41.4_
+
+- [x] 52. Saved pages and wrong inputs (Requirement 42)
+  - [x] 52.1 `core/src/saved-page.ts` with fixtures for `.html`, `.mhtml` (quoted-printable and base64) and `.webarchive` (XML and binary), and property tests
+    - _Requirements: 42.3, 42.6_
+  - [x] 52.2 `core/src/capture-input.ts`: diagnosis, toolbar flag, platform keys, with tests
+    - _Requirements: 42.1, 42.4, 42.5_
+  - [x] 52.3 Manual adapter: bytes, link drops, file chooser; lesson panel: keys per platform, equal alternatives, messages
+    - _Requirements: 42.1 to 42.5_
+  - [x] 52.4 Browser checks for each accepted and each wrong input kind
+    - _Requirements: 42.7_
+
+- [x] 53. The bookmarklet (Requirement 43)
+  - [x] 53.1 Try each route in a browser; write the results in `docs/adapter-contract.md`
+    - _Requirements: 43.1_
+  - [x] 53.2 `core/src/handoff.ts`, the boot-time reader in `main.ts`, the panel text, with tests
+    - _Requirements: 43.2 to 43.4_
+  - [x] 53.3 Browser check of the bookmarklet against a stand-in capture page on another origin
+    - _Requirements: 43.2, 43.3_
+
+- [x] 54. Final checkpoint for tasks 50 to 53: `npm test`, `npm run typecheck`, `npm run build`, `npm run verify:runtime`, `npm run verify:app`, `npm run test:e2e`, `npm run screens`
+
 ## Notes
 
 - Tasks marked with `*` are optional and can be skipped for a faster MVP. Task 6.5 (length measurement) and task 10.2 (fixture scan) are not optional because the requirements name them.
@@ -717,7 +753,11 @@ Conventions for every task:
     { "id": 50, "tasks": ["46.2", "47.1"] },
     { "id": 51, "tasks": ["46.3", "46.4", "47.2"] },
     { "id": 52, "tasks": ["48.1"] },
-    { "id": 53, "tasks": ["49"] }
+    { "id": 53, "tasks": ["49"] },
+    { "id": 54, "tasks": ["50.1", "51.1", "52.1", "52.2", "53.1"] },
+    { "id": 55, "tasks": ["50.2", "51.2", "51.3", "52.3", "53.2"] },
+    { "id": 56, "tasks": ["51.4", "52.4", "53.3"] },
+    { "id": 57, "tasks": ["54"] }
   ]
 }
 ```

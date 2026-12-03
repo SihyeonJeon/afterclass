@@ -4,13 +4,26 @@
  * the Runner show.
  *
  * Exempt, because they are code identifiers, quoted error messages or licence texts: fenced code
- * blocks, inline code, HTML comments, table rows, and anything between
- * `<!-- wording:exempt -->` and `<!-- /wording:exempt -->`.
+ * blocks, inline code, HTML comments, and anything between `<!-- wording:exempt -->` and
+ * `<!-- /wording:exempt -->`. Table rows are checked like prose: each cell becomes a sentence.
  */
 
 export interface WordingOptions {
   /** Count em dashes against the allowance of 3 per 1000 words. Default true. */
   emDashes?: boolean;
+}
+
+/** A table row as plain text: the separator row vanishes and each cell ends with a full stop. */
+function tableRowAsText(line: string): string {
+  if (/^\s*\|?[\s:|-]+\|?\s*$/.test(line)) return "";
+  return line
+    .trim()
+    .replace(/^\||\|$/g, "")
+    .split("|")
+    .map((cell) => cell.trim())
+    .filter((cell) => cell !== "")
+    .map((cell) => (/[.!?]$/.test(cell) ? cell : `${cell}.`))
+    .join(" ");
 }
 
 /** Text with the exempt parts removed. */
@@ -21,7 +34,7 @@ export function stripExempt(text: string): string {
     .replace(/^(```|~~~)[^\n]*\n[\s\S]*?^\1[^\n]*$/gm, " ")
     .replace(/`[^`\n]*`/g, " ")
     .split("\n")
-    .filter((line) => !/^\s*\|/.test(line))
+    .map((line) => (/^\s*\|/.test(line) ? tableRowAsText(line) : line))
     .join("\n");
 }
 

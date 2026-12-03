@@ -6,7 +6,7 @@
 import { spawnSync } from "node:child_process";
 import { readdirSync } from "node:fs";
 import { isAbsolute, posix, relative, resolve, sep } from "node:path";
-import { appendRun, isMain, parseEvent, readStdin, REPO_ROOT } from "./hook-log";
+import { appendRun, isMain, parseEvent, readStdin, REPO_ROOT, stripAnsi } from "./hook-log";
 
 export const HOOK_NAME = "test-core-on-save";
 export const CORE_SUITE = "tests/core";
@@ -73,8 +73,9 @@ async function main(): Promise<void> {
     cwd: REPO_ROOT,
     encoding: "utf8",
     timeout: 240_000,
+    env: { ...process.env, NO_COLOR: "1", FORCE_COLOR: "0" },
   });
-  const out = `${run.stdout ?? ""}${run.stderr ?? ""}`;
+  const out = stripAnsi(`${run.stdout ?? ""}${run.stderr ?? ""}`);
   const files = /Test Files\s+(.*)/.exec(out)?.[1]?.trim() ?? "no summary";
   const tests = /\n\s*Tests\s+(.*)/.exec(out)?.[1]?.trim() ?? "no summary";
   const scope = targets.length === 1 && targets[0] === CORE_SUITE ? "core suite" : targets.join(",");

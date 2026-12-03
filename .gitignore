@@ -16,3 +16,4 @@ scripts/config.local.json
 
 # Hook evidence log is tracked on purpose
 !.kiro/hooks/hook-runs.log
+.kiro/hooks/.tree-state.json

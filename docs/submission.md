@@ -46,7 +46,7 @@ Most dead embeds can't be recovered, and the page says so for each one. "Not cap
 - Of 60 embed IDs sampled from public GitHub files, the archive answered for 41, and 9 of those 41 had a usable capture (HTTP 200 with the lesson object). The 41 aren't a random sample. How many of the 4,536 files point to distinct embeds, and how many of those are captured, is unknown.
 - The index lists 15,499 embed IDs with a capture before the shutdown (7,601 `python`, 4,457 `python3`, and others). A listed ID has a capture. Whether that capture still holds a lesson is known only when it is read.
 - One recovered lesson ran on Skulpt 1.2.0 and printed exactly what CPython printed. That is one lesson.
-- Seven real recovered lessons were run through the app outside the repository. Two finished on the first check and four on the second, after the engine choice and a Sense HAT emulator were added. That is one check on seven lessons and isn't a success rate. No text of those lessons is in the repository.
+- Seven real recovered `python` lessons were run through the app outside the repository, four times. The count that finished moved 2, 4, 5, 6: two turtle lessons on the first runner; both Sense HAT lessons after the engine choice and the emulator; one more turtle lesson (colours as integers from 0 to 255) after `python` defaulted to Trinket's fork; and a Processing sketch after archived images got measured limits (3 of 3 images loaded from the latest capture). The seventh stops on its own circular import, and with archived image mode on its 21 images got no image capture from the archive on any attempt. This is one convenience sample of seven lessons and isn't a success rate. No text of those lessons is in the repository.
 - Ten original fixture lessons were run on both engines (20 runs; 9 finished normally, 11 failed with the error recorded in `docs/engine-table.json`). These describe the fixtures only.
 - Image loads through the archive took 2.5 to 16.9 s each in 27 loads at 1, 3 and 6 at a time (`docs/runtime-fidelity.md`), so the app waits up to 30 s per image attempt.
 
@@ -56,16 +56,16 @@ A link checker or a redirect can point a dead embed at an archived page. That pa
 
 ### Limits
 
-- The capture has to be copied by hand (step 3). A fetch proxy is in the repository, but it isn't deployed and the app doesn't use it.
+- The capture has to be brought by hand (step 3): copy the page source or drop a saved page. The page shows the keys for your browser, reads page source, `.html` and Safari `.webarchive` files, and says what is wrong when you bring something else. An optional desktop bookmark does it in one click. A Chrome or Edge `.mhtml` save leaves the lesson out, and nothing was tested on a phone. A fetch proxy is in the repository, but it isn't deployed and the app doesn't use it.
 - Trinket's `python3` type ran on a server. How well a browser runtime reproduces such a lesson is unknown, so the page reports it per lesson and never assumes it. Other types (`html`, `glowscript`, `blocks`, `pygame`, `music`, `java`, `R`) are recognized and reported as not run here.
 - Images that Trinket hosted are gone. The app can ask the Internet Archive for them, but only after the visitor turns that on, and only if the archive kept them. If the first three images all fail on every try, the page stops and asks before trying the rest.
-- Seven real lessons were checked, once. Everything else in the fidelity tables was measured on lessons written for this project.
+- Seven real lessons were checked, four times on successive builds (6 of 7 finished on the last). Everything else in the fidelity tables was measured on lessons written for this project.
 
 ## 3. How Kiro was used
 
 Everything in the repository was written by Kiro's agent. The only Kiro surface used was Kiro CLI. The answers below come from `docs/kiro-usage.md`, which gives the files and numbers behind each one.
 
-**Kiro CLI.** Thirteen sessions on one day, each started from a written brief. Kiro didn't commit. Commits were made after each session's results were re-run by hand. After each session the build was also tried outside the repository against real Wayback captures, and the next brief told Kiro what that check saw, without lesson text. The tests Kiro wrote found no defect whose cause was a wrong assumption about real data. The outside checks found all of them.
+**Kiro CLI.** Fifteen sessions including this one (two were resumed after an outside interruption), each started from a written brief. Kiro didn't commit. Commits were made after each session's results were re-run by hand. After each session the build was also tried outside the repository against real Wayback captures, and the next brief told Kiro what that check saw, without lesson text. The tests Kiro wrote found no defect whose cause was a wrong assumption about real data. The outside checks found all of them.
 
 **Custom agents.** Two agents in `.kiro/agents/`. The fidelity auditor takes a fixture, a capture page or a `.py` file, runs it under both engines in headless Chromium and compares the result with the recorded engine table. The release checker copies the working tree to a temporary folder, then runs install, typecheck, tests, build and the judge path at two screen sizes. Their real outputs are in `docs/kiro/`. Both are thin: the checks are scripts, and the agent adds the comparison and the report format. In one run the auditor wrongly said `dist/` was missing, because its file search skips git-ignored files.
 

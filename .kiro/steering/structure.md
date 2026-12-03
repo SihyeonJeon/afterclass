@@ -16,7 +16,7 @@ app/                   Vite web app (UI, runner, theme). Imports from core/ only
                        demonstration (demo.ts), lesson panel, provenance, replacement
     runner/            Skulpt wrapper, engine loader (stock + fork), editor, output pane,
                        turtle canvas, Sense HAT emulator, Processing canvas, archived images
-    adapters/          manual.ts (paste/drop), proxy.ts (optional, fetch via proxy), demo.ts (bundled
+    adapters/          manual.ts (paste, drop, file chooser), proxy.ts (optional, fetch via proxy), demo.ts (bundled
                        demonstration capture and index), index-source.ts, live-check.ts
     theme/             CSS, tokens, fonts.css, fonts/ (vendored woff2 + OFL texts), reduced-motion rules
   runner.html          static runner page; hosts the sandboxed lesson iframe
@@ -45,9 +45,14 @@ core/                  Pure TypeScript library. No DOM, no network, no Node-only
     fidelity.ts        per-lesson-type fidelity classification (classes: runs here, runs with notes, cannot run here)
     asset-images.ts    the attempt rule for archived images (latest, lesson date, shutdown)
     identity.ts        check of a pasted page's shortCode / id against the selected embed
+    saved-page.ts      read saved .html, .mhtml and .webarchive files as text (never executes anything)
+    capture-input.ts   platform keys, which wrong input was brought and what to do, toolbar version note
+    handoff.ts         the desktop bookmark: its code and the reader of the #capture= fragment
     batch.ts           per-reference status aggregation, "read from a capture" summary, report object
     types.ts
 scripts/               Node build scripts
+  hooks/               Kiro hook commands (capture-rule, guard-capture, after-shell, tree-watch, guard-staged, test-on-save, typecheck-on-stop)
+  install-git-hook.ts  installs the pre-commit capture check (npm run prepare)
   config.ts            contact URL (env or gitignored file), User-Agent
   build-index.ts       CDX crawl -> app/public/index/ (manifest + shards)
   ia-client.ts         polite client: User-Agent, 2 concurrent, backoff, disk cache
@@ -69,7 +74,7 @@ tests/
                        archive-image-checks.ts (archive intercepted: image rule, progress, stall question, policy, gutter),
                        archive-timing.ts (probe page against the real archive: image load times; run by hand, not in CI),
                        audit-lesson.ts (evidence for the fidelity auditor agent), judge-path.ts (for the release checker agent),
-                       screenshots.ts (docs/screens/), serve-dist.ts, verify-app.ts (paste -> recover -> run -> replacement link),
+                       screenshots.ts (docs/screens/), serve-dist.ts, verify-app.ts (paste -> recover -> run -> replacement link; --manual: every input kind, wrong inputs, keys per platform, the bookmark),
                        verify-app.ts --runtime (engine table, Runner rows, regression checks)
 docs/                  submission.md (Devpost text), kiro-usage.md (how Kiro was used), kiro/ (real outputs of the agents and the MCP session), README.template.md, screens/, encoding scheme, adapter contract, index format, index-build totals, fidelity notes
 .github/workflows/     CI (test) and Pages deploy

@@ -36,6 +36,8 @@ import { serveRunner } from "./runner-session";
 import { RUNTIME_FIXTURES } from "../fixtures/runtime/index";
 import { IDENTITY_HOST, IDENTITY_LONG, IDENTITY_NONE, IDENTITY_OWN, type IdentityFixture } from "../fixtures/identity";
 import { runRegressionChecks } from "./regression";
+import { savedPageWriters } from "../../core/src/saved-page";
+import { bookmarkletUrl } from "../../core/src/handoff";
 
 const ROOT = resolve(fileURLToPath(new URL("../..", import.meta.url)));
 const DIST = join(ROOT, "dist");
@@ -412,7 +414,7 @@ async function appScenario(browser: Browser, appOrigin: string): Promise<Recover
         const text = (await alert.first().textContent()) ?? "";
         const phrase = fx.expectedExtraction === "truncated-input" ? "error: truncated input" : "error: no lesson object";
         check(`${fx.name}: plain extraction error shown (${phrase})`, text.includes(phrase), text);
-        check(`${fx.name}: no runner and no replacement offered`, (await panel.locator("iframe").count()) === 0 && (await panel.locator("textarea[readonly]").count()) === 0);
+        check(`${fx.name}: no runner and no replacement offered`, (await panel.locator("iframe").count()) === 0 && (await panel.locator(".replacement textarea").count()) === 0);
         return;
       }
 
@@ -984,6 +986,256 @@ async function liveCheckScenario(browser: Browser, origin: string): Promise<void
   await s2.context.close();
 }
 
+/* ---------- the manual step: every input kind, every wrong input, the platform's keys, the bookmark ---------- */
+
+async function dropBytes(target: Locator, name: string, bytes: number[], type = "application/octet-stream"): Promise<void> {
+  await target.evaluate(
+    (el, args) => {
+      const dt = new DataTransfer();
+      dt.items.add(new File([new Uint8Array(args.bytes)], args.name, { type: args.type }));
+      el.dispatchEvent(new DragEvent("dragover", { dataTransfer: dt, bubbles: true, cancelable: true }));
+      el.dispatchEvent(new DragEvent("drop", { dataTransfer: dt, bubbles: true, cancelable: true }));
+    },
+    { name, bytes, type },
+  );
+}
+
+async function dropLink(target: Locator, url: string): Promise<void> {
+  await target.evaluate((el, u) => {
+    const dt = new DataTransfer();
+    dt.setData("text/uri-list", u);
+    dt.setData("text/plain", u);
+    el.dispatchEvent(new DragEvent("drop", { dataTransfer: dt, bubbles: true, cancelable: true }));
+  }, url);
+}
+
+const ENC = new TextEncoder();
+const CAPTURE_LOCATION = "https://web.archive.org/web/20200102030405id_/";
+
+async function manualInputScenario(browser: Browser, appOrigin: string): Promise<void> {
+  group("The manual step: accepted inputs, wrong inputs, keys per platform");
+  const fx = FIXTURES.find((f) => f.name === "print-lesson")!;
+  const html = captureHtml(fx);
+  const location = CAPTURE_LOCATION + fx.originalUrl;
+  const s = await newSession(browser, [appOrigin], { appOrigin, block: true });
+  const page = await s.context.newPage();
+  const open = async (): Promise<Locator> => {
+    await page.goto(`${appOrigin}/`);
+    await page.locator("#paste-input").fill(fx.originalUrl);
+    await page.locator("#paste-submit").click();
+    await page.locator(".result-row").first().waitFor();
+    await page.getByRole("button", { name: `Recover this lesson: ${fx.id}` }).click();
+    const panel = page.locator(".lesson-panel").first();
+    await panel.waitFor();
+    return panel;
+  };
+  const lessonRead = async (panel: Locator): Promise<boolean> => {
+    try {
+      await panel.getByText(/Lesson found:/).waitFor({ timeout: 8000 });
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  const alertText = async (panel: Locator): Promise<string> => {
+    try {
+      await panel.locator("[role=alert]").first().waitFor({ timeout: 8000 });
+      return (await panel.locator("[role=alert]").first().textContent()) ?? "";
+    } catch {
+      return "";
+    }
+  };
+
+  // Accepted kinds. Each one gives the same lesson as the pasted source.
+  const accepted: { name: string; how: (panel: Locator) => Promise<void> }[] = [
+    { name: "page source pasted", how: (p) => pasteText(page, p.locator(".drop-zone textarea"), html) },
+    { name: "saved .html dropped", how: (p) => dropFile(p.locator(".drop-zone"), "page.html", html) },
+    { name: "saved .html chosen with the file chooser", how: (p) => p.locator("input[type=file]").setInputFiles({ name: "page.html", mimeType: "text/html", buffer: Buffer.from(html) }) },
+    { name: ".mhtml (quoted-printable) dropped", how: (p) => dropBytes(p.locator(".drop-zone"), "page.mhtml", [...ENC.encode(savedPageWriters.mhtml(html, location))]) },
+    { name: ".mhtml (base64) chosen", how: (p) => p.locator("input[type=file]").setInputFiles({ name: "page.mhtml", mimeType: "multipart/related", buffer: Buffer.from(savedPageWriters.mhtml(html, location, "base64")) }) },
+    { name: ".mhtml text pasted", how: (p) => pasteText(page, p.locator(".drop-zone textarea"), savedPageWriters.mhtml(html, location)) },
+    { name: ".webarchive (XML property list) dropped", how: (p) => dropBytes(p.locator(".drop-zone"), "page.webarchive", [...ENC.encode(savedPageWriters.webarchiveXml(html, location))]) },
+    { name: ".webarchive (binary property list) dropped", how: (p) => dropBytes(p.locator(".drop-zone"), "page.webarchive", [...savedPageWriters.webarchiveBinary(html, location)]) },
+    { name: ".webarchive (binary) chosen", how: (p) => p.locator("input[type=file]").setInputFiles({ name: "page.webarchive", mimeType: "application/x-webarchive", buffer: Buffer.from(savedPageWriters.webarchiveBinary(html, location)) }) },
+    { name: "rendered page text that still holds the lesson object", how: (p) => pasteText(page, p.locator(".drop-zone textarea"), html.replace(/<[^>]+>/g, "")) },
+    { name: "the archive's toolbar version (read, with a note)", how: (p) => pasteText(page, p.locator(".drop-zone textarea"), html.replace("</head>", '<script src="https://web-static.archive.org/_static/js/bundle-playback.js"></script></head>')) },
+  ];
+  for (const a of accepted) {
+    await step(`input: ${a.name}`, async () => {
+      const panel = await open();
+      await a.how(panel);
+      const ok = await lessonRead(panel);
+      const text = (await panel.textContent()) ?? "";
+      check(`input: ${a.name} gives the lesson`, ok && text.includes(`Lesson found: ${fx.lesson.name}`), text.slice(0, 160));
+      if (a.name.startsWith("the archive's toolbar")) check("input: toolbar version says the archive rewrote addresses", text.includes("toolbar version of the page") && text.includes("rewrote some web addresses"), text.slice(0, 200));
+      else check(`input: ${a.name} adds no toolbar note`, !text.includes("toolbar version of the page"));
+    });
+  }
+
+  // Wrong kinds: each says which it is, runs nothing, makes no replacement link.
+  const wrong: { name: string; how: (panel: Locator) => Promise<void>; says: string }[] = [
+    { name: "a dropped capture link", how: (p) => dropLink(p.locator(".drop-zone"), fx.originalUrl.replace("https://trinket.io", "https://web.archive.org/web/20200102030405id_/https://trinket.io")), says: "address of the capture" },
+    { name: "a pasted capture link", how: (p) => pasteText(page, p.locator(".drop-zone textarea"), location), says: "address of the capture" },
+    { name: "Trinket's shutdown notice", how: (p) => pasteText(page, p.locator(".drop-zone textarea"), "<html><body><h1>Trinket embed notice</h1><p>This Trinket is no longer available</p><p>Trinket shut down on August 31, 2026.</p></body></html>"), says: "shutdown notice" },
+    { name: "the archive's not-archived page", how: (p) => dropFile(p.locator(".drop-zone"), "x.html", '<html><body><p class="error-text">Wayback Machine has not archived that URL.</p></body></html>'), says: "\"not archived\" page" },
+    { name: "rendered text with no lesson", how: (p) => pasteText(page, p.locator(".drop-zone textarea"), "Run\nmain.py\nA lesson player with nothing in it"), says: "text of the page as it looks" },
+    { name: "a page with no lesson", how: (p) => pasteText(page, p.locator(".drop-zone textarea"), "<!DOCTYPE html><html><head></head><body><div>player</div></body></html>"), says: "no lesson in it" },
+    { name: "an MHTML file whose scripts were left out", how: (p) => dropBytes(p.locator(".drop-zone"), "saved.mhtml", [...ENC.encode(savedPageWriters.mhtml("<!DOCTYPE html><html><body><p>player</p></body></html>", location))]), says: "leave the page's scripts out" },
+    { name: "the toolbar version with no lesson", how: (p) => pasteText(page, p.locator(".drop-zone textarea"), '<html><head><script src="https://web-static.archive.org/_static/js/bundle-playback.js"></script></head><body></body></html>'), says: "toolbar version" },
+    { name: "an empty file", how: (p) => dropBytes(p.locator(".drop-zone"), "empty.html", []), says: "Nothing to read" },
+  ];
+  for (const w of wrong) {
+    await step(`wrong input: ${w.name}`, async () => {
+      const panel = await open();
+      await w.how(panel);
+      let message = await alertText(panel);
+      if (message === "") message = (await panel.locator(".drop-zone + [role=status]").textContent()) ?? "";
+      const text = (await panel.textContent()) ?? "";
+      check(`wrong input: ${w.name} is named`, message.includes(w.says) || text.includes(w.says), (message || text).slice(0, 200));
+      check(`wrong input: ${w.name} runs nothing and makes no link`, !text.includes("Lesson found:") && (await panel.locator("iframe").count()) === 0 && (await panel.locator(".replacement").count()) === 0);
+      if (w.name.includes("link")) check(`wrong input: ${w.name} shows the steps again`, message.includes("Steps: open the capture link above"), message.slice(0, 300));
+    });
+  }
+  assertSessionClean("manual inputs", s, [appOrigin]);
+
+  // Keys per platform, and the phone routes.
+  const platforms: { name: string; ua: string; mobile: boolean; has: string[]; hasNot: string[] }[] = [
+    { name: "Chrome on Windows", ua: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36", mobile: false, has: ["Press Ctrl+U", "Ctrl+A and Ctrl+C", "Webpage, HTML only"], hasNot: ["Cmd+Option+U"] },
+    { name: "Chrome on a Mac", ua: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36", mobile: false, has: ["Press Cmd+Option+U", "Cmd+A and Cmd+C"], hasNot: ["Press Ctrl+U"] },
+    { name: "Firefox on a Mac", ua: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:130.0) Gecko/20100101 Firefox/130.0", mobile: false, has: ["Press Cmd+U "], hasNot: ["Cmd+Option+U"] },
+    { name: "Safari on a Mac", ua: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15", mobile: false, has: ["Cmd+Option+U", "Develop menu"], hasNot: [] },
+    { name: "Safari on an iPhone", ua: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1", mobile: true, has: ["no view source", "Web Archive", "saved-file route", "hasn't been tested on a phone"], hasNot: ["Ctrl+U"] },
+    { name: "Chrome on Android", ua: "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36", mobile: true, has: ["view-source:", "Download page", "hasn't been tested on a phone"], hasNot: ["Ctrl+U"] },
+  ];
+  for (const p of platforms) {
+    await step(`keys: ${p.name}`, async () => {
+      const ctx = await browser.newContext({ userAgent: p.ua, isMobile: p.mobile, hasTouch: p.mobile, viewport: p.mobile ? { width: 390, height: 844 } : { width: 1100, height: 900 } });
+      await ctx.addInitScript("globalThis.__name = globalThis.__name || ((f) => f);");
+      await ctx.route("**/*", (route) => (route.request().url().startsWith(appOrigin) ? route.continue() : route.abort("blockedbyclient")));
+      const pg = await ctx.newPage();
+      await pg.goto(`${appOrigin}/`);
+      await pg.locator("#paste-input").fill(fx.originalUrl);
+      await pg.locator("#paste-submit").click();
+      await pg.getByRole("button", { name: `Recover this lesson: ${fx.id}` }).click();
+      const panel = pg.locator(".lesson-panel").first();
+      await panel.waitFor();
+      const text = ((await panel.locator(".manual-steps, .alternative, .phone-note").allTextContents()).join(" ")).replace(/\s+/g, " ");
+      for (const h of p.has) check(`keys: ${p.name} shows "${h.trim()}"`, text.includes(h), text.slice(0, 400));
+      for (const h of p.hasNot) check(`keys: ${p.name} omits "${h}"`, !text.includes(h));
+      const hasBookmark = (await panel.locator("details.bookmarklet").count()) > 0;
+      check(`keys: ${p.name} ${p.mobile ? "has no bookmark shortcut" : "offers the bookmark shortcut"}`, hasBookmark === !p.mobile);
+      check(`keys: ${p.name} offers the file chooser`, (await panel.locator("input[type=file]").count()) === 1);
+      await ctx.close();
+    });
+  }
+}
+
+/** The bookmark: run on a stand-in capture page whose origin is web.archive.org (the archive is answered locally). */
+async function bookmarkScenario(browser: Browser, appOrigin: string): Promise<void> {
+  group("The bookmark on the capture page (the archive answered locally)");
+  const fx = FIXTURES.find((f) => f.name === "print-lesson")!;
+  const html = captureHtml(fx);
+  const s = await newSession(browser, [appOrigin, "https://web.archive.org", "https://other.example"], { appOrigin });
+  const archiveRequests: string[] = [];
+  await s.context.route("https://web.archive.org/**", (route) => {
+    const url = route.request().url();
+    archiveRequests.push(url);
+    const body = url.includes("0000000000") ? "<html><body>The Wayback Machine has not archived that URL.</body></html>" : html;
+    return route.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body });
+  });
+  await s.context.route("https://other.example/**", (route) => route.fulfill({ status: 200, contentType: "text/html", body: "<html><body>another site</body></html>" }));
+  const app = await s.context.newPage();
+  await app.goto(`${appOrigin}/`);
+  await app.locator("#paste-input").fill(fx.originalUrl);
+  await app.locator("#paste-submit").click();
+  await app.getByRole("button", { name: `Recover this lesson: ${fx.id}` }).click();
+  const panel = app.locator(".lesson-panel").first();
+  await panel.waitFor();
+  await step("bookmark: the panel offers it", async () => {
+    await panel.locator("details.bookmarklet summary").click();
+    const link = panel.locator("a.bookmarklet-link");
+    const href = (await link.getAttribute("href")) ?? "";
+    check("bookmark: the link is a javascript: address for this page", href === bookmarkletUrl(`${appOrigin}/`), href.slice(0, 80));
+    await link.click();
+    check("bookmark: clicking it on this page does nothing but explain", ((await panel.locator("details.bookmarklet [role=status]").textContent()) ?? "").includes("Drag this link"));
+    check("bookmark: it has a copy button for keyboard users", (await panel.getByRole("button", { name: "Copy the bookmark address" }).count()) === 1);
+
+    // Run it on the capture page, as the browser does for a click on the bookmark.
+    const capture = await s.context.newPage();
+    await capture.goto(`https://web.archive.org/web/20200102030405id_/${fx.originalUrl}`);
+    await capture.evaluate((href) => {
+      const a = document.createElement("a");
+      a.href = href;
+      a.id = "bm";
+      a.textContent = "bookmark";
+      a.style.cssText = "position:fixed;bottom:0;left:0;padding:20px;background:#fff";
+      document.body.append(a);
+    }, href);
+    const popupPromise = s.context.waitForEvent("page", { timeout: 15_000 });
+    await capture.click("#bm");
+    const popup = await popupPromise;
+    await popup.waitForLoadState();
+    const read = popup.locator(".lesson-panel").getByText(/Lesson found:/);
+    await read.waitFor({ timeout: 15_000 });
+    check("bookmark: the app opened with the lesson already read", true);
+    check("bookmark: the address was cleared of the capture text", !popup.url().includes("capture="), popup.url().slice(0, 100));
+    const message = (await popup.locator("#results-mount .hint").first().textContent()) ?? "";
+    check("bookmark: the page says where the entry came from", message.includes("The bookmark sent the page for"), message);
+    const rows = await popup.locator(".result-row").allTextContents();
+    check("bookmark: the entry is in the results as recoverable", rows.some((r) => r.includes(fx.id) && r.includes("recoverable")), rows.join(" | ").slice(0, 200));
+    check("bookmark: the capture was read from the page, with one request to the archive page itself", archiveRequests.filter((u) => u.includes(fx.id)).length === 2, archiveRequests.join(" | "));
+
+    // On a page with no lesson it explains and opens nothing.
+    const none = await s.context.newPage();
+    const dialogs: string[] = [];
+    none.on("dialog", (d) => {
+      dialogs.push(d.message());
+      void d.dismiss();
+    });
+    await none.goto("https://web.archive.org/web/20200102030405id_/https://trinket.io/embed/python/0000000000");
+    await none.evaluate((h) => {
+      const a = document.createElement("a");
+      a.href = h;
+      a.id = "bm";
+      a.textContent = "bookmark";
+      a.style.cssText = "position:fixed;bottom:0;left:0;padding:20px;background:#fff";
+      document.body.append(a);
+    }, href);
+    const before = s.context.pages().length;
+    await none.click("#bm");
+    await none.waitForTimeout(1500);
+    check("bookmark: on a page with no lesson it says so and opens nothing", dialogs.some((d) => d.includes("holds no lesson")) && s.context.pages().length === before, dialogs.join(" | "));
+
+    // On any other site it refuses.
+    const other = await s.context.newPage();
+    const otherDialogs: string[] = [];
+    other.on("dialog", (d) => {
+      otherDialogs.push(d.message());
+      void d.dismiss();
+    });
+    await other.goto("https://other.example/page");
+    await other.evaluate((h) => {
+      const a = document.createElement("a");
+      a.href = h;
+      a.id = "bm";
+      a.textContent = "bookmark";
+      a.style.cssText = "position:fixed;bottom:0;left:0;padding:20px;background:#fff";
+      document.body.append(a);
+    }, href);
+    await other.click("#bm");
+    await other.waitForTimeout(800);
+    check("bookmark: on another site it refuses", otherDialogs.some((d) => d.includes("capture page at web.archive.org")), otherDialogs.join(" | "));
+  });
+  const foreign = s.requests.filter((u) => {
+    const o = originOf(u);
+    return o !== null && o !== appOrigin && o !== "https://web.archive.org" && o !== "https://other.example";
+  });
+  check("bookmark: no request to any origin except the app and the stand-in archive", foreign.length === 0, foreign.join(", "));
+  check("bookmark: no uncaught page errors", s.pageErrors.length === 0, s.pageErrors.join(" | "));
+}
+
+class ManualOnlyDone extends Error {}
+
 /* ---------- main ---------- */
 
 async function main(): Promise<void> {
@@ -1009,6 +1261,12 @@ async function main(): Promise<void> {
   console.log(`Browser: Chromium ${browser.version()} (headless)`);
 
   try {
+    if (process.argv.includes("--manual")) {
+      // Only the manual step (npm run verify:inputs).
+      await manualInputScenario(browser, app.origin);
+      await bookmarkScenario(browser, app.origin);
+      throw new ManualOnlyDone();
+    }
     const recovered = await appScenario(browser, app.origin);
     const okFixtures = FIXTURES.filter((f) => f.expectedExtraction === "ok");
     check(`all ${okFixtures.length} loadable fixtures produced a Replacement_URL`, recovered.length === okFixtures.length, `got ${recovered.length}`);
@@ -1020,8 +1278,12 @@ async function main(): Promise<void> {
     await demoScenario(browser, real.origin);
     await demoFrameScenario(browser, real.origin);
     await identityScenario(browser, app.origin);
+    await manualInputScenario(browser, app.origin);
+    await bookmarkScenario(browser, app.origin);
     await realIndexScenario(browser, real.origin);
     await liveCheckScenario(browser, real.origin);
+  } catch (e) {
+    if (!(e instanceof ManualOnlyDone)) throw e;
   } finally {
     await browser.close();
     app.server.close();

@@ -2,6 +2,11 @@ import './theme/tokens.css';
 import './theme/base.css';
 
 import { parseReferences } from '../../core/src/parse-refs';
+import { describeDiagnosis, diagnoseInput, manualSteps, detectPlatform } from '../../core/src/capture-input';
+import { extractLesson } from '../../core/src/extract';
+import { decodeHandoff, describeHandoffError, HANDOFF_KEY } from '../../core/src/handoff';
+import { pageOwnId } from '../../core/src/identity';
+import { decodeSavedPage } from '../../core/src/saved-page';
 import { resolveReferences } from '../../core/src/index-lookup';
 import type { Lesson, LookupResult } from '../../core/src/types';
 import { createIndexSource } from './adapters/index-source';
@@ -93,6 +98,7 @@ function boot(): void {
   }
   const message = document.createElement('p');
   message.className = 'hint';
+  message.setAttribute('role', 'status');
   const indexNotice = document.createElement('p');
   indexNotice.className = 'panel index-notice';
   indexNotice.id = 'index-notice';
@@ -101,6 +107,12 @@ function boot(): void {
   resultsMount.append(message, indexNotice, resultsBody);
 
   let seq = 0;
+  let indexMissing: string[] = [];
+  renderCurrent = () =>
+    renderResults(resultsBody, currentResults, {
+      onSelectRecoverable: (r) => onSelectRecoverable(r),
+      indexPartial: indexMissing,
+    });
 
   const paste = mountPaste(pasteMount, {
     onSubmit: (text) => {
@@ -148,14 +160,39 @@ function boot(): void {
     paste.setBusy(false);
     emptyState!.hidden = true;
     currentResults = [...results];
-    renderCurrent = () =>
-      renderResults(resultsBody, currentResults, {
-        onSelectRecoverable: (r) => onSelectRecoverable(r),
-        indexPartial: missing,
-      });
+    indexMissing = missing;
     renderCurrent();
     message.textContent = summarizeStatuses(results);
     announce(message.textContent);
+  }
+
+  // A capture sent by the bookmark from the archive's own page (Requirement 43). It is untrusted text:
+  // the address is cleared first, then the text goes through the same checks as a pasted page.
+  void takeHandoff();
+
+  async function takeHandoff(): Promise<void> {
+    if (!location.hash.startsWith(`#${HANDOFF_KEY}`)) return;
+    const hash = location.hash;
+    history.replaceState(null, '', `${location.pathname}${location.search}`);
+    resultsMount!.hidden = false;
+    emptyState!.hidden = true;
+    const say = (text: string): void => {
+      message.textContent = text;
+      announce(text);
+    };
+    const decoded = decodeHandoff(hash);
+    if (!decoded.ok) return say(describeHandoffError(decoded.error));
+    const page = decodeSavedPage(decoded.text);
+    const read = extractLesson(page.text);
+    const steps = manualSteps(detectPlatform({ userAgent: navigator.userAgent, platform: navigator.platform, maxTouchPoints: navigator.maxTouchPoints }));
+    if (!read.ok) {
+      return say(`The bookmark sent a page with no lesson in it. ${describeDiagnosis(diagnoseInput(page.text, page.container), `${steps.copyStep} ${steps.saveStep}`)}`);
+    }
+    const id = pageOwnId(read.lesson);
+    if (id === undefined) return say('The bookmark sent a lesson, but the page names no embed ID, so this page cannot look up where it came from. Paste the embed address in the box above first, then paste or drop the page.');
+    say(`Reading the page the bookmark sent: ${id}...`);
+    const opened = await openOwnEntry(id, read.lesson);
+    say(opened.ok ? `The bookmark sent the page for ${id}. It was read and is shown below as its own entry.` : opened.message);
   }
 }
 

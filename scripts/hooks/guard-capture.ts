@@ -7,56 +7,13 @@
  *
  * Exit 0 = allow. Exit 2 with a reason on stderr = block the tool call.
  */
+import { checkContent } from "./capture-rule";
 import { appendRun, isMain, parseEvent, readStdin } from "./hook-log";
 
 export const HOOK_NAME = "guard-trinket-capture";
 
-/** `trinketObject = {` with any whitespace; `==` / `===` comparisons do not count. */
-const ASSIGNS_OBJECT = /trinketObject\s*=(?!=)\s*\{/;
-
-/** Keys seen in real capture objects (see docs/pbt-findings.md). */
-const LESSON_KEYS = [
-  "id", "code", "lang", "name", "description", "shortCode", "lastUpdated",
-  "assets", "settings", "_owner", "hash", "snapshot", "metrics",
-];
-
-const QUOTE = String.raw`(?:"|&quot;|&#34;|\\")`;
-const FIXTURE_MARKER = new RegExp(`${QUOTE}__fixture${QUOTE}\\s*:\\s*true\\b`);
-
-function lessonKeyCount(text: string): number {
-  let n = 0;
-  for (const key of LESSON_KEYS) {
-    if (new RegExp(`${QUOTE}${key}${QUOTE}\\s*:`).test(text)) n++;
-  }
-  return n;
-}
-
-export interface Verdict {
-  blocked: boolean;
-  reason?: string;
-}
-
-/**
- * Decide whether `text`, about to be written to `path`, is an unmarked capture.
- * Heuristic by design: a bare mention of the assignment (a comment, a parser
- * error message, a tiny test string) is allowed; an assignment followed by an
- * object carrying at least three real lesson keys is a capture.
- * Markdown files are exempt because docs and specs describe the page shape.
- */
-export function checkContent(text: string, path = ""): Verdict {
-  if (/\.(md|markdown)$/i.test(path)) return { blocked: false };
-  if (!ASSIGNS_OBJECT.test(text)) return { blocked: false };
-  if (FIXTURE_MARKER.test(text)) return { blocked: false };
-  if (lessonKeyCount(text) < 3) return { blocked: false };
-  return {
-    blocked: true,
-    reason:
-      `Blocked: ${path || "this content"} looks like a real Trinket lesson capture ` +
-      `(a trinketObject assignment with lesson fields and no "__fixture": true marker). ` +
-      `The repo must not contain real Trinket lessons. Write an original fixture with ` +
-      `"__fixture": true instead.`,
-  };
-}
+// The rule itself is shared with the shell hook and the pre-commit check.
+export { checkContent, type Verdict } from "./capture-rule";
 
 /** Argument names the built-in write tools use for the text they write. */
 const CONTENT_KEYS = ["text", "content", "newStr", "new_str", "file_text", "fileText", "new_string"];

@@ -19,7 +19,11 @@ const entry: IndexEntry = {
 };
 
 function fakeFile(size: number, text: () => Promise<string>): File {
-  return { size, text } as unknown as File;
+  const arrayBuffer = async (): Promise<ArrayBuffer> => {
+    const bytes = new TextEncoder().encode(await text());
+    return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+  };
+  return { size, text, arrayBuffer } as unknown as File;
 }
 
 describe('manual input validation', () => {
@@ -76,6 +80,7 @@ describe('readDroppedFiles', () => {
   it('reports no files, empty files and read failures', async () => {
     const none = await readDroppedFiles([]);
     expect(none.ok === false && none.error.kind).toBe('empty');
+    expect(none.ok === false && none.error.message).toBe('No file was chosen.');
     const empty = await readDroppedFiles([fakeFile(0, async () => '')]);
     expect(empty.ok === false && empty.error.kind).toBe('empty');
     const bad = await readDroppedFiles([fakeFile(1, async () => { throw new Error('denied'); })]);

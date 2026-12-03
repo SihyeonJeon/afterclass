@@ -1,5 +1,6 @@
 import type { CaptureAdapter, CaptureResult } from "../../../core/src/adapter";
 import { MANUAL_DROP_MAX_BYTES } from "../../../core/src/limits";
+import { decodeSavedPage, type Container } from "../../../core/src/saved-page";
 import type { IndexEntry } from "../../../core/src/types";
 import { build } from "../../../core/src/wayback-url";
 
@@ -10,7 +11,7 @@ export type ManualInputError =
   | { kind: "read-failed"; message: string };
 
 export type ManualInputResult =
-  | { ok: true; text: string; note?: string }
+  | { ok: true; text: string; note?: string; container?: Container }
   | { ok: false; error: ManualInputError };
 
 export interface ManualInstructions {
@@ -63,24 +64,28 @@ export function manualInstructions(entry: IndexEntry): ManualInstructions {
   const url = build(entry.newestCaptureTimestamp, entry.originalUrl);
   const instructions =
     "1. Open the archived capture in a new tab using the link. " +
-    "2. Save the page source (view-source, or Save Page As, text only), or select all and copy it. " +
-    "3. Paste it into the box below, or drop the saved file onto it. " +
+    "2. Copy the page source (view source, select all, copy), or save the page as HTML. " +
+    "3. Paste it into the box below, or drop or choose the saved file. " +
     `Files over ${formatMegabytes(MANUAL_DROP_MAX_BYTES)} are refused.`;
   return { url, instructions };
 }
 
-/** Reads a dropped file as text only. Size is checked before reading. */
+/**
+ * Reads a dropped or chosen file as bytes, then as text: a saved page (`.html`), an MHTML file or a
+ * Safari web archive. Nothing is executed or rendered. Size is checked before reading.
+ */
 export async function readDroppedFiles(files: readonly File[]): Promise<ManualInputResult> {
   const chosen = chooseDroppedFile(files);
   if (chosen === null) {
-    return { ok: false, error: { kind: "empty", message: "No file was dropped." } };
+    return { ok: false, error: { kind: "empty", message: "No file was chosen." } };
   }
   const tooLarge = checkFileSize(chosen.file.size);
   if (tooLarge) return tooLarge;
   try {
-    const text = await chosen.file.text();
-    const result = choosePastedText(text);
-    if (result.ok && chosen.note !== undefined) return { ...result, note: chosen.note };
+    const bytes = new Uint8Array(await chosen.file.arrayBuffer());
+    const page = decodeSavedPage(bytes);
+    const result = choosePastedText(page.text);
+    if (result.ok) return { ...result, container: page.container, ...(chosen.note !== undefined ? { note: chosen.note } : {}) };
     return result;
   } catch (e) {
     return { ok: false, error: { kind: "read-failed", message: `The file could not be read: ${e instanceof Error ? e.message : String(e)}` } };
@@ -88,7 +93,7 @@ export async function readDroppedFiles(files: readonly File[]): Promise<ManualIn
 }
 
 export interface ManualInputHandlers {
-  onText(text: string, note?: string): void;
+  onText(text: string, note?: string, container?: Container): void;
   onError(error: ManualInputError): void;
 }
 
@@ -103,7 +108,7 @@ export function attachManualInput(
   handlers: ManualInputHandlers,
 ): () => void {
   const deliver = (r: ManualInputResult): void => {
-    if (r.ok) handlers.onText(r.text, r.note);
+    if (r.ok) handlers.onText(r.text, r.note, r.container);
     else handlers.onError(r.error);
   };
   const onPaste = (ev: ClipboardEvent): void => {
@@ -119,6 +124,15 @@ export function attachManualInput(
   const onDrop = (ev: DragEvent): void => {
     ev.preventDefault();
     const files = Array.from(ev.dataTransfer?.files ?? []);
+    if (files.length === 0) {
+      // A dragged link or selected text carries no file. Its text goes through the same checks as a paste.
+      const dropped = ev.dataTransfer?.getData("text/uri-list") || ev.dataTransfer?.getData("text/plain") || "";
+      if (dropped.trim() !== "") {
+        pasteArea.value = dropped;
+        deliver(choosePastedText(dropped));
+        return;
+      }
+    }
     void readDroppedFiles(files).then(deliver);
   };
   pasteArea.addEventListener("paste", onPaste);
@@ -129,6 +143,20 @@ export function attachManualInput(
     dropTarget.removeEventListener("dragover", onDragOver);
     dropTarget.removeEventListener("drop", onDrop);
   };
+}
+
+/** Feeds a file chooser (`<input type="file">`) through the same reader as a drop. The input is cleared after each choice. */
+export function attachFileChooser(input: HTMLInputElement, handlers: ManualInputHandlers): () => void {
+  const onChange = (): void => {
+    const files = Array.from(input.files ?? []);
+    input.value = "";
+    void readDroppedFiles(files).then((r) => {
+      if (r.ok) handlers.onText(r.text, r.note, r.container);
+      else handlers.onError(r.error);
+    });
+  };
+  input.addEventListener("change", onChange);
+  return () => input.removeEventListener("change", onChange);
 }
 
 /**

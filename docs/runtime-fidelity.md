@@ -2,11 +2,27 @@
 
 What the in-browser Python runtime does and doesn't run, measured. Every number here
 describes the original fixtures written for this project under `tests/fixtures/runtime/`
-(and the lesson-defect fixture), except the two outside checks described next.
+(and the lesson-defect fixture), except the outside checks described next (four runs of the same seven lessons).
 **Fixture results describe the fixtures only.** They don't show that any real lesson runs
 or prints what it printed on Trinket.
 
-## One outside check (not a rate)
+## The same seven lessons, four times (not a rate)
+
+| Build | Finished of 7 | What changed |
+| --- | --- | --- |
+| first runner (stock Skulpt 1.2.0) | 2 | two turtle lessons |
+| engine choice and Sense HAT emulator | 4 | both Sense HAT lessons |
+| `python` defaults to Trinket's fork | 5 | the turtle lesson that gives colours as integers from 0 to 255 |
+| archived images with measured limits (build ab5882a) | 6 | the Processing sketch, with archived image mode on: 3 of 3 images loaded from the latest capture, the sketch ran and drew its background |
+
+The seventh lesson stops on its own circular import: a sibling module imports `main`, and a name is
+used before `main` has defined it. With archived image mode on, its 21 images got no image capture
+from the archive on any attempt. Every run was headless Chromium on the built Runner, outside this
+repository, on the same seven lessons of type `python`. This is one convenience sample of seven
+lessons. It isn't a rate for all lessons, and no lesson text from it is in this repository. The
+sections below describe the first two runs; the last two are in the table and in the section after them.
+
+### First run
 
 Before this work, one check outside the repository ran seven real recovered `python`
 lessons on stock Skulpt 1.2.0 in headless Chromium. Two finished with a turtle canvas.
@@ -17,7 +33,7 @@ specified`. Two failed with `ImportError: No module named sense_hat`. That is on
 seven lessons. It isn't a rate for all lessons and no lesson text from it is in this
 repository.
 
-## Outside re-check of the next build (one check, not a rate)
+### Second run: the next build (one check, not a rate)
 
 The same seven real lessons were run again through the built Runner (headless Chromium), outside
 this repository. Four finished: two turtle lessons and both Sense HAT lessons, on the Runner's own
@@ -43,6 +59,16 @@ the repository and are written here without lesson text. This is one check on se
 3. **A four-file turtle game stopped with `AttributeError: ... has no attribute 'on_click_func'`.**
    A sibling module does `import main` while `main.py` imports that module. Nothing was changed to
    make it run. The note shown for such a lesson is described under "Circular import through main".
+
+### Third and fourth runs: the fork as default, then archived images
+
+Third run, with `python` defaulting to the fork: 5 of 7 finished. The turtle lesson that passes
+colours as integers from 0 to 255 finished. Fourth run, build ab5882a, with archived image mode on:
+6 of 7 finished. For the Processing sketch, 3 of 3 images loaded from the latest capture (attempt 1
+of the rule under "Which archived copy of an image is used"), the sketch ran and its background was
+drawn. The circular-import lesson (see above) stopped again, and its 21 images found no image
+capture on any attempt. Only the count and the cause of each change are kept here, because lesson
+text must not be kept in this repository.
 
 ## How the engines were measured
 
@@ -214,7 +240,7 @@ Runner pick it. Written by `npm run verify:runtime`.
 | no third-party requests by default | stock | passed |
 | open() of a lesson file | stock | passed |
 | input() prompting | stock | passed |
-| Stop within 2000 ms (measured 203 ms) | stock | passed |
+| Stop within 2000 ms (measured 202 ms) | stock | passed |
 | imports between lesson files | fork | passed |
 | runner uses the fork engine (Trinket's Skulpt fork 0.11.1.34 (skulpt-dist)) | fork | passed |
 | sandbox attribute is allow-scripts only | fork | passed |
@@ -245,7 +271,7 @@ Runner pick it. Written by `npm run verify:runtime`.
 | 21 assets: the program starts only after every image has settled, and finishes | fork | passed |
 | 21 assets: it took a few seconds, not one request after the other (21 x 250 ms in series would be 5.25 s) | fork | passed |
 | runner page: no Content Security Policy violation for a turtle lesson with archived images | fork | passed |
-| an image that never answers is given up after its time (waited 45094 ms, between 44 and 52 s), the other 20 load, the program runs | fork | passed |
+| an image that never answers is given up after its time (waited 45100 ms, between 44 and 52 s), the other 20 load, the program runs | fork | passed |
 | an image that never answers is named as not loaded in the asset list, the summary line and the output | fork | passed |
 | 21 assets that all fail: after 3 assets the question names the rest and no request is made for a new asset while it is open | fork | passed |
 | 21 assets that all fail, skip: no request for the skipped assets, the program starts, and they are reported as skipped | fork | passed |
@@ -550,11 +576,12 @@ the program). It doesn't show that a lesson prints what it printed on Trinket.
   `cannot run here` branch is checked by property and unit tests, and by the raw engine probes
   for the missing-module list, not by a browser run of the Runner.
 - **The agreement check covers ten original lessons.** It says nothing about the rate at which
-  real lessons run. The outside check (seven lessons, two finished) is the only measurement on
-  real lessons and predates this work; it wasn't repeated with the fork, the emulator or the
-  Processing canvas.
-- **Stock engine, all seven lessons of the outside check**: not re-run, so the effect of the
-  fork on those lessons is unmeasured.
+  real lessons run. The outside check (seven lessons of type `python`, 2, 4, 5, then 6 finished
+  over four builds) is the only measurement on real lessons. It is one convenience sample.
+- **Stock engine, all seven lessons of the outside check**: not re-run on build ab5882a, so the
+  effect of the fork on each of those lessons is known only from the counts above.
+- **The seventh lesson** stops on its circular import. Its 21 images were never loaded, because
+  the archive had no image capture for any of them on any attempt.
 - **Processing**: mouse handlers are defined but no mouse event was sent; only the 2D renderer
   was used; processing.sk and Processing.js are from 2018.
 - **Sense HAT**: `show_message` and `show_letter` are shown as text, not on the LEDs; no

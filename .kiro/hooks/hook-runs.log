@@ -86,3 +86,83 @@
 2026-12-03T08:48:56.062Z guard-trinket-capture PreToolUse allowed tool=fs_write path=tests/app/wording.test.ts
 2026-12-03T08:54:57.325Z guard-trinket-capture PreToolUse allowed tool=fs_write path=docs/submission.md
 2026-12-03T09:03:01.145Z typecheck-on-stop Stop typecheck: PASS
+2026-12-03T09:14:28.402Z guard-trinket-capture PreToolUse allowed tool=fs_write path=scripts/hooks/capture-rule.ts
+2026-12-03T09:14:44.964Z guard-trinket-capture PreToolUse allowed tool=fs_write path=scripts/hooks/tree-watch.ts
+2026-12-03T09:14:58.720Z guard-trinket-capture PreToolUse allowed tool=fs_write path=scripts/hooks/after-shell.ts
+2026-12-03T09:15:27.717Z after-shell PostToolUse baseline files=534
+2026-12-03T09:15:56.920Z after-shell PostToolUse pass changed=4 removed=0 files=tests/scripts/hooks.test.ts ran=tests/scripts/hooks.test.ts tests=no summary
+2026-12-03T09:16:04.810Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T09:16:15.349Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T09:16:30.411Z after-shell PostToolUse pass changed=5 removed=0 files=tests/scripts/hooks.test.ts ran=tests/scripts/hooks.test.ts tests=31 passed (31)
+2026-12-03T09:16:40.600Z guard-trinket-capture PostToolUse flagged-after-shell tests/fixtures/probe-unmarked.html
+2026-12-03T09:16:44.316Z guard-staged pre-commit refused tests/fixtures/probe-unmarked.html
+2026-12-03T09:16:44.584Z after-shell PostToolUse changed=1 removed=1 tests=none-related
+2026-12-03T09:17:18.769Z guard-trinket-capture PreToolUse allowed tool=fs_write path=core/src/saved-page.ts
+2026-12-03T09:17:23.152Z test-core-on-save PostFileSave pass saved=core/src/saved-page.ts ran=core suite tests=244 passed (244)
+2026-12-03T09:17:43.702Z after-shell PostToolUse pass changed=2 removed=0 files=core/src/saved-page.ts ran=tests/core tests=244 passed (244)
+2026-12-03T09:17:49.278Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T09:17:55.434Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T09:19:01.105Z guard-trinket-capture PreToolUse allowed tool=fs_write path=core/src/capture-input.ts
+2026-12-03T09:19:05.256Z test-core-on-save PostFileSave pass saved=core/src/capture-input.ts ran=core suite tests=244 passed (244)
+2026-12-03T09:19:29.439Z after-shell PostToolUse pass changed=2 removed=0 files=core/src/capture-input.ts ran=tests/core tests=244 passed (244)
+2026-12-03T09:19:32.800Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T09:19:54.334Z guard-trinket-capture PreToolUse allowed tool=fs_write path=core/src/handoff.ts
+2026-12-03T09:19:58.430Z test-core-on-save PostFileSave pass saved=core/src/handoff.ts ran=core suite tests=244 passed (244)
+2026-12-03T09:20:14.115Z after-shell PostToolUse pass changed=2 removed=0 files=core/src/handoff.ts ran=tests/core tests=244 passed (244)
+2026-12-03T09:20:26.914Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T09:22:32.455Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T09:23:23.196Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T09:25:02.158Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T09:25:19.892Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T09:25:42.464Z after-shell PostToolUse pass changed=2 removed=0 files=core/src/handoff.ts ran=tests/core tests=244 passed (244)
+2026-12-03T09:26:14.850Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T09:26:56.985Z after-shell PostToolUse FAIL changed=2 removed=0 files=app/src/adapters/manual.ts ran=tests/app tests=3 failed | 261 passed (264)
+2026-12-03T09:27:02.012Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T09:27:08.986Z after-shell PostToolUse pass changed=2 removed=0 files=tests/app/manual-adapter.test.ts ran=tests/app/manual-adapter.test.ts tests=12 passed (12)
+2026-12-03T09:27:14.960Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T09:27:26.732Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T09:27:42.710Z after-shell PostToolUse pass changed=2 removed=0 files=app/src/ui/lesson.ts ran=tests/app/lesson.test.ts tests=10 passed (10)
+2026-12-03T09:27:57.800Z after-shell PostToolUse pass changed=2 removed=0 files=core/src/handoff.ts ran=tests/core tests=244 passed (244)
+2026-12-03T09:28:08.006Z after-shell PostToolUse pass changed=2 removed=0 files=core/src/handoff.ts ran=tests/core tests=244 passed (244)
+2026-12-03T09:28:23.337Z after-shell PostToolUse pass changed=2 removed=0 files=app/src/ui/lesson.ts ran=tests/app/lesson.test.ts tests=10 passed (10)
+2026-12-03T09:28:45.648Z after-shell PostToolUse FAIL changed=2 removed=0 files=app/src/main.ts ran=tests/app tests=2 failed | 262 passed (264)
+2026-12-03T09:29:07.340Z after-shell PostToolUse FAIL changed=2 removed=0 files=app/src/theme/base.css ran=tests/app tests=2 failed | 262 passed (264)
+2026-12-03T09:29:13.068Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T09:29:21.468Z after-shell PostToolUse pass changed=2 removed=0 files=app/src/ui/lesson.ts ran=tests/app/lesson.test.ts tests=10 passed (10)
+2026-12-03T09:29:29.843Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T09:30:17.526Z after-shell PostToolUse pass changed=4 removed=0 files=tests/core/capture-input.test.ts,tests/core/handoff.test.ts,tests/core/saved-page.test.ts ran=tests/core/capture-input.test.ts,tests/core/handoff.test.ts,tests/core/saved-page.test.ts tests=33 passed (33)
+2026-12-03T09:30:26.008Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T09:30:30.095Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T09:30:33.920Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T09:30:52.307Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T09:31:38.984Z after-shell PostToolUse changed=2 removed=0 tests=no-automatic-target files=tests/e2e/verify-app.ts
+2026-12-03T09:31:59.542Z after-shell PostToolUse changed=2 removed=0 tests=no-automatic-target files=tests/e2e/verify-app.ts
+2026-12-03T09:32:32.034Z after-shell PostToolUse changed=3 removed=0 tests=no-automatic-target files=tests/e2e/verify-app.ts
+2026-12-03T09:32:43.531Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T09:33:07.499Z after-shell PostToolUse changed=2 removed=0 tests=none-related
+2026-12-03T09:33:13.548Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T09:33:24.206Z after-shell PostToolUse changed=2 removed=0 tests=none-related
+2026-12-03T09:33:29.782Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T09:33:56.723Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T09:34:12.913Z guard-trinket-capture PreToolUse allowed tool=fs_write path=/tmp/ac/edit_hooks.py
+2026-12-03T09:34:21.712Z after-shell PostToolUse changed=2 removed=0 tests=none-related
+2026-12-03T09:34:37.704Z guard-trinket-capture PreToolUse allowed tool=fs_write path=/tmp/ac/edit_docs.py
+2026-12-03T09:34:41.156Z after-shell PostToolUse changed=6 removed=0 tests=none-related
+2026-12-03T09:35:08.196Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T09:35:13.300Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T09:39:18.216Z after-shell PostToolUse changed=3 removed=0 tests=none-related
+2026-12-03T09:39:55.781Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T09:40:01.728Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T09:42:09.772Z after-shell PostToolUse pass changed=7 removed=0 files=app/src/ui/lesson.ts,tests/e2e/verify-app.ts ran=tests/app/lesson.test.ts tests=10 passed (10)
+2026-12-03T09:42:14.329Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T09:42:28.163Z after-shell PostToolUse pass changed=2 removed=0 files=app/src/ui/lesson.ts ran=tests/app/lesson.test.ts tests=10 passed (10)
+2026-12-03T09:42:32.133Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T09:45:58.321Z after-shell PostToolUse changed=17 removed=0 tests=none-related
+2026-12-03T09:47:03.757Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T09:47:10.485Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T09:47:14.012Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T09:47:19.345Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T09:47:29.560Z guard-trinket-capture PreToolUse allowed tool=fs_write path=/tmp/ac/edit_counts.py
+2026-12-03T09:47:30.302Z after-shell PostToolUse changed=3 removed=0 tests=none-related
+2026-12-03T09:47:52.187Z after-shell PostToolUse changed=3 removed=0 tests=none-related
+2026-12-03T09:48:11.832Z typecheck-on-stop Stop typecheck: PASS

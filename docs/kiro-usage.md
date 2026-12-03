@@ -7,8 +7,8 @@ sessions I was given, and not from a file in this repository, the text says so.
 ## The short version
 
 - The whole repository was written by Kiro's agent through the Kiro CLI: steering, spec, code, tests, hooks and
-  docs. The session record says thirteen sessions on one day, each started from a written brief, with nothing hand
-  edited. Kiro didn't commit. Commits were made after each session's results were re-run (`npm test`, typecheck,
+  docs. The session record says fifteen sessions including this one (two of them resumed after an outside
+  interruption), each started from a written brief, with nothing hand edited. Kiro didn't commit. Commits were made after each session's results were re-run (`npm test`, typecheck,
   build). Git has 11 commits for that day (`git log`, 12:22 to 16:33 JST). Sessions and commits don't match one to one.
 - Steering first (`product.md`, `tech.md`, `structure.md`), then the spec in spec mode (requirements, then design with
   correctness properties, then tasks). Later groups of requirements were added to the same spec before each
@@ -54,10 +54,21 @@ sessions I was given, and not from a file in this repository, the text says so.
   (`docs/pbt-findings.md`: five returned `malformed-json`, two `invalid-shape`). The page shape had been guessed, and
   every generator was built from the same guess. The session record gives 48 passing tests at that point; no file in
   the repository holds that count. The fix is in `d94f54f` (spec: 78 lines changed).
-- **Engine choice by measurement.** `docs/runtime-fidelity.md`: stock Skulpt 1.2.0 finished 2 of 7 real lessons in
-  the first outside check. After the measured engine choice and the Sense HAT emulator, 4 finished (section "Outside
-  re-check of the next build"). The session record says that defaulting type `python` to Trinket's fork brought it to
-  5; that last outside check isn't recorded in a file, because lesson text must not be kept here.
+- **Engine choice by measurement.** The same seven real `python` lessons were run through the built Runner after
+  each of four builds (`docs/runtime-fidelity.md`, "The same seven lessons, four times"). The count that finished
+  moved 2, 4, 5, 6:
+
+  | Build | Finished of 7 | What changed |
+  | --- | --- | --- |
+  | first runner (stock Skulpt 1.2.0) | 2 | two turtle lessons |
+  | engine choice and Sense HAT emulator | 4 | both Sense HAT lessons |
+  | `python` defaults to Trinket's fork | 5 | the turtle lesson that uses colour integers from 0 to 255 |
+  | archived images with measured limits (build ab5882a) | 6 | the Processing sketch: 3 of 3 images loaded from the latest capture, the sketch ran and drew its background |
+
+  The seventh stops on its own circular import (a sibling module imports `main` and a name is used before it is
+  defined). With archived image mode on, its 21 images got no image capture from the archive on any attempt. It is one
+  convenience sample of seven lessons of type `python`, not a rate. The checks of the middle builds aren't recorded in
+  files, because lesson text must not be kept here; the counts come from the briefs and the session record.
 - **The 100-character asset limit.** The codec dropped every asset address longer than 100 characters, and every real
   address is 133 characters, so no image was ever requested (`docs/fragment-encoding.md`, build f087503 note).
 - **24-character IDs.** The index build showed 6,021 distinct 24-character IDs that the parser could not read. After
@@ -102,14 +113,16 @@ to the program output, and the `processing-loadimage` row changed). That is a ju
 
 ## Hooks
 
-Three hooks in `.kiro/hooks/repo-hooks.json`, described in `docs/kiro-hooks.md`. Counts from
-`.kiro/hooks/hook-runs.log` (82 lines at the time of writing; the last session adds one more when it stops):
+Five checks in `.kiro/hooks/repo-hooks.json` and `.git/hooks/pre-commit`, described in `docs/kiro-hooks.md`. Counts from
+`.kiro/hooks/hook-runs.log` (163 lines when this was written; the log grows with every write and shell command):
 
 | Hook | Trigger | Lines | Outcomes |
 | --- | --- | --- | --- |
-| `guard-trinket-capture` | before a write tool | 65 | 64 allowed (45 `fs_write`, 19 `str_replace`), 1 blocked |
-| `test-core-on-save` | after a save in `core/src` or `tests/core` | 10 | 8 pass, 2 FAIL |
-| `typecheck-on-stop` | when the agent stops | 7 | 7 `typecheck: PASS` |
+| `guard-trinket-capture` | before a write tool, and after a shell command that wrote a capture | 78 | 76 allowed, 1 blocked (the setup probe), 1 `flagged-after-shell` (this session's probe) |
+| `test-core-on-save` | after a save in `core/src` or `tests/core` | 13 | 11 pass, 2 FAIL |
+| `typecheck-on-stop` | when the agent stops | 9 | 9 `typecheck: PASS` |
+| `after-shell` | after a shell command (new) | 62 | 15 test passes, 3 FAIL, 1 baseline, the rest saw no watched change |
+| `guard-staged` | git pre-commit (new) | 1 | 1 refused (the probe file) |
 
 What they did for the process:
 
@@ -119,14 +132,23 @@ What they did for the process:
 - The two FAIL lines are a test written and run in the same save: `fixture-marker.test.ts` (1 of 10 tests failed,
   03:48Z) and `engine-choice.test.ts` (5 of 10 failed, 06:08Z). The hook prints the failure to the agent right after
   the save. The log doesn't show what the agent did next.
-- The Stop hook gave 7 lines in a day of 13 sessions, so it didn't run at the end of every session.
+- The Stop hook gave 7 lines in 15 sessions, so it didn't run at the end of every session.
   `docs/kiro-hooks.md` records that it didn't fire on a turn that used no tool.
 - **In the session that wrote this file the hooks had almost nothing to act on.** The log gained one line: the guard
   allowed the one `fs_write` (this file, 08:26Z). That session made its other edits through shell commands and Python
   scripts, which the guard doesn't inspect and which aren't "saves" for `test-core-on-save`, so those two hooks had no
-  trigger. The core and test files of that session were therefore checked by running `npm test` by hand, not by the
-  save hook. The three nested `kiro-cli chat` runs (the agents) logged no hook line; they used the shell and read
-  tools only.
+  trigger. The core and test files of that session were checked by running `npm test` by hand.
+- **The next session added hooks for that gap** (`docs/kiro-hooks.md`, "Later observations"). `after-shell` runs after
+  each shell command, compares the working tree with its last look, flags an unmarked real-looking capture in any
+  changed file, and runs the related tests. `guard-staged` is a git pre-commit check that `npm run prepare` installs.
+  What the log shows from that session: a baseline line; passes that named the files and tests (for example
+  `core/src/handoff.ts` then `tests/core`, 244 passed); three FAIL lines for shell edits that broke tests
+  (`app/src/adapters/manual.ts`, then `app/src/main.ts` and the next edit while it still failed), each reported right
+  after the command and fixed in the following steps;
+  one `flagged-after-shell` line for a probe capture written by a shell command; one `guard-staged` refusal of the same
+  file. The first pass line had `tests=no summary` because Vitest wrote colour codes into the pipe, which was fixed
+  in the same session. The session also ran `git commit` only inside a temporary repository, and the Stop hook wasn't
+  exercised beyond counting its lines.
 
 ## Spec-driven work compared with a direct brief
 
@@ -200,7 +222,7 @@ Not done: no second MCP server. Nothing else in this repository needed one.
   record). Later sessions, including this one, implemented the tasks in the session itself.
 - Two sessions were killed from outside while running and were resumed with `--resume` (session record).
 - The Stop hook didn't fire on a turn that used no tool (`docs/kiro-hooks.md`).
-- In the last session most edits went through the shell, so the save and guard hooks had no trigger (see "Hooks").
+- In the session before the last, most edits went through the shell, so the save and guard hooks had no trigger. The last session added `after-shell` and a pre-commit check for that (see "Hooks").
 - The tests Kiro wrote could not find defects whose cause was a wrong assumption about real data (the page shape, the
   100-character limit, the 24-character IDs). Each was found by running the build against real captures.
 

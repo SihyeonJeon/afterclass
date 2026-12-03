@@ -12,6 +12,19 @@
 import type { CaptureAdapter, CaptureFetchError } from "../../../core/src/adapter";
 import { DEMO_NOTICE } from "../../../core/src/demo";
 import type { IdentityState } from "../../../core/src/batch";
+import { bookmarkletUrl } from "../../../core/src/handoff";
+import { PRODUCT_NAME } from "../../../core/src/product";
+import {
+  TOOLBAR_NOTE,
+  describeDiagnosis,
+  detectPlatform,
+  diagnoseInput,
+  hasToolbar,
+  manualSteps,
+  type ManualSteps,
+  type Platform,
+} from "../../../core/src/capture-input";
+import { decodeSavedPage, type Container } from "../../../core/src/saved-page";
 import { extractLesson } from "../../../core/src/extract";
 import { checkIdentity, describePageIdentity, pageOwnId, type IdentityVerdict } from "../../../core/src/identity";
 import {
@@ -34,7 +47,7 @@ import type {
   LookupResult,
 } from "../../../core/src/types";
 import { build as buildCaptureUrl } from "../../../core/src/wayback-url";
-import { attachManualInput, type ManualInputError } from "../adapters/manual";
+import { attachFileChooser, attachManualInput, type ManualInputError } from "../adapters/manual";
 import { proxyAdapterFromConfig } from "../adapters/proxy";
 import { PROXY_URL } from "../config";
 import { createRunnerHost, type RunnerHost } from "../runner/host";
@@ -238,6 +251,8 @@ export interface DemoHooks {
 export interface LessonWorkspaceOptions {
   mount: HTMLElement;
   state: BatchState;
+  /** The visitor's platform. Defaults to what `navigator` reports. Tests pass one. */
+  platform?: Platform;
   /** Defaults to the proxy configured at build time, if any. */
   proxy?: CaptureAdapter | undefined;
   /**
@@ -290,12 +305,97 @@ function addRow(list: HTMLElement, label: string, value: string | HTMLElement): 
   list.append(dt, dd);
 }
 
+/** This page's address without query or fragment: where the bookmark sends the capture. */
+function appAddress(doc: Document): string {
+  const loc = doc.defaultView?.location;
+  return loc === undefined ? doc.baseURI : `${loc.origin}${loc.pathname}`;
+}
+
+/**
+ * The optional desktop shortcut: a bookmark that reads the capture page on the archive's own
+ * origin and opens this page with the text in the address. Offered below the two main routes.
+ */
+function bookmarkletDetails(doc: Document): HTMLElement {
+  const details = el(doc, "details", "bookmarklet");
+  details.append(el(doc, "summary", undefined, "Shortcut for a desktop browser: a bookmark that sends the page here"));
+  details.append(
+    el(
+      doc,
+      "p",
+      undefined,
+      `Add the bookmark once. After that, open the capture link above, and click the bookmark on that page. ${PRODUCT_NAME} opens in a new tab with the lesson already read, so nothing is copied or pasted.`,
+    ),
+  );
+  let address: string;
+  try {
+    address = bookmarkletUrl(appAddress(doc));
+  } catch {
+    return details;
+  }
+  const status = el(doc, "p", "hint");
+  status.setAttribute("role", "status");
+  const link = el(doc, "a", "bookmarklet-link", `Send to ${PRODUCT_NAME}`);
+  link.href = address;
+  link.addEventListener("click", (ev) => {
+    ev.preventDefault();
+    status.textContent = "Drag this link to your bookmarks bar. Clicking it here does nothing.";
+  });
+  const copy = el(doc, "button", undefined, "Copy the bookmark address");
+  let box: HTMLTextAreaElement | undefined;
+  copy.type = "button";
+  copy.addEventListener("click", () => {
+    const clip = doc.defaultView?.navigator?.clipboard;
+    const fallback = (): void => {
+      if (box === undefined) {
+        box = el(doc, "textarea");
+        box.readOnly = true;
+        box.rows = 3;
+        box.value = address;
+        box.setAttribute("aria-label", "Bookmark address");
+        status.before(box);
+      }
+      box.select();
+      status.textContent = "Select this text, copy it, make a new bookmark and paste it as the address.";
+    };
+    if (clip === undefined) return fallback();
+    clip.writeText(address).then(
+      () => {
+        status.textContent = "Copied. Make a new bookmark and paste this as its address.";
+      },
+      fallback,
+    );
+  });
+  const row = el(doc, "p");
+  row.append(link, doc.createTextNode(" "), copy);
+  details.append(
+    row,
+    status,
+    el(
+      doc,
+      "p",
+      "hint",
+      "The bookmark holds no lesson text. It reads the page you click it on, compresses it, and opens this page with the text in the address. It works on the capture page whose address ends in id_, not on the archive's toolbar version. It needs a desktop browser and hasn't been tested on a phone. The paste and drop routes always work.",
+    ),
+  );
+  return details;
+}
+
 export function createLessonWorkspace(options: LessonWorkspaceOptions): LessonWorkspace {
   const { mount, state } = options;
   const demo = options.demo;
   const doc = mount.ownerDocument;
   const proxy = "proxy" in options ? options.proxy : proxyAdapterFromConfig(PROXY_URL);
   const panels = new Map<string, Panel>();
+  const platform: Platform =
+    options.platform ??
+    detectPlatform(
+      typeof navigator === "undefined"
+        ? { userAgent: "" }
+        : { userAgent: navigator.userAgent, platform: navigator.platform, maxTouchPoints: navigator.maxTouchPoints },
+    );
+  const steps: ManualSteps = manualSteps(platform);
+  /** The steps as one sentence, for the messages about a wrong input. */
+  const stepsSentence = `Steps: open the capture link above. ${steps.copyStep} ${steps.saveStep}`;
   const body = el(doc, "div");
   mount.append(body);
 
@@ -362,18 +462,32 @@ export function createLessonWorkspace(options: LessonWorkspaceOptions): LessonWo
         { id: "open", label: "Open the capture. Use the link above; it opens in a new tab." },
         {
           id: "copy",
-          label: "In that tab, copy the page source: choose view source, then select all and copy. This step is yours; this page cannot see the other tab.",
+          label: `${steps.copyStep} This step is yours; this page can't see the other tab.`,
         },
-        { id: "paste", label: "Paste it into the box below, or drop the saved file on the box. Files over 5 MB are refused." },
+        { id: "paste", label: "Paste it into the box below. Files over 5 MB are refused." },
       ],
       { words: MANUAL_STAGE_WORDS, className: "stages manual-steps" },
     );
     const stepsNote = el(doc, "p", "hint", "Step 2 is marked done when the text arrives in the box.");
-    const steps = el(doc, "div");
-    steps.append(manualStages.element, stepsNote);
+    const platformNote = el(doc, "p", "hint", steps.platformLine);
+    const alternative = el(doc, "p", "alternative", steps.saveStep);
+    const phoneNote = el(doc, "p", "hint phone-note", steps.phoneNote ?? "");
+    phoneNote.hidden = steps.phoneNote === undefined;
+    const chooserId = `${headingId}-file`;
+    const chooserLabel = el(doc, "label", undefined, "Choose a saved page (.html or .webarchive)");
+    chooserLabel.setAttribute("for", chooserId);
+    const chooser = el(doc, "input");
+    chooser.type = "file";
+    chooser.id = chooserId;
+    chooser.accept = ".html,.htm,.webarchive,.mhtml,.mht,.txt,text/html,text/plain";
+    const chooserRow = el(doc, "p", "file-chooser");
+    chooserRow.append(chooserLabel, doc.createTextNode(" "), chooser);
+    const steps2 = el(doc, "div");
+    steps2.append(manualStages.element, stepsNote, platformNote, phoneNote, alternative, chooserRow);
+    if (!platform.touch) steps2.append(bookmarkletDetails(doc));
     const dropZone = el(doc, "div", "drop-zone");
     const inputId = `${headingId}-input`;
-    const label = el(doc, "label", undefined, "Capture page source (paste here, or drop a file on this box)");
+    const label = el(doc, "label", undefined, "Capture page source (paste here, or drop a saved page or the link on this box)");
     label.setAttribute("for", inputId);
     const area = el(doc, "textarea");
     area.id = inputId;
@@ -385,7 +499,7 @@ export function createLessonWorkspace(options: LessonWorkspaceOptions): LessonWo
     const proxyRetry = el(doc, "button", undefined, "Try the proxy again");
     proxyRetry.type = "button";
     proxyRetry.hidden = true;
-    manual.append(steps, dropZone, manualMessage, proxyRetry);
+    manual.append(steps2, dropZone, manualMessage, proxyRetry);
 
     // Result area
     const resultBox = el(doc, "div");
@@ -411,8 +525,8 @@ export function createLessonWorkspace(options: LessonWorkspaceOptions): LessonWo
       announce(message);
     }
 
-    function showFailure(error: ExtractionError): void {
-      const text = describeExtractionError(error);
+    function showFailure(error: ExtractionError, message?: string): void {
+      const text = message ?? describeExtractionError(error);
       resultBox.replaceChildren();
       const p = el(doc, "p", undefined, `${text} Paste or drop another capture to try again.`);
       p.setAttribute("role", "alert");
@@ -439,6 +553,7 @@ export function createLessonWorkspace(options: LessonWorkspaceOptions): LessonWo
       const title = el(doc, "p", undefined, `Lesson found: ${lesson.name !== "" ? lesson.name : "(untitled)"}. ${fileCount}.`);
       title.setAttribute("role", "status");
       resultBox.append(title);
+      if (readNote !== undefined) resultBox.append(el(doc, "p", "identity-note", readNote));
       if (identity === "unverified") {
         const note = el(doc, "p", "identity-note", `Identity not verified: this page had no ${ref.trinketId.length === 24 ? "id" : "shortCode"} to compare with ${ref.trinketId}. You chose to use it.`);
         resultBox.append(note);
@@ -578,6 +693,9 @@ export function createLessonWorkspace(options: LessonWorkspaceOptions): LessonWo
       announce(`Lesson ${ref.trinketId} loaded.`);
     }
 
+    /** A note about how the page was read (the archive's toolbar version), shown with the lesson. */
+    let readNote: string | undefined;
+
     /** A page read from text, waiting for the visitor's choice (Req 35). Never kept after the choice. */
     let pending: Lesson | null = null;
 
@@ -651,7 +769,10 @@ export function createLessonWorkspace(options: LessonWorkspaceOptions): LessonWo
       }
     }
 
-    function handleText(text: string, note?: string, viaAdapter = false): void {
+    function handleText(raw: string, note?: string, viaAdapter = false, container?: Container): void {
+      const page = container === undefined ? decodeSavedPage(raw) : { text: raw, container };
+      const text = page.text;
+      readNote = hasToolbar(text) ? TOOLBAR_NOTE : undefined;
       manualMessage.textContent = note ?? "";
       if (demo === undefined && !viaAdapter) {
         // The text arrived, so the visitor did open the capture and copy it.
@@ -661,13 +782,22 @@ export function createLessonWorkspace(options: LessonWorkspaceOptions): LessonWo
       pending = null;
       const extraction = extractLesson(text);
       if (extraction.ok) handleLesson(extraction.lesson);
-      else showFailure(extraction.error);
+      else if (extraction.error.kind === "no-lesson-object" && demo === undefined) {
+        const diagnosis = diagnoseInput(text, page.container);
+        showFailure(extraction.error, diagnosis.kind === "other" ? undefined : `${describeDiagnosis(diagnosis, stepsSentence)} (error: no lesson object)`);
+      } else showFailure(extraction.error);
     }
 
-    detachInput = attachManualInput(area, dropZone, {
-      onText: handleText,
-      onError: (e) => handleError(describeManualError(e)),
-    });
+    const inputHandlers = {
+      onText: (text: string, note?: string, container?: Container) => handleText(text, note, false, container),
+      onError: (e: ManualInputError) => handleError(describeManualError(e)),
+    };
+    const detachDrop = attachManualInput(area, dropZone, inputHandlers);
+    const detachChooser = attachFileChooser(chooser, inputHandlers);
+    detachInput = () => {
+      detachDrop();
+      detachChooser();
+    };
 
     function startManual(note?: string): void {
       setAdapterLine("manual", note);

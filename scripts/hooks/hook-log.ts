@@ -14,6 +14,12 @@ export function logPath(): string {
   return process.env.HOOK_RUNS_LOG ?? resolve(REPO_ROOT, ".kiro", "hooks", "hook-runs.log");
 }
 
+/** Remove terminal colour codes, which Vitest writes even into a pipe in some environments. */
+export function stripAnsi(text: string): string {
+  // eslint-disable-next-line no-control-regex
+  return text.replace(/\u001b\[[0-9;]*m/g, "");
+}
+
 /** Collapse whitespace so each record stays on one line. */
 function oneLine(s: string): string {
   return s.replace(/\s+/g, " ").trim();

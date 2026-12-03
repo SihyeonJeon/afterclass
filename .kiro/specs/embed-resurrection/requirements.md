@@ -670,6 +670,47 @@ Measured background (outside re-check of build 0add28f, a real Processing lesson
 4. THE third-party section SHALL state that no recovered lesson is in the repository.
 5. THE file SHALL follow Requirement 38.
 
+### Requirement 40: The repeated outside check, in every document that cites it
+
+#### Acceptance Criteria
+
+1. `README.md` (from `docs/README.template.md`), `docs/kiro-usage.md`, `docs/runtime-fidelity.md`, `docs/submission.md` and the first-screen "What to expect" text SHALL give the check of build ab5882a: 6 of 7 real recovered `python` lessons finished. They SHALL also give the history 2, 4, 5, 6 with what changed at each step (two turtle lessons; both Sense HAT lessons; the fork as the `python` default, fixing the turtle lesson that uses 0-255 colour integers; archived images with measured limits, fixing the Processing sketch whose 3 of 3 images loaded from the latest capture).
+2. THE documents SHALL state the cause of the seventh: a circular import (a sibling module imports `main` and a name is used before it is defined). With archived image mode on, its 21 images got no image capture from the archive on any attempt.
+3. THE documents SHALL say this is one convenience sample of seven lessons of type `python` and not a rate. No lesson text SHALL be added.
+4. `docs/kiro-usage.md` and `docs/submission.md` SHALL give the session count as fifteen including the current one, two of them resumed after an outside interruption.
+5. THE wording test SHALL check table rows as well as prose. A table row SHALL follow Requirement 38 except for code spans, quoted error messages and the generated engine tables, which stay exempt. `docs/kiro-hooks.md` SHALL be revised until it passes.
+
+### Requirement 41: Hooks that see work done through the shell
+
+#### Acceptance Criteria
+
+1. A hook after each shell command SHALL compare the working tree with what it saw last time (a stored list of size and modification time per file, outside git) and, when files under `core/src`, `app/src` or `tests/` changed, run the related Vitest files. A change with no mapped test file SHALL run the whole `tests/core` for `core/src` and the whole `tests/app` for `app/src`; browser checks under `tests/e2e` stay manual. The first run SHALL record a baseline and run nothing.
+2. THE capture guard SHALL inspect files created or changed by a shell command with the same rule as the write guard, and SHALL report an unmarked real-looking capture to the agent as soon as the command ends.
+3. A git pre-commit check SHALL run the same rule over staged files and refuse the commit on a match. `npm run prepare` SHALL install it, and it SHALL not overwrite a hook the user already has.
+4. Every hook SHALL log one line to `.kiro/hooks/hook-runs.log`. Each new hook SHALL be exercised in the session that adds it, and `docs/kiro-hooks.md` and the hooks paragraph of `docs/kiro-usage.md` SHALL state what the log then shows, including what was not exercised.
+5. THE rule SHALL live in one module of `scripts/hooks/` that the write guard, the shell guard and the pre-commit check share, and `tests/scripts/hooks.test.ts` SHALL cover it.
+
+### Requirement 42: A short manual step that is hard to get wrong
+
+#### Acceptance Criteria
+
+1. THE lesson panel SHALL detect the visitor's platform and browser from `navigator` and state the exact keys for view source, select all and copy for it (Windows and Linux, macOS with Chrome, Edge, Firefox or Safari). For a phone it SHALL say which route to use. An unknown platform SHALL get the keys for every platform listed.
+2. "Save the page and drop the file here" SHALL be offered beside copying as an equal alternative, with a file chooser for devices that have no drag and drop.
+3. THE app SHALL accept: page source text; a saved `.html` page; a saved `.mhtml` file (quoted-printable and base64 parts); a saved `.webarchive` file (property list in binary or XML form); pasted rendered text when it still holds the lesson object; and a dropped link. What each browser's save produces SHALL be tested and the inputs that cannot work SHALL be listed in `docs/adapter-contract.md`.
+4. A dropped or pasted capture link SHALL be recognized as a link. THE app SHALL say why a link alone cannot be read from this page and show the steps again.
+5. WHEN the input holds no lesson, THE app SHALL say which of these it is and what to do: the Wayback toolbar version of the page, Trinket's shutdown notice, the archive's "not archived" page, rendered text with no lesson, an empty input, or the page of another embed. WHEN the toolbar version holds the lesson, THE app SHALL read it and say that the archive rewrote some addresses in it.
+6. Reading a saved file SHALL stay text only: nothing from it is executed, rendered or put in `innerHTML`.
+7. Each accepted input kind and each wrong input kind SHALL have a browser check.
+
+### Requirement 43: A shorter step, if one exists without a server or an extension
+
+#### Acceptance Criteria
+
+1. Each way of reading the capture from the page SHALL be tried in a browser before it is relied on: `fetch` with CORS, `fetch` with `no-cors`, an iframe, and a bookmarklet run on the capture page. `docs/adapter-contract.md` SHALL record each attempt, its result and the reason (CORS, opaque responses, cross-origin frames).
+2. WHERE a bookmarklet works, THE lesson panel SHALL offer it as an optional desktop shortcut: the visitor adds it once, then clicks it on the capture page. It SHALL read the page's own source on the archive's origin, compress it and open this app with the data in the URL fragment. THE app SHALL read the fragment on load, remove it from the address bar, take the page through the same checks as a pasted page, and open it as its own entry when the page names an ID found by the lookup.
+3. THE bookmarklet SHALL contain no data, make no request other than reading the page it runs on, and open only this app's address. THE app SHALL treat the fragment as untrusted text.
+4. THE panel SHALL say the bookmarklet needs a desktop browser and was not tested on a phone, and SHALL keep the paste and drop routes as the default.
+
 ## Non-Goals
 
 - The App does not promise that any given embed can be recovered. Most dead embeds have no capture, and the App states this per embed.

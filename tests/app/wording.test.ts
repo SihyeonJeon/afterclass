@@ -40,14 +40,14 @@ describe('the checker', () => {
     for (const [text, expected] of bad) expect(checkWording(text).join(' | '), text).toMatch(expected);
   });
 
-  it('ignores code, comments, tables and marked blocks', () => {
+  it('ignores code, comments and marked blocks, and checks table cells', () => {
     const text = [
       'Plain text.',
       '```',
       'does not, is not, are not \u2013 carries',
       '```',
       'The error `TypeError: it is not a function` is quoted.',
-      '| row | it is not rather than |',
+      '| row | `it is not rather than` |',
       '<!-- it does not -->',
       '<!-- wording:exempt -->',
       'It was not, it does not carry rather than.',
@@ -55,6 +55,16 @@ describe('the checker', () => {
     ].join('\n');
     expect(checkWording(text)).toEqual([]);
     expect(stripExempt(text)).not.toContain('rather');
+  });
+
+  it('checks table cells like prose', () => {
+    const row = (cell: string): string => `| Hook | ${cell} |\n| --- | --- |`;
+    expect(checkWording(row('It does not run. It is not fast. They are not here.')).join(' | ')).toMatch(/3 uncontracted negatives/);
+    expect(checkWording(row('does not'))).toEqual([]);
+    expect(checkWording(row('Fires after a save, rather than before.')).join(' | ')).toMatch(/rather than/);
+    // Four negatives spread over two cells and two rows still count together.
+    const four = ['| A | The hook does not fire |', '| B | The file is not read |', '| C | A run was not logged |', '| D | A test is not run |'].join('\n');
+    expect(checkWording(four).join(' | ')).toMatch(/4 uncontracted negatives/);
   });
 
   it('allows "carry on" and two uncontracted negatives', () => {

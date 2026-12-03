@@ -57,8 +57,8 @@ Reasoning:
 | Internet Explorer | 2,083 characters | Published (Microsoft figure, cited in [Stack Overflow](https://stackoverflow.com/questions/6573022/what-is-the-maximum-length-of-url-in-browser)). Unverified. |
 | Legacy Edge | 2,083 characters | Published ([summary article](https://programming.gonevis.com/understanding-maximum-url-length-in-different-browsers-a-comprehensive-guide/)). Unverified. |
 | Firefox | Location bar stopped displaying the URL after 65,536 characters (Firefox 1.5 on Windows) | Published, old ([Stack Overflow](https://stackoverflow.com/questions/1496080/limitation-of-url)). Unverified for current versions. |
-| Chrome | No fixed public limit found. Sources suggest keeping URLs under about 2,000 characters for compatibility ([GeeksforGeeks](https://www.geeksforgeeks.org/computer-networks/maximum-length-of-a-url-in-different-browsers/)). A figure of about 2 MB is often quoted from memory and was not confirmed here. | Unverified |
-| Safari | A figure of about 80,000 characters is often quoted from memory and was not confirmed here. | Unverified |
+| Chrome | No fixed public limit found. Sources suggest keeping URLs under about 2,000 characters for compatibility ([GeeksforGeeks](https://www.geeksforgeeks.org/computer-networks/maximum-length-of-a-url-in-different-browsers/)). A figure of about 2 MB is quoted from memory and wasn't confirmed here. | Unverified |
+| Safari | A figure of about 80,000 characters is quoted from memory and wasn't confirmed here. | Unverified |
 | General rule | Keep URLs under about 2,000 characters to work with virtually any browser, server and search engine ([Stack Overflow](https://stackoverflow.com/questions/417142/what-is-the-maximum-length-of-a-url-in-different-browsers?lq=1&noredirect=1)). | Published, conservative rule of thumb. Unverified. |
 
 Other unmeasured limits: how much of a long link survives a learning management system, a chat tool, an email client or a Markdown renderer. These can truncate or wrap links well below browser ceilings. The limit above doesn't account for them.
