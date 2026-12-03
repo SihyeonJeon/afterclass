@@ -54,6 +54,7 @@ export async function runFixtureForced(
       },
       {
         timeoutMs: 20_000,
+        ...(fx.inputs !== undefined ? { inputs: fx.inputs } : {}),
         ...(engine !== undefined ? { engine } : {}),
         ...(fx.runner !== undefined ? { fakeArchive: fx.runner.fakeArchive } : {}),
       },

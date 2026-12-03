@@ -3,7 +3,8 @@ import fc from "fast-check";
 import {
   extractLesson,
   wrapLessonInCapturePage,
-  decodeFilesVariant,
+  parseFilesArray,
+  unescapeHtmlEntities,
   FIXTURE_PAGE_TRAILER,
   type WrapOptions,
 } from "../../core/src/extract";
@@ -29,11 +30,11 @@ const withAssets = <T extends object>(l: T & { assetReferences?: { name: string;
   return { ...l, assetNames: refs.map((r) => r.name), assetReferences: refs };
 };
 
-/** Variant A: the lesson's single source file as plain text. Never a string that variant B would claim. */
+/** Variant A: the lesson's single source file, entity-escaped in the page. Never a source that variant B would claim once decoded. */
 const plainLessonArb: fc.Arbitrary<Lesson> = fc
   .record(
     {
-      content: text.filter((c) => decodeFilesVariant(c) === undefined),
+      content: text.filter((c) => parseFilesArray(c) === undefined),
       name: text,
       language: fc.constantFrom("python", "python3"),
       lastUpdated: text,
@@ -109,21 +110,35 @@ describe("extract properties", () => {
     );
   });
 
-  it("Property 20: plain-text code is never entity-decoded", () => {
-    // Feature: embed-resurrection, Property 20: Plain-text code is returned untouched
-    const entityish = fc
-      .array(fc.constantFrom("&lt;", "&gt;", "&quot;", "&#39;", "&amp;", "&#x41;", "&amp;lt;", "&", "x", " ", "\n"), {
+  it("Property 20: plain-text code is entity-escaped in the capture and decoded exactly once", () => {
+    // Feature: embed-resurrection, Property 20: Plain-text code is decoded before it is read
+    // Sources with quotes, angle brackets, ampersands and entity-like text, the shapes real
+    // single-file captures have (`shape(&#39;turtle&#39;)` is the one that broke a lesson).
+    const sourceish = fc
+      .array(fc.constantFrom("&lt;", "&gt;", "&quot;", "&#39;", "&amp;", "&#x41;", "&amp;lt;", "&", "'", '"', "<", ">", "x", " ", "\n", "print('a < b')"), {
         minLength: 1,
         maxLength: 12,
       })
       .map((a) => a.join(""))
-      .filter((c) => decodeFilesVariant(c) === undefined);
+      .filter((c) => parseFilesArray(c) === undefined);
+    const escapeOnce = (t: string): string =>
+      t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    const lessonOf = (content: string): Lesson => ({ files: [{ name: "main.py", content }], name: "n", language: "python", assetNames: [], assetReferences: [] });
+    const read = (content: string, plainEscaping: "once" | "twice" | "none"): string => {
+      const r = extractLesson(wrapLessonInCapturePage(lessonOf(content), prov, { variant: "plain", plainEscaping }));
+      if (!r.ok) throw new Error(r.error.message);
+      return r.lesson.files[0]!.content;
+    };
     fc.assert(
-      fc.property(entityish, (content) => {
-        const lesson: Lesson = { files: [{ name: "main.py", content }], name: "n", language: "python", assetNames: [], assetReferences: [] };
-        const r = extractLesson(wrapLessonInCapturePage(lesson, prov, { variant: "plain" }));
-        if (!r.ok) throw new Error(r.error.message);
-        expect(r.lesson.files).toEqual(lesson.files);
+      fc.property(sourceish, (content) => {
+        // Escaped once, as the real captures are: the source comes back exactly.
+        expect(read(content, "once")).toBe(content);
+        // Escaped twice: one level is decoded, so one level of entities stays visible. Nothing is decoded twice.
+        const twice = read(content, "twice");
+        expect(twice).toBe(escapeOnce(content));
+        // Written raw (no real capture looks like this): only entity text in it is decoded, and
+        // a source with none is returned as written.
+        expect(read(content, "none")).toBe(unescapeHtmlEntities(content));
       }),
       { numRuns: 200 },
     );

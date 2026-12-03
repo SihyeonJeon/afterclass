@@ -2,7 +2,7 @@
 
 What the in-browser Python runtime does and doesn't run, measured. Every number here
 describes the original fixtures written for this project under `tests/fixtures/runtime/`
-(and the lesson-defect fixture), except the outside checks described next (four runs of the same seven lessons).
+(and the lesson-defect fixture), except the outside checks described next (four runs of the same seven lessons, then one run of a random sample of 55 captures).
 **Fixture results describe the fixtures only.** They don't show that any real lesson runs
 or prints what it printed on Trinket.
 
@@ -70,6 +70,58 @@ drawn. The circular-import lesson (see above) stopped again, and its 21 images f
 capture on any attempt. Only the count and the cause of each change are kept here, because lesson
 text must not be kept in this repository.
 
+## A second measurement: 55 captures drawn at random from the index (build a41aa12)
+
+This is a separate measurement from the seven lessons above, and the seven-lesson history stays as it is.
+It was run outside this repository, on build a41aa12, before the fixes of the change that follows it. No lesson
+text from it is in this repository.
+
+**Sample.** A seeded random sample of 55 captures drawn from the index that ships with the site: 40 of type
+`python` and 15 of type `python3`. Each capture was fetched one at a time from the archive and run through
+the built Runner in headless Chromium for 15 seconds with archived images off. This is a random sample of the index, which lists
+captures that exist. It says nothing about the 4,536 files found on GitHub or about embeds with no capture.
+
+**Held a lesson.** All 55 captures held a lesson object and were extracted (55 of 55).
+
+**Run outcomes at 15 seconds**
+
+| Type | Lessons | Finished | Still running | Class "cannot run here" | `SyntaxError: bad input` | `NameError` | Other |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| `python` | 40 | 19 | 8 | 4 | 6 | 3 | none |
+| `python3` | 15 | 5 | 0 | 4 | 4 | 1 | 1 `NotImplementedError: base64 is not yet implemented in Skulpt` |
+
+- The 8 `python` lessons still running at 15 seconds were Processing and turtle sketches and loops. One had printed
+  1,047,606 characters by then.
+- "Cannot run here" was predicted from imports. For `python`: `os` or `sys`, `numpy`, `sqlite3`. For `python3`: `pandas`,
+  `decimal`, `openpyxl`, `seaborn`.
+- 3 of the 55 lessons are too long for the 8,000-character link: 9,981, 24,199 and 184,851 characters encoded.
+
+**Causes traced outside the repository**
+
+- Five of the six `python` syntax errors are Python 2 print statements (`print x % (y % z)`), and one `NameError` is
+  `raw_input`. The Runner gave both engines the Python 3 flag. Trinket's own page chose the flags from the first lines of
+  the program. See "Language rules for type `python`".
+- One lesson stopped with a syntax error because its source held `&#39;` where Python needs a quote
+  (`shape(&#39;turtle&#39;)`). The extractor returned `code` as it was written. `code` is entity-escaped in both of its
+  variants, so it is now decoded first (`docs/pbt-findings.md`). Which of the counts above this lesson belongs to isn't recorded here.
+- The lesson that printed over a million characters showed what an unbounded output pane does. The pane now keeps the last
+  100,000 characters and says how many were dropped.
+- Three lessons were too long for a link and one of them was too long to open in the page at all, because the host
+  message limit was 64 KiB. The page now offers the files as a zip and one self-contained HTML page, and the message
+  limit is 1 MiB.
+- 26 of the 55 raw capture responses arrived as gzip streams when requested without asking for decompression. The proxy
+  (which the submitted build doesn't deploy) now decodes them and has a test for a gzip-encoded upstream body.
+
+**Third measurement, after these fixes: not yet measured.** The outcome of the build with these fixes will be measured
+again outside this repository. The figures go here when they are given. Nothing in this repository predicts them.
+
+<!-- measurement-3:pending -->
+| Type | Lessons | Finished | Still running | Class "cannot run here" | `SyntaxError` | `NameError` | Other |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| `python` | to be filled in | | | | | | |
+| `python3` | to be filled in | | | | | | |
+<!-- measurement-3:end -->
+
 ## How the engines were measured
 
 `npm run verify:runtime` serves a minimal page (`tests/e2e/harness/`) from a local static
@@ -79,7 +131,8 @@ error type and message), or *did not finish* (15 s limit). Every fixture has the
 must print. A run that ends without an error but prints something else is recorded as a failure
 with the error type `OutputMismatch`, so "finished normally" means "finished and printed what the
 fixture expects". Both engines get the same
-configuration the Runner uses: Python 3 language flag, `Sk.read` over the lesson files,
+configuration the Runner uses: the language flags of the rules below (the table is measured as the
+Runner runs a lesson of type `python`), `Sk.read` over the lesson files,
 `Sk.inBrowser = false`, `yieldLimit` 100 ms. The raw rows are in `docs/engine-table.json`.
 
 - **Stock engine**: Skulpt 1.2.0, `app/public/vendor/skulpt/`.
@@ -87,6 +140,99 @@ configuration the Runner uses: Python 3 language flag, `Sk.read` over the lesson
   `6318612cb356ba254301af9230004f109818e45b`), plus `trinketapp/processing.sk` (revision
   `c4d757e39d6128339a421b4b5d26c4d0323923ae`) and `trinketapp/processing-js` (revision
   `e21ddde47d93b4e7f49846d88112ba80cc545e99`), which processing.sk needs.
+
+## Language rules for type `python`
+
+Until this section's change the Runner gave both engines the Python 3 language flag for every lesson.
+Trinket's own page did not. Its `public/js/skulpt/wrapper.js` (github.com/trinketapp/trinket-oss,
+revision `1426558f263eafb2a796a00c084d28c0a59f7fd4`, lines 344 to 425) picks the flags from the first
+lines of the program, and `core/src/language-rules.ts` copies that rule and the three settings
+objects value for value:
+
+1. A first line `# python 2` (or `#python=2`, `# Python: 2`) selects the Python 2 settings. The same
+   comment with any other digit selects the default settings.
+2. Otherwise a first line `#!...python<digit>` selects the Python 3 settings for 3 and the Python 2
+   settings for any other digit.
+3. Otherwise the default settings.
+
+The brief for this change said the Python 2 settings were the default for the type. The file says
+otherwise: the default settings are Python 3 behaviour with one flag off, `print_function: false`.
+In that mode the print statement is accepted, `print(a, b)` shows a tuple (measured: `('a', 'b')`),
+`/` between integers gives a fraction (`7 / 2` is `3.5`), `raw_input` exists and a literal such as `0777`
+is a syntax error. Only a `#!` or `# python 2` line gives integer division (`7 / 2` is `3`) and
+Python 2's `<type 'int'>` reprs. The rule is applied to the main file as it is in the editor when
+Run is pressed, and the Runner page names the rules in use. Type `python3` ran on a server on Trinket,
+so it keeps the engine's own Python 3 flags.
+
+**Mapping onto the engines.** The two engines ship different preset keys (stock 1.2.0 has `python3`
+and `silent_octal_literal`; the fork has `set_repr`, `dunder_next` and `silent_octal`; neither reads
+`l_suffix`). The Runner starts from the engine's own `Sk.python3` (or `Sk.python2` for the Python 2
+rules), takes Trinket's value for every key the engine already has, writes Trinket's
+`silent_octal_literal` into the fork's `silent_octal`, and leaves out `l_suffix`.
+
+**Where stock Skulpt 1.2.0 cannot follow.** Stock has a switch, `python3`, that Trinket's objects
+have no counterpart for. Measured in Node and in the harness on this build: with the switch off, the
+stock engine rejects an f-string with a `SyntaxError` that names Python 2 as the reason; with it on,
+`raw_input` is gone (`NameError`). The engine choice sends lessons with an f-string
+to the stock engine, so the Runner turns the switch on for those lessons under the default rules
+(they parse, and `raw_input` is missing, which a lesson written with f-strings doesn't call). Under the Python 2 rules
+(a `#!` or `# python 2` first line) the switch stays off, so an f-string in such a lesson stops with
+the engine's own SyntaxError, which is also what Python 2 does. Everything else measured (print
+statement, `raw_input`, integer division, `10L`, `0777`, `xrange`, `except X, e`, `has_key`, trailing-comma
+print) ran the same on both engines under the Python 2 rules, with one difference: `unicode()` exists
+in stock and raises `NameError` in the fork. The fork has no f-string support under any flags.
+
+**Fixtures that assumed Python 3.** One existing fixture, `processing-sketch`, was written against
+the Python 3 print rule: it printed `print('drew', frames, 'frames')`, which under the default rules
+prints the tuple `('drew', 3, 'frames')` (fork row: `OutputMismatch`). Trinket's page would have shown the
+tuple too. The fixture now prints one formatted string, which reads the same under both rules, so it
+still measures the Processing module and not the print rule. The `hashbang-python3` fixture keeps a
+two-argument print on purpose, because its first line switches the function on. The other nine fixtures
+printed a single string and did not change. `fstring-print` changed only through the switch above:
+without the switch the stock engine failed it under the default rules (measured once while the
+mapping was being written; the table shows the finished run).
+
+Before and after, every fixture under both engines, with the engine's own Python 3 flags (before) and
+under the rules the Runner applies (after):
+
+<!-- rules-comparison:start -->
+| Fixture | Engine | Rules applied | Python 3 flags (before) | Language rules (after) |
+| --- | --- | --- | --- | --- |
+| turtle-color-form | stock | default | finished with a failure: ValueError: bad color sequence | finished with a failure: ValueError: bad color sequence |
+| turtle-color-form | fork | default | finished normally | finished normally |
+| addshape-image | stock | default | finished with a failure: TypeError: addshape() takes 1 positional argument but 3 were  given | finished with a failure: TypeError: addshape() takes 1 positional argument but 3 were  given |
+| addshape-image | fork | default | finished normally | finished normally |
+| turtle-handlers | stock | default | finished normally | finished normally |
+| turtle-handlers | fork | default | finished normally | finished normally |
+| processing-sketch | stock | default | finished with a failure: ExternalError: TypeError: Cannot set properties of undefined (setting 'logger') | finished with a failure: ExternalError: TypeError: Cannot set properties of undefined (setting 'logger') |
+| processing-sketch | fork | default | finished normally | finished normally |
+| emoji-print | stock | default | finished normally | finished normally |
+| emoji-print | fork | default | finished with a failure: OutputMismatch: printed "party ð time, cafÃ© \\ â\n" instead of the expected text | finished with a failure: OutputMismatch: printed "party ð time, cafÃ© \\ â\n" instead of the expected text |
+| sensehat-basic | stock | default | finished with a failure: ImportError: No module named sense_hat | finished with a failure: ImportError: No module named sense_hat |
+| sensehat-basic | fork | default | finished with a failure: ExternalError: TypeError: Cannot read properties of undefined (reading 'tp$name') | finished with a failure: ExternalError: TypeError: Cannot read properties of undefined (reading 'tp$name') |
+| turtle-color-variables | stock | default | finished with a failure: ValueError: bad color sequence | finished with a failure: ValueError: bad color sequence |
+| turtle-color-variables | fork | default | finished normally | finished normally |
+| turtle-color-tuple-variable | stock | default | finished with a failure: ValueError: bad color sequence | finished with a failure: ValueError: bad color sequence |
+| turtle-color-tuple-variable | fork | default | finished normally | finished normally |
+| processing-loadimage | stock | default | finished with a failure: ExternalError: TypeError: Cannot set properties of undefined (setting 'logger') | finished with a failure: ExternalError: TypeError: Cannot set properties of undefined (setting 'logger') |
+| processing-loadimage | fork | default | finished with a failure: IOError: [Errno 2] No such file or directory: 'badge.png' | finished with a failure: IOError: [Errno 2] No such file or directory: 'badge.png' |
+| fstring-print | stock | default | finished normally | finished normally |
+| fstring-print | fork | default | finished with a failure: SyntaxError: bad input | finished with a failure: SyntaxError: bad input |
+| print-statement | stock | default | finished with a failure: SyntaxError: bad input | finished normally |
+| print-statement | fork | default | finished with a failure: SyntaxError: bad input | finished normally |
+| raw-input | stock | default | finished with a failure: SyntaxError: bad input | finished normally |
+| raw-input | fork | default | finished with a failure: SyntaxError: bad input | finished normally |
+| integer-division | stock | default | finished with a failure: SyntaxError: bad input | finished normally |
+| integer-division | fork | default | finished with a failure: SyntaxError: bad input | finished normally |
+| hashbang-python2 | stock | python2 | finished with a failure: SyntaxError: bad input | finished normally |
+| hashbang-python2 | fork | python2 | finished with a failure: SyntaxError: bad input | finished normally |
+| hashbang-python3 | stock | python3 | finished normally | finished normally |
+| hashbang-python3 | fork | python3 | finished normally | finished normally |
+| version-comment-python2 | stock | python2 | finished with a failure: SyntaxError: bad input | finished normally |
+| version-comment-python2 | fork | python2 | finished with a failure: SyntaxError: bad input | finished normally |
+
+Rows: 32. Rows whose result changed: 10.
+<!-- rules-comparison:end -->
 
 ## Engine_Table
 
@@ -113,8 +259,20 @@ configuration the Runner uses: Python 3 language flag, `Sk.read` over the lesson
 | processing-loadimage | fork | trinketapp/skulpt-dist 0.11.1.34 | finished with a failure: IOError: [Errno 2] No such file or directory: 'badge.png' | 2026-12-03 |
 | fstring-print | stock | Skulpt 1.2.0 | finished normally | 2026-12-03 |
 | fstring-print | fork | trinketapp/skulpt-dist 0.11.1.34 | finished with a failure: SyntaxError: bad input | 2026-12-03 |
+| print-statement | stock | Skulpt 1.2.0 | finished normally | 2026-12-03 |
+| print-statement | fork | trinketapp/skulpt-dist 0.11.1.34 | finished normally | 2026-12-03 |
+| raw-input | stock | Skulpt 1.2.0 | finished normally | 2026-12-03 |
+| raw-input | fork | trinketapp/skulpt-dist 0.11.1.34 | finished normally | 2026-12-03 |
+| integer-division | stock | Skulpt 1.2.0 | finished normally | 2026-12-03 |
+| integer-division | fork | trinketapp/skulpt-dist 0.11.1.34 | finished normally | 2026-12-03 |
+| hashbang-python2 | stock | Skulpt 1.2.0 | finished normally | 2026-12-03 |
+| hashbang-python2 | fork | trinketapp/skulpt-dist 0.11.1.34 | finished normally | 2026-12-03 |
+| hashbang-python3 | stock | Skulpt 1.2.0 | finished normally | 2026-12-03 |
+| hashbang-python3 | fork | trinketapp/skulpt-dist 0.11.1.34 | finished normally | 2026-12-03 |
+| version-comment-python2 | stock | Skulpt 1.2.0 | finished normally | 2026-12-03 |
+| version-comment-python2 | fork | trinketapp/skulpt-dist 0.11.1.34 | finished normally | 2026-12-03 |
 
-Fixtures run: 20. Finished normally: 9. Finished with a failure: 11. Did not finish: 0. Not run: 0.
+Fixtures run: 32. Finished normally: 21. Finished with a failure: 11. Did not finish: 0. Not run: 0.
 
 Side measurements that explain rows above (same harness, one setting changed):
 
@@ -144,8 +302,14 @@ an observed result disagree.
 | turtle-color-tuple-variable | trinketapp/skulpt-dist 0.11.1.34 | runs here | finished normally | 2026-12-03 |
 | processing-loadimage | trinketapp/skulpt-dist 0.11.1.34 | runs with notes | finished normally | 2026-12-03 |
 | fstring-print | Skulpt 1.2.0 | runs here | finished normally | 2026-12-03 |
+| print-statement | trinketapp/skulpt-dist 0.11.1.34 | runs here | finished normally | 2026-12-03 |
+| raw-input | trinketapp/skulpt-dist 0.11.1.34 | runs here | finished normally | 2026-12-03 |
+| integer-division | trinketapp/skulpt-dist 0.11.1.34 | runs here | finished normally | 2026-12-03 |
+| hashbang-python2 | trinketapp/skulpt-dist 0.11.1.34 | runs here | finished normally | 2026-12-03 |
+| hashbang-python3 | trinketapp/skulpt-dist 0.11.1.34 | runs here | finished normally | 2026-12-03 |
+| version-comment-python2 | trinketapp/skulpt-dist 0.11.1.34 | runs here | finished normally | 2026-12-03 |
 
-Fixtures run: 10. Finished normally: 10. Finished with a failure: 0. Did not finish: 0. Not run: 0.
+Fixtures run: 16. Finished normally: 16. Finished with a failure: 0. Did not finish: 0. Not run: 0.
 <!-- runner-table:end -->
 
 ## Engine default comparison
@@ -169,8 +333,14 @@ names a construct only the fork ran) and the current rule (fork for `python`, st
 | turtle-color-tuple-variable | finished with a failure: ValueError: bad color sequence | finished normally | stock: finished with a failure: ValueError: bad color sequence | fork: finished normally |
 | processing-loadimage | finished with a failure: ExternalError: TypeError: Cannot set properties of undefined (setting 'logger') | finished normally | fork: finished normally | fork: finished normally |
 | fstring-print | finished normally | finished with a failure: SyntaxError: bad input | stock: finished normally | stock: finished normally |
+| print-statement | finished normally | finished normally | stock: finished normally | fork: finished normally |
+| raw-input | finished normally | finished normally | stock: finished normally | fork: finished normally |
+| integer-division | finished normally | finished normally | stock: finished normally | fork: finished normally |
+| hashbang-python2 | finished normally | finished normally | stock: finished normally | fork: finished normally |
+| hashbang-python3 | finished normally | finished normally | stock: finished normally | fork: finished normally |
+| version-comment-python2 | finished normally | finished normally | stock: finished normally | fork: finished normally |
 
-Finished normally out of 10: forced stock 4, forced fork 8, old default 8, new default 10.
+Finished normally out of 16: forced stock 10, forced fork 14, old default 14, new default 16.
 <!-- default-comparison:end -->
 
 ## Lesson-defect fixtures
@@ -185,8 +355,8 @@ A lesson whose own structure decides the result. Not part of the engine table.
 
 ## Decision: default engine per lesson type
 
-Counts from the table above (10 fixtures, each run through the Runner): **forced stock 4, forced
-fork 8, the old rule (stock unless the scan names a fork-only construct) 8, the current rule 10.**
+Counts from the table above (16 fixtures, each run through the Runner): **forced stock 10, forced
+fork 14, the old rule (stock unless the scan names a fork-only construct) 14, the current rule 16.**
 
 - **Type `python`: the fork is the default.** It finished every fixture whose result depended on
   an engine-only construct (integer and tuple colours, `addshape`, the `processing` module and its
@@ -202,8 +372,8 @@ fork 8, the old rule (stock unless the scan names a fork-only construct) 8, the 
   lessons ran on a server on Trinket, so neither engine is known to match them.
 - A lesson that needs both (for example integer colours and an f-string) gets the type default.
   Neither engine ran that combination and it wasn't measured.
-- Why the fork isn't simply used everywhere: "forced fork" is 8 of 10, below the current rule,
-  because of the f-string and non-ASCII rows. Why stock isn't the default: "forced stock" is 4 of 10.
+- Why the fork isn't simply used everywhere: "forced fork" is 14 of 16, below the current rule,
+  because of the f-string and non-ASCII rows. Why stock isn't the default: "forced stock" is 10 of 16.
 - The old measurement counted a run as normal when it ended without an error. It missed the
   non-ASCII row, which an earlier app check caught (`cafÃ©` in the output). The expected-output
   check above closes that hole for the fixtures; it cannot find a difference in a construct no
@@ -222,6 +392,12 @@ fork 8, the old rule (stock unless the scan names a fork-only construct) 8, the 
 - **turtle-color-tuple-variable** (turtle-color-tuple-variable): Runner uses the **fork** engine. turtle-color-tuple-variable (a tuple variable passed to color): stock failed (ValueError: bad color sequence), fork finished. The line scan cannot see this form either. Engine_Table rows: turtle-color-tuple-variable/stock: finished with a failure: ValueError: bad color sequence; turtle-color-tuple-variable/fork: finished normally.
 - **processing-loadimage** (loadimage-asset): Runner uses the **fork** engine. processing-loadimage: stock cannot run the processing module (ExternalError); the fork ran it and loaded the archived image once archived image mode was on. Engine_Table rows: processing-loadimage/stock: finished with a failure: ExternalError: TypeError: Cannot set properties of undefined (setting 'logger'); processing-loadimage/fork: finished with a failure: IOError: [Errno 2] No such file or directory: 'badge.png'.
 - **sensehat-basic** (sense-hat-module): either engine finished it, so the Runner uses the default for the lesson type (fork for `python`, stock for `python3`). sensehat-basic: neither engine's own sense_hat ran in the Runner's configuration (stock ImportError, fork ExternalError); the Runner's emulator is registered with either engine and the Runner row finished normally under both. Engine_Table rows: sensehat-basic/stock: finished with a failure: ImportError: No module named sense_hat; sensehat-basic/fork: finished with a failure: ExternalError: TypeError: Cannot read properties of undefined (reading 'tp$name').
+- **print-statement** (print-statement): either engine finished it, so the Runner uses the default for the lesson type (fork for `python`, stock for `python3`). print-statement: both engines finished it under the language rules the Runner applies (a print statement with a format operator and one with two items), so the default for the lesson type decides. Engine_Table rows: print-statement/stock: finished normally; print-statement/fork: finished normally.
+- **raw-input** (raw-input): either engine finished it, so the Runner uses the default for the lesson type (fork for `python`, stock for `python3`). raw-input: both engines finished it under the language rules the Runner applies (raw_input() into a variable), so the default for the lesson type decides. Engine_Table rows: raw-input/stock: finished normally; raw-input/fork: finished normally.
+- **integer-division** (integer-division): either engine finished it, so the Runner uses the default for the lesson type (fork for `python`, stock for `python3`). integer-division: both engines finished it under the language rules the Runner applies (/ and // between integers under the default rules), so the default for the lesson type decides. Engine_Table rows: integer-division/stock: finished normally; integer-division/fork: finished normally.
+- **hashbang-python2** (hashbang-python2): either engine finished it, so the Runner uses the default for the lesson type (fork for `python`, stock for `python3`). hashbang-python2: both engines finished it under the language rules the Runner applies (a #!/usr/bin/python2 first line), so the default for the lesson type decides. Engine_Table rows: hashbang-python2/stock: finished normally; hashbang-python2/fork: finished normally.
+- **hashbang-python3** (hashbang-python3): either engine finished it, so the Runner uses the default for the lesson type (fork for `python`, stock for `python3`). hashbang-python3: both engines finished it under the language rules the Runner applies (a #!/usr/bin/env python3 first line), so the default for the lesson type decides. Engine_Table rows: hashbang-python3/stock: finished normally; hashbang-python3/fork: finished normally.
+- **version-comment-python2** (version-comment-python2): either engine finished it, so the Runner uses the default for the lesson type (fork for `python`, stock for `python3`). version-comment-python2: both engines finished it under the language rules the Runner applies (a `# python 2` first line), so the default for the lesson type decides. Engine_Table rows: version-comment-python2/stock: finished normally; version-comment-python2/fork: finished normally.
 <!-- engine-choice:end -->
 
 ## Regression checks per shipped engine
@@ -271,7 +447,7 @@ Runner pick it. Written by `npm run verify:runtime`.
 | 21 assets: the program starts only after every image has settled, and finishes | fork | passed |
 | 21 assets: it took a few seconds, not one request after the other (21 x 250 ms in series would be 5.25 s) | fork | passed |
 | runner page: no Content Security Policy violation for a turtle lesson with archived images | fork | passed |
-| an image that never answers is given up after its time (waited 45100 ms, between 44 and 52 s), the other 20 load, the program runs | fork | passed |
+| an image that never answers is given up after its time (waited 45106 ms, between 44 and 52 s), the other 20 load, the program runs | fork | passed |
 | an image that never answers is named as not loaded in the asset list, the summary line and the output | fork | passed |
 | 21 assets that all fail: after 3 assets the question names the rest and no request is made for a new asset while it is open | fork | passed |
 | 21 assets that all fail, skip: no request for the skipped assets, the program starts, and they are reported as skipped | fork | passed |
@@ -571,11 +747,11 @@ the program). It doesn't show that a lesson prints what it printed on Trinket.
 
 ## What still fails or isn't verified
 
-- **No fixture is classified `cannot run here`.** The ten Fidelity_Fixtures all run, so the
+- **No fixture is classified `cannot run here`.** The sixteen Fidelity_Fixtures all run, so the
   agreement test checks the `runs here` and `runs with notes` branches against browser results. The
   `cannot run here` branch is checked by property and unit tests, and by the raw engine probes
   for the missing-module list, not by a browser run of the Runner.
-- **The agreement check covers ten original lessons.** It says nothing about the rate at which
+- **The agreement check covers sixteen original lessons.** It says nothing about the rate at which
   real lessons run. The outside check (seven lessons of type `python`, 2, 4, 5, then 6 finished
   over four builds) is the only measurement on real lessons. It is one convenience sample.
 - **Stock engine, all seven lessons of the outside check**: not re-run on build ab5882a, so the
@@ -589,8 +765,11 @@ the program). It doesn't show that a lesson prints what it printed on Trinket.
 - **`python3` lessons**: still unknown. Trinket ran them on a server.
 - **Asset availability**: always "availability unknown" until an index with asset records exists.
   The `image` module's use of archived copies wasn't exercised in the browser.
-- **Python 2 flag**: the Runner uses the Python 3 flag for both engines. Lessons that use the
-  Python 2 `print` statement fail on a syntax error; not measured here.
+- **Language rules**: the Runner now follows the rule of Trinket's `wrapper.js` for type `python`
+  (section "Language rules for type `python`"). A lesson that uses a Python 2 construct the engines
+  parse differently from CPython 2 isn't covered by any fixture. `print(a, b)` in a Python 3 lesson of
+  type `python` now shows a tuple, as it did on Trinket's page. Whether every lesson on Trinket was
+  run under this rule is unknown, because the file read is the open-source release of March 2026.
 - **Fork engine**: Skulpt 0.11.1.34 is older than the stock engine; language features that the
   stock engine added since then may be missing under it. Only the fixtures and the regression
   checks above were run on it.

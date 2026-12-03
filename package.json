@@ -10,7 +10,7 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && tsx scripts/build-standalone.ts",
     "test": "vitest --run",
     "typecheck": "tsc --noEmit",
     "verify:runtime": "npm run build && tsx tests/e2e/verify-app.ts --runtime",

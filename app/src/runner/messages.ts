@@ -14,8 +14,8 @@
 export const PROTOCOL = "afterclass-runner";
 export const PROTOCOL_VERSION = 1;
 
-/** Upper bound on a `load` fragment, well above FRAGMENT_LENGTH_LIMIT, to reject absurd messages early. */
-export const MAX_MESSAGE_FRAGMENT_LENGTH = 64 * 1024;
+/** Upper bound on a `load` fragment (1 MiB), well above FRAGMENT_LENGTH_LIMIT, so a lesson too long for a link still runs here. */
+export const MAX_MESSAGE_FRAGMENT_LENGTH = 1024 * 1024;
 
 /** Host to runner. */
 export type HostCommand =

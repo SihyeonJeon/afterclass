@@ -220,10 +220,118 @@
         "message": "bad input"
       },
       "runDate": "2026-12-03"
+    },
+    {
+      "fixture": "print-statement",
+      "engine": "stock",
+      "engineVersion": "Skulpt 1.2.0",
+      "result": {
+        "kind": "finished normally"
+      },
+      "runDate": "2026-12-03"
+    },
+    {
+      "fixture": "print-statement",
+      "engine": "fork",
+      "engineVersion": "trinketapp/skulpt-dist 0.11.1.34",
+      "result": {
+        "kind": "finished normally"
+      },
+      "runDate": "2026-12-03"
+    },
+    {
+      "fixture": "raw-input",
+      "engine": "stock",
+      "engineVersion": "Skulpt 1.2.0",
+      "result": {
+        "kind": "finished normally"
+      },
+      "runDate": "2026-12-03"
+    },
+    {
+      "fixture": "raw-input",
+      "engine": "fork",
+      "engineVersion": "trinketapp/skulpt-dist 0.11.1.34",
+      "result": {
+        "kind": "finished normally"
+      },
+      "runDate": "2026-12-03"
+    },
+    {
+      "fixture": "integer-division",
+      "engine": "stock",
+      "engineVersion": "Skulpt 1.2.0",
+      "result": {
+        "kind": "finished normally"
+      },
+      "runDate": "2026-12-03"
+    },
+    {
+      "fixture": "integer-division",
+      "engine": "fork",
+      "engineVersion": "trinketapp/skulpt-dist 0.11.1.34",
+      "result": {
+        "kind": "finished normally"
+      },
+      "runDate": "2026-12-03"
+    },
+    {
+      "fixture": "hashbang-python2",
+      "engine": "stock",
+      "engineVersion": "Skulpt 1.2.0",
+      "result": {
+        "kind": "finished normally"
+      },
+      "runDate": "2026-12-03"
+    },
+    {
+      "fixture": "hashbang-python2",
+      "engine": "fork",
+      "engineVersion": "trinketapp/skulpt-dist 0.11.1.34",
+      "result": {
+        "kind": "finished normally"
+      },
+      "runDate": "2026-12-03"
+    },
+    {
+      "fixture": "hashbang-python3",
+      "engine": "stock",
+      "engineVersion": "Skulpt 1.2.0",
+      "result": {
+        "kind": "finished normally"
+      },
+      "runDate": "2026-12-03"
+    },
+    {
+      "fixture": "hashbang-python3",
+      "engine": "fork",
+      "engineVersion": "trinketapp/skulpt-dist 0.11.1.34",
+      "result": {
+        "kind": "finished normally"
+      },
+      "runDate": "2026-12-03"
+    },
+    {
+      "fixture": "version-comment-python2",
+      "engine": "stock",
+      "engineVersion": "Skulpt 1.2.0",
+      "result": {
+        "kind": "finished normally"
+      },
+      "runDate": "2026-12-03"
+    },
+    {
+      "fixture": "version-comment-python2",
+      "engine": "fork",
+      "engineVersion": "trinketapp/skulpt-dist 0.11.1.34",
+      "result": {
+        "kind": "finished normally"
+      },
+      "runDate": "2026-12-03"
     }
   ],
   "counts": {
-    "finished normally": 9,
+    "finished normally": 21,
     "finished with a failure": 11,
     "did not finish": 0
   },
@@ -495,7 +603,7 @@
     },
     {
       "engine": "fork",
-      "check": "an image that never answers is given up after its time (waited 45100 ms, between 44 and 52 s), the other 20 load, the program runs",
+      "check": "an image that never answers is given up after its time (waited 45106 ms, between 44 and 52 s), the other 20 load, the program runs",
       "passed": true,
       "detail": ""
     },
@@ -672,10 +780,70 @@
       },
       "runDate": "2026-12-03",
       "predictedClass": "runs here"
+    },
+    {
+      "fixture": "print-statement",
+      "engine": "fork",
+      "engineVersion": "trinketapp/skulpt-dist 0.11.1.34",
+      "result": {
+        "kind": "finished normally"
+      },
+      "runDate": "2026-12-03",
+      "predictedClass": "runs here"
+    },
+    {
+      "fixture": "raw-input",
+      "engine": "fork",
+      "engineVersion": "trinketapp/skulpt-dist 0.11.1.34",
+      "result": {
+        "kind": "finished normally"
+      },
+      "runDate": "2026-12-03",
+      "predictedClass": "runs here"
+    },
+    {
+      "fixture": "integer-division",
+      "engine": "fork",
+      "engineVersion": "trinketapp/skulpt-dist 0.11.1.34",
+      "result": {
+        "kind": "finished normally"
+      },
+      "runDate": "2026-12-03",
+      "predictedClass": "runs here"
+    },
+    {
+      "fixture": "hashbang-python2",
+      "engine": "fork",
+      "engineVersion": "trinketapp/skulpt-dist 0.11.1.34",
+      "result": {
+        "kind": "finished normally"
+      },
+      "runDate": "2026-12-03",
+      "predictedClass": "runs here"
+    },
+    {
+      "fixture": "hashbang-python3",
+      "engine": "fork",
+      "engineVersion": "trinketapp/skulpt-dist 0.11.1.34",
+      "result": {
+        "kind": "finished normally"
+      },
+      "runDate": "2026-12-03",
+      "predictedClass": "runs here"
+    },
+    {
+      "fixture": "version-comment-python2",
+      "engine": "fork",
+      "engineVersion": "trinketapp/skulpt-dist 0.11.1.34",
+      "result": {
+        "kind": "finished normally"
+      },
+      "runDate": "2026-12-03",
+      "predictedClass": "runs here"
     }
   ],
   "runnerCounts": {
-    "finished normally": 10,
+    "finished normally": 16,
     "finished with a failure": 0,
     "did not finish": 0
   },
@@ -910,6 +1078,132 @@
           "kind": "finished normally"
         }
       }
+    },
+    {
+      "fixture": "print-statement",
+      "stock": {
+        "kind": "finished normally"
+      },
+      "fork": {
+        "kind": "finished normally"
+      },
+      "oldDefault": {
+        "engine": "stock",
+        "result": {
+          "kind": "finished normally"
+        }
+      },
+      "newDefault": {
+        "engine": "fork",
+        "result": {
+          "kind": "finished normally"
+        }
+      }
+    },
+    {
+      "fixture": "raw-input",
+      "stock": {
+        "kind": "finished normally"
+      },
+      "fork": {
+        "kind": "finished normally"
+      },
+      "oldDefault": {
+        "engine": "stock",
+        "result": {
+          "kind": "finished normally"
+        }
+      },
+      "newDefault": {
+        "engine": "fork",
+        "result": {
+          "kind": "finished normally"
+        }
+      }
+    },
+    {
+      "fixture": "integer-division",
+      "stock": {
+        "kind": "finished normally"
+      },
+      "fork": {
+        "kind": "finished normally"
+      },
+      "oldDefault": {
+        "engine": "stock",
+        "result": {
+          "kind": "finished normally"
+        }
+      },
+      "newDefault": {
+        "engine": "fork",
+        "result": {
+          "kind": "finished normally"
+        }
+      }
+    },
+    {
+      "fixture": "hashbang-python2",
+      "stock": {
+        "kind": "finished normally"
+      },
+      "fork": {
+        "kind": "finished normally"
+      },
+      "oldDefault": {
+        "engine": "stock",
+        "result": {
+          "kind": "finished normally"
+        }
+      },
+      "newDefault": {
+        "engine": "fork",
+        "result": {
+          "kind": "finished normally"
+        }
+      }
+    },
+    {
+      "fixture": "hashbang-python3",
+      "stock": {
+        "kind": "finished normally"
+      },
+      "fork": {
+        "kind": "finished normally"
+      },
+      "oldDefault": {
+        "engine": "stock",
+        "result": {
+          "kind": "finished normally"
+        }
+      },
+      "newDefault": {
+        "engine": "fork",
+        "result": {
+          "kind": "finished normally"
+        }
+      }
+    },
+    {
+      "fixture": "version-comment-python2",
+      "stock": {
+        "kind": "finished normally"
+      },
+      "fork": {
+        "kind": "finished normally"
+      },
+      "oldDefault": {
+        "engine": "stock",
+        "result": {
+          "kind": "finished normally"
+        }
+      },
+      "newDefault": {
+        "engine": "fork",
+        "result": {
+          "kind": "finished normally"
+        }
+      }
     }
   ],
   "lessonDefects": [
@@ -923,6 +1217,424 @@
       "predictedClass": "runs with notes",
       "noteShown": true,
       "runOffered": true
+    }
+  ],
+  "rulesComparison": [
+    {
+      "fixture": "turtle-color-form",
+      "engine": "stock",
+      "rules": "default",
+      "before": {
+        "kind": "finished with a failure",
+        "errorType": "ValueError",
+        "message": "bad color sequence"
+      },
+      "after": {
+        "kind": "finished with a failure",
+        "errorType": "ValueError",
+        "message": "bad color sequence"
+      }
+    },
+    {
+      "fixture": "turtle-color-form",
+      "engine": "fork",
+      "rules": "default",
+      "before": {
+        "kind": "finished normally"
+      },
+      "after": {
+        "kind": "finished normally"
+      }
+    },
+    {
+      "fixture": "addshape-image",
+      "engine": "stock",
+      "rules": "default",
+      "before": {
+        "kind": "finished with a failure",
+        "errorType": "TypeError",
+        "message": "addshape() takes 1 positional argument but 3 were  given"
+      },
+      "after": {
+        "kind": "finished with a failure",
+        "errorType": "TypeError",
+        "message": "addshape() takes 1 positional argument but 3 were  given"
+      }
+    },
+    {
+      "fixture": "addshape-image",
+      "engine": "fork",
+      "rules": "default",
+      "before": {
+        "kind": "finished normally"
+      },
+      "after": {
+        "kind": "finished normally"
+      }
+    },
+    {
+      "fixture": "turtle-handlers",
+      "engine": "stock",
+      "rules": "default",
+      "before": {
+        "kind": "finished normally"
+      },
+      "after": {
+        "kind": "finished normally"
+      }
+    },
+    {
+      "fixture": "turtle-handlers",
+      "engine": "fork",
+      "rules": "default",
+      "before": {
+        "kind": "finished normally"
+      },
+      "after": {
+        "kind": "finished normally"
+      }
+    },
+    {
+      "fixture": "processing-sketch",
+      "engine": "stock",
+      "rules": "default",
+      "before": {
+        "kind": "finished with a failure",
+        "errorType": "ExternalError",
+        "message": "TypeError: Cannot set properties of undefined (setting 'logger')"
+      },
+      "after": {
+        "kind": "finished with a failure",
+        "errorType": "ExternalError",
+        "message": "TypeError: Cannot set properties of undefined (setting 'logger')"
+      }
+    },
+    {
+      "fixture": "processing-sketch",
+      "engine": "fork",
+      "rules": "default",
+      "before": {
+        "kind": "finished normally"
+      },
+      "after": {
+        "kind": "finished normally"
+      }
+    },
+    {
+      "fixture": "emoji-print",
+      "engine": "stock",
+      "rules": "default",
+      "before": {
+        "kind": "finished normally"
+      },
+      "after": {
+        "kind": "finished normally"
+      }
+    },
+    {
+      "fixture": "emoji-print",
+      "engine": "fork",
+      "rules": "default",
+      "before": {
+        "kind": "finished with a failure",
+        "errorType": "OutputMismatch",
+        "message": "printed \"party ð time, cafÃ© \\\\ â\\n\" instead of the expected text"
+      },
+      "after": {
+        "kind": "finished with a failure",
+        "errorType": "OutputMismatch",
+        "message": "printed \"party ð time, cafÃ© \\\\ â\\n\" instead of the expected text"
+      }
+    },
+    {
+      "fixture": "sensehat-basic",
+      "engine": "stock",
+      "rules": "default",
+      "before": {
+        "kind": "finished with a failure",
+        "errorType": "ImportError",
+        "message": "No module named sense_hat"
+      },
+      "after": {
+        "kind": "finished with a failure",
+        "errorType": "ImportError",
+        "message": "No module named sense_hat"
+      }
+    },
+    {
+      "fixture": "sensehat-basic",
+      "engine": "fork",
+      "rules": "default",
+      "before": {
+        "kind": "finished with a failure",
+        "errorType": "ExternalError",
+        "message": "TypeError: Cannot read properties of undefined (reading 'tp$name')"
+      },
+      "after": {
+        "kind": "finished with a failure",
+        "errorType": "ExternalError",
+        "message": "TypeError: Cannot read properties of undefined (reading 'tp$name')"
+      }
+    },
+    {
+      "fixture": "turtle-color-variables",
+      "engine": "stock",
+      "rules": "default",
+      "before": {
+        "kind": "finished with a failure",
+        "errorType": "ValueError",
+        "message": "bad color sequence"
+      },
+      "after": {
+        "kind": "finished with a failure",
+        "errorType": "ValueError",
+        "message": "bad color sequence"
+      }
+    },
+    {
+      "fixture": "turtle-color-variables",
+      "engine": "fork",
+      "rules": "default",
+      "before": {
+        "kind": "finished normally"
+      },
+      "after": {
+        "kind": "finished normally"
+      }
+    },
+    {
+      "fixture": "turtle-color-tuple-variable",
+      "engine": "stock",
+      "rules": "default",
+      "before": {
+        "kind": "finished with a failure",
+        "errorType": "ValueError",
+        "message": "bad color sequence"
+      },
+      "after": {
+        "kind": "finished with a failure",
+        "errorType": "ValueError",
+        "message": "bad color sequence"
+      }
+    },
+    {
+      "fixture": "turtle-color-tuple-variable",
+      "engine": "fork",
+      "rules": "default",
+      "before": {
+        "kind": "finished normally"
+      },
+      "after": {
+        "kind": "finished normally"
+      }
+    },
+    {
+      "fixture": "processing-loadimage",
+      "engine": "stock",
+      "rules": "default",
+      "before": {
+        "kind": "finished with a failure",
+        "errorType": "ExternalError",
+        "message": "TypeError: Cannot set properties of undefined (setting 'logger')"
+      },
+      "after": {
+        "kind": "finished with a failure",
+        "errorType": "ExternalError",
+        "message": "TypeError: Cannot set properties of undefined (setting 'logger')"
+      }
+    },
+    {
+      "fixture": "processing-loadimage",
+      "engine": "fork",
+      "rules": "default",
+      "before": {
+        "kind": "finished with a failure",
+        "errorType": "IOError",
+        "message": "[Errno 2] No such file or directory: 'badge.png'"
+      },
+      "after": {
+        "kind": "finished with a failure",
+        "errorType": "IOError",
+        "message": "[Errno 2] No such file or directory: 'badge.png'"
+      }
+    },
+    {
+      "fixture": "fstring-print",
+      "engine": "stock",
+      "rules": "default",
+      "before": {
+        "kind": "finished normally"
+      },
+      "after": {
+        "kind": "finished normally"
+      }
+    },
+    {
+      "fixture": "fstring-print",
+      "engine": "fork",
+      "rules": "default",
+      "before": {
+        "kind": "finished with a failure",
+        "errorType": "SyntaxError",
+        "message": "bad input"
+      },
+      "after": {
+        "kind": "finished with a failure",
+        "errorType": "SyntaxError",
+        "message": "bad input"
+      }
+    },
+    {
+      "fixture": "print-statement",
+      "engine": "stock",
+      "rules": "default",
+      "before": {
+        "kind": "finished with a failure",
+        "errorType": "SyntaxError",
+        "message": "bad input"
+      },
+      "after": {
+        "kind": "finished normally"
+      }
+    },
+    {
+      "fixture": "print-statement",
+      "engine": "fork",
+      "rules": "default",
+      "before": {
+        "kind": "finished with a failure",
+        "errorType": "SyntaxError",
+        "message": "bad input"
+      },
+      "after": {
+        "kind": "finished normally"
+      }
+    },
+    {
+      "fixture": "raw-input",
+      "engine": "stock",
+      "rules": "default",
+      "before": {
+        "kind": "finished with a failure",
+        "errorType": "SyntaxError",
+        "message": "bad input"
+      },
+      "after": {
+        "kind": "finished normally"
+      }
+    },
+    {
+      "fixture": "raw-input",
+      "engine": "fork",
+      "rules": "default",
+      "before": {
+        "kind": "finished with a failure",
+        "errorType": "SyntaxError",
+        "message": "bad input"
+      },
+      "after": {
+        "kind": "finished normally"
+      }
+    },
+    {
+      "fixture": "integer-division",
+      "engine": "stock",
+      "rules": "default",
+      "before": {
+        "kind": "finished with a failure",
+        "errorType": "SyntaxError",
+        "message": "bad input"
+      },
+      "after": {
+        "kind": "finished normally"
+      }
+    },
+    {
+      "fixture": "integer-division",
+      "engine": "fork",
+      "rules": "default",
+      "before": {
+        "kind": "finished with a failure",
+        "errorType": "SyntaxError",
+        "message": "bad input"
+      },
+      "after": {
+        "kind": "finished normally"
+      }
+    },
+    {
+      "fixture": "hashbang-python2",
+      "engine": "stock",
+      "rules": "python2",
+      "before": {
+        "kind": "finished with a failure",
+        "errorType": "SyntaxError",
+        "message": "bad input"
+      },
+      "after": {
+        "kind": "finished normally"
+      }
+    },
+    {
+      "fixture": "hashbang-python2",
+      "engine": "fork",
+      "rules": "python2",
+      "before": {
+        "kind": "finished with a failure",
+        "errorType": "SyntaxError",
+        "message": "bad input"
+      },
+      "after": {
+        "kind": "finished normally"
+      }
+    },
+    {
+      "fixture": "hashbang-python3",
+      "engine": "stock",
+      "rules": "python3",
+      "before": {
+        "kind": "finished normally"
+      },
+      "after": {
+        "kind": "finished normally"
+      }
+    },
+    {
+      "fixture": "hashbang-python3",
+      "engine": "fork",
+      "rules": "python3",
+      "before": {
+        "kind": "finished normally"
+      },
+      "after": {
+        "kind": "finished normally"
+      }
+    },
+    {
+      "fixture": "version-comment-python2",
+      "engine": "stock",
+      "rules": "python2",
+      "before": {
+        "kind": "finished with a failure",
+        "errorType": "SyntaxError",
+        "message": "bad input"
+      },
+      "after": {
+        "kind": "finished normally"
+      }
+    },
+    {
+      "fixture": "version-comment-python2",
+      "engine": "fork",
+      "rules": "python2",
+      "before": {
+        "kind": "finished with a failure",
+        "errorType": "SyntaxError",
+        "message": "bad input"
+      },
+      "after": {
+        "kind": "finished normally"
+      }
     }
   ]
 }

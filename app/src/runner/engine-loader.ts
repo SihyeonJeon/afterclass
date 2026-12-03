@@ -28,7 +28,26 @@ function g(): { Sk?: SkGlobal; ProcessingSk?: unknown } {
   return globalThis as { Sk?: SkGlobal; ProcessingSk?: unknown };
 }
 
+/**
+ * In the standalone page the fork's files are data blocks (`<script type="text/plain" data-src>`),
+ * not files on a server. The block's text becomes an inline script, which the page's policy
+ * allows by hash. Returns null on the ordinary Runner page.
+ */
+function inlineSource(src: string): string | null {
+  for (const block of Array.from(document.getElementsByTagName("script"))) {
+    if (block.type === "text/plain" && block.dataset["src"] === src) return block.textContent ?? "";
+  }
+  return null;
+}
+
 function loadScript(src: string): Promise<void> {
+  const inline = inlineSource(src);
+  if (inline !== null) {
+    const el = document.createElement("script");
+    el.textContent = inline;
+    document.head.append(el);
+    return Promise.resolve();
+  }
   return new Promise((resolve, reject) => {
     const el = document.createElement("script");
     el.src = src;

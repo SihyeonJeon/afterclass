@@ -187,13 +187,30 @@ export type ConstructId =
   | "turtle-color-variable-form"
   | "turtle-color-tuple-variable"
   /** `loadImage` of a name in the lesson's asset list. Not found by the line scan. */
-  | "loadimage-asset";
+  | "loadimage-asset"
+  /** Language rules (core/src/language-rules.ts): both engines follow them, so they never decide the engine. */
+  | "print-statement"
+  | "raw-input"
+  | "integer-division"
+  | "hashbang-python2"
+  | "hashbang-python3"
+  | "version-comment-python2";
 
 /**
  * Constructs the line scan cannot see. Their entries document a measurement; the choice for a
  * lesson that uses them comes from the type default, which is why the default is the fork.
  */
-export const UNSCANNED_CONSTRUCTS: readonly ConstructId[] = ["turtle-color-variable-form", "turtle-color-tuple-variable", "loadimage-asset"];
+export const UNSCANNED_CONSTRUCTS: readonly ConstructId[] = [
+  "turtle-color-variable-form",
+  "turtle-color-tuple-variable",
+  "loadimage-asset",
+  "print-statement",
+  "raw-input",
+  "integer-division",
+  "hashbang-python2",
+  "hashbang-python3",
+  "version-comment-python2",
+];
 
 export interface EngineChoiceEntry {
   construct: ConstructId;
@@ -291,6 +308,42 @@ export const ENGINE_CHOICE: readonly EngineChoiceEntry[] = [
     engine: "either",
     reason:
       "sensehat-basic: neither engine's own sense_hat ran in the Runner's configuration (stock ImportError, fork ExternalError); the Runner's emulator is registered with either engine and the Runner row finished normally under both.",
+  },
+  {
+    construct: "print-statement",
+    fixture: "print-statement",
+    engine: "either",
+    reason: "print-statement: both engines finished it under the language rules the Runner applies (a print statement with a format operator and one with two items), so the default for the lesson type decides.",
+  },
+  {
+    construct: "raw-input",
+    fixture: "raw-input",
+    engine: "either",
+    reason: "raw-input: both engines finished it under the language rules the Runner applies (raw_input() into a variable), so the default for the lesson type decides.",
+  },
+  {
+    construct: "integer-division",
+    fixture: "integer-division",
+    engine: "either",
+    reason: "integer-division: both engines finished it under the language rules the Runner applies (/ and // between integers under the default rules), so the default for the lesson type decides.",
+  },
+  {
+    construct: "hashbang-python2",
+    fixture: "hashbang-python2",
+    engine: "either",
+    reason: "hashbang-python2: both engines finished it under the language rules the Runner applies (a #!/usr/bin/python2 first line), so the default for the lesson type decides.",
+  },
+  {
+    construct: "hashbang-python3",
+    fixture: "hashbang-python3",
+    engine: "either",
+    reason: "hashbang-python3: both engines finished it under the language rules the Runner applies (a #!/usr/bin/env python3 first line), so the default for the lesson type decides.",
+  },
+  {
+    construct: "version-comment-python2",
+    fixture: "version-comment-python2",
+    engine: "either",
+    reason: "version-comment-python2: both engines finished it under the language rules the Runner applies (a `# python 2` first line), so the default for the lesson type decides.",
   },
 ];
 
@@ -480,6 +533,12 @@ const CONSTRUCT_LABEL: Record<ConstructId, string> = {
   "turtle-color-variable-form": "turtle colour given through variables",
   "turtle-color-tuple-variable": "turtle colour given as a tuple variable",
   "loadimage-asset": "loadImage of an asset",
+  "print-statement": "a print statement",
+  "raw-input": "raw_input()",
+  "integer-division": "division of integers",
+  "hashbang-python2": "a #! line for Python 2",
+  "hashbang-python3": "a #! line for Python 3",
+  "version-comment-python2": "a `# python 2` line",
 };
 
 /** Constructs whose rejection is recorded as `rejectedConstructs` entries by construct id. */

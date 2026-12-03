@@ -14,6 +14,7 @@ import {
   backoffDelayMs,
   isRetryableStatus,
 } from "../../core/src/backoff";
+import { Gunzip } from "fflate";
 import { buildUserAgent } from "../../core/src/user-agent";
 import { checkAllowed } from "./allow";
 
@@ -94,7 +95,46 @@ function text(origin: string, status: number, message: string, extra: Record<str
   return reply(origin, status, `${message}\n`, { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", ...extra });
 }
 
-/** Reads a body up to `max` bytes. Returns null when it is larger. */
+/** True when the bytes start with the gzip magic number. */
+function isGzip(bytes: Uint8Array): boolean {
+  return bytes.length >= 3 && bytes[0] === 0x1f && bytes[1] === 0x8b && bytes[2] === 8;
+}
+
+/**
+ * Gunzips `bytes`, giving up (null) when the output passes `max` bytes or the stream is damaged.
+ * In an outside check of 55 captures, 26 of the raw responses were gzip streams when decompression
+ * was not asked for. The proxy reads the magic number, not the `Content-Encoding` header, because a
+ * runtime that already decoded the body leaves the header in place and a stripped header leaves the stream.
+ */
+function gunzipLimited(bytes: Uint8Array, max: number): Uint8Array | null {
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  let over = false;
+  try {
+    const gunzip = new Gunzip((chunk) => {
+      if (over) return;
+      total += chunk.length;
+      if (total > max) {
+        over = true;
+        return;
+      }
+      chunks.push(chunk);
+    });
+    gunzip.push(bytes, true);
+  } catch {
+    return null;
+  }
+  if (over) return null;
+  const out = new Uint8Array(total);
+  let at = 0;
+  for (const c of chunks) {
+    out.set(c, at);
+    at += c.length;
+  }
+  return out;
+}
+
+/** Reads a body up to `max` bytes, as text. A gzip body is decoded first. Returns null when it is larger or cannot be decoded. */
 async function readLimited(res: Response, max: number): Promise<string | null> {
   const declared = Number(res.headers.get("content-length"));
   if (Number.isFinite(declared) && declared > max) return null;
@@ -118,7 +158,9 @@ async function readLimited(res: Response, max: number): Promise<string | null> {
     all.set(c, at);
     at += c.byteLength;
   }
-  return new TextDecoder("utf-8").decode(all);
+  const plain = isGzip(all) ? gunzipLimited(all, max) : all;
+  if (plain === null) return null;
+  return new TextDecoder("utf-8").decode(plain);
 }
 
 export function createHandler(deps: ProxyDeps): (request: Request) => Promise<Response> {
@@ -228,7 +270,7 @@ export function createHandler(deps: ProxyDeps): (request: Request) => Promise<Re
         return text(origin, 502, `The archive answered with HTTP ${status}.`);
       }
       const body = await readLimited(response, maxBytes);
-      if (body === null) return text(origin, 502, `The capture is larger than ${maxBytes} bytes, so it is not relayed.`);
+      if (body === null) return text(origin, 502, `The capture is larger than ${maxBytes} bytes or could not be decoded, so it is not relayed.`);
 
       const headers = {
         "Content-Type": "text/plain; charset=utf-8",

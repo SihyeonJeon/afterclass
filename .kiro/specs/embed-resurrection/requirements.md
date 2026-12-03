@@ -31,7 +31,7 @@ The requirements below do not assume any of the unknown figures.
 - **Extractor**: The component in `core/` that reads a Capture as text and returns a Lesson or a typed error.
 - **Lesson**: The extracted data from `trinketObject`: files (name and content), lesson name, language (`lang`), last-updated time (`lastUpdated`) and the names of the assets Trinket hosted (`assets`).
 - **Capture_Page_Shape**: The layout seen in real Wayback captures (2017-2025). A plain `<script>` block holds one assignment `trinketObject = { ...JSON... };` followed by other assignments such as `draftObject   = undefined;`. Whitespace around `=` varies. The object is plain JSON written directly into the script and is not HTML-entity-escaped as a whole. Its keys include `id`, `code`, `lang`, `name`, `description`, `shortCode`, `lastUpdated`, `assets`, `settings`, `_owner`, `hash`, `snapshot` and `metrics`. There is no `files` key.
-- **Code_Variant**: How the `code` string holds the lesson. Variant A: the single source file as plain text (`main.py` for `python`). Variant B: a string that, after HTML-entity decoding, is a JSON array of `{ "name": string, "content": string }` objects.
+- **Code_Variant**: How the `code` string holds the lesson. Both variants are HTML-entity-escaped strings. After one level of entity decoding, variant A is the single source file as text (`main.py` for `python`) and variant B is a JSON array of `{ "name": string, "content": string }` objects. In 62 real captures, 58 were variant B and 4 were variant A. Two of the four held `&#39;` where Python needs a quote, and none held a raw quote or angle bracket.
 - **Extraction_Error**: A typed error returned by the Extractor. Kinds are `no-lesson-object`, `malformed-json`, `invalid-shape` and `truncated-input`.
 - **Runner**: The static page `runner.html` and its Skulpt wrapper that edits and runs Lesson code in the browser.
 - **Skulpt**: The in-browser Python runtime, version 1.2.0, loaded as a static asset from `app/public/vendor/skulpt/`.
@@ -141,8 +141,8 @@ The requirements below do not assume any of the unknown figures.
 6. IF the parsed JSON lacks `code` or `lang` as a string, or `name`, `lastUpdated` or `assets` has the wrong type, THEN THE Extractor SHALL return the Extraction_Error `invalid-shape` and name the failing field. A missing or null `name`, `lastUpdated` or `assets` is accepted.
 7. IF the Capture text ends before the end of the `trinketObject` value, THEN THE Extractor SHALL return the Extraction_Error `truncated-input`.
 8. WHEN the Extractor returns an Extraction_Error, THE App SHALL show a message that states the error kind in words and offers to try another Capture.
-9. THE Extractor SHALL decide the Code_Variant by first attempting variant B strictly (HTML-entity decode the `code` string, `JSON.parse`, require a non-empty array in which every element has string `name` and string `content`) and, when that fails for any reason, SHALL use variant A with the `code` text untouched as the content of one file. For lang `python` and `python3` that file is named `main.py`.
-10. WHEN the Code_Variant is A, THE Extractor SHALL return the `code` text exactly as written, including text such as `&lt;`, `&quot;` and `&#39;`, which is lesson source and SHALL not be decoded.
+9. THE Extractor SHALL HTML-entity decode the `code` string first, one level, and then decide the Code_Variant: variant B when the decoded text is a JSON array (non-empty, every element with string `name` and string `content`), otherwise variant A with the decoded text as the content of one file. For lang `python` and `python3` that file is named `main.py`.
+10. THE decoder SHALL decode exactly one level. A source escaped twice (`&amp;quot;`) SHALL come out with one level of entities visible. A partly escaped source SHALL decode to the characters it was meant to have, with raw characters passed through. An `&` that starts no known entity (`a & b`, `&&`, `&nbsp;`, `&amp` without a semicolon, a numeric reference out of range) SHALL be kept as written. No second decoding pass SHALL be made, because a lesson that really contains `&quot;` is written the same way once escaped.
 11. WHEN the object contains JSON string escapes (quotes, backslashes, `\uXXXX`, `\/`) or lesson text containing braces, semicolons, `</script>`-like text or non-ASCII characters, THE Extractor SHALL return file content identical to the original characters.
 12. THE Extractor SHALL return one asset name for each entry of `assets` and SHALL not fetch any asset.
 13. FOR ALL arbitrary input strings, THE Extractor SHALL return either a Lesson or an Extraction_Error and SHALL not throw an error.
@@ -710,6 +710,46 @@ Measured background (outside re-check of build 0add28f, a real Processing lesson
 2. WHERE a bookmarklet works, THE lesson panel SHALL offer it as an optional desktop shortcut: the visitor adds it once, then clicks it on the capture page. It SHALL read the page's own source on the archive's origin, compress it and open this app with the data in the URL fragment. THE app SHALL read the fragment on load, remove it from the address bar, take the page through the same checks as a pasted page, and open it as its own entry when the page names an ID found by the lookup.
 3. THE bookmarklet SHALL contain no data, make no request other than reading the page it runs on, and open only this app's address. THE app SHALL treat the fragment as untrusted text.
 4. THE panel SHALL say the bookmarklet needs a desktop browser and was not tested on a phone, and SHALL keep the paste and drop routes as the default.
+
+### Requirement 44: Language rules for lessons of type `python`
+
+#### Acceptance Criteria
+
+1. THE Runner SHALL choose the language flags for a lesson of type `python` by the rule in Trinket's `public/js/skulpt/wrapper.js` (trinket-oss revision 1426558f263eafb2a796a00c084d28c0a59f7fd4, lines 344 to 425), which `core/src/language-rules.ts` SHALL copy value for value: a first line `# python <digit>` selects the Python 2 settings for 2 and the default settings for any other digit; otherwise a first line `#!...python<digit>` selects the Python 3 settings for 3 and the Python 2 settings for any other digit; otherwise the default settings. The default settings differ from Python 3 only in `print_function: false`.
+2. A lesson of type `python3` SHALL keep the engine's own Python 3 flags, because Trinket ran that type on a server and this rule belongs to its browser runtime.
+3. THE Runner SHALL map the three settings objects onto each engine's own presets by key (the engines ship different key sets), SHALL leave out a key neither engine reads, and SHALL state in `docs/runtime-fidelity.md` what each mapping does, including the stock engine's `python3` switch.
+4. THE Runner page SHALL state the rules applied to the lesson and what they change for the reader (the print statement is accepted, `print(a, b)` shows a tuple, `/` between integers).
+5. THE measurement SHALL run every Fidelity_Fixture under both engines with the engine's own Python 3 flags and under the rules, and `docs/runtime-fidelity.md` SHALL record both results per row, say which fixtures changed and why, and say what happens where the stock engine cannot follow the rules.
+6. THE fixtures SHALL include a print statement, `raw_input`, integer division, a `#!` line for Python 2, a `#!` line for Python 3 and a `# python 2` line, each with the exact output it must print.
+7. FOR ALL strings, `languageRulesFor` SHALL return one of three names and SHALL NOT throw.
+
+### Requirement 45: A way back for a lesson that does not fit a link
+
+#### Acceptance Criteria
+
+1. WHEN the encoded lesson is longer than the fragment limit, THE App SHALL say in the replacement panel why no link is offered (the length, the limit and what the limit protects) and SHALL offer two downloads: the lesson files as a zip, and one self-contained HTML page that holds the Runner, both engines and the lesson.
+2. THE zip SHALL hold each file under a safe name (no directory part, no `..`, no duplicate) and a `README.txt` with the same provenance statement the Runner shows: an archived copy by its original author, the capture date and the Wayback address.
+3. THE HTML page SHALL run without a network request for the lesson, SHALL show the same provenance text as the Runner, SHALL contain no other lesson than the one it was made for, and SHALL be built from a template made at build time from the same Runner code and vendored engines.
+4. THE Runner page policy for the standalone page SHALL allow only inline scripts and styles by hash and SHALL keep `connect-src` at none.
+5. A lesson whose encoded fragment is up to MAX_MESSAGE_FRAGMENT_LENGTH SHALL run in this page's Runner. The limit SHALL be raised from 64 KiB to 1 MiB so that the largest lesson of the 55-capture sample (184,851 characters encoded) runs.
+6. A browser check SHALL open a lesson over the limit, download both files, check the zip content and provenance, open the downloaded page from disk and run it.
+
+### Requirement 46: Floods of output, and the state of a long run
+
+#### Acceptance Criteria
+
+1. THE output pane SHALL keep at most OUTPUT_CAP_CHARS characters, the tail of the output, and SHALL say how many characters were dropped from the start, outside the program's own text.
+2. THE page SHALL stay responsive during a flood: the pane is redrawn at most once in 50 ms, and Stop SHALL end the run within RUNNER_STOP_TIMEOUT_MS while the program prints without a pause.
+3. WHILE a program runs, THE Runner state text SHALL read "Running, press Stop to end". A Processing sketch or a turtle drawing SHALL show its first frame before the state is first read as running for one second.
+4. A fixture that prints in an endless loop and a browser check SHALL cover the cap, the drop count, responsiveness and Stop.
+
+### Requirement 47: A second outside measurement, and a proxy that decodes gzip
+
+#### Acceptance Criteria
+
+1. `README.md` (from `docs/README.template.md`), `docs/kiro-usage.md`, `docs/runtime-fidelity.md`, `docs/submission.md` and the first-screen "What to expect" text SHALL give the random-sample measurement of build a41aa12 as a second measurement, separate from the seven-lesson history: 55 of 55 held a lesson; the run outcomes; the causes traced outside the repository. The seven-lesson history SHALL stay.
+2. THE documents SHALL mark the place for the measurement of the build with these fixes and SHALL NOT predict it.
+3. THE proxy handler SHALL return decoded text when the upstream body is gzip, with or without a `Content-Encoding` header, and a test SHALL cover a gzip-encoded upstream body.
 
 ## Non-Goals
 

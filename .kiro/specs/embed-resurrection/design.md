@@ -184,10 +184,12 @@ Algorithm:
 6. Decide the code variant (below) and build the `Lesson`. If several occurrences exist, the first that yields a lesson wins; otherwise the first error is returned.
 
 `code` variants:
-- **B (multi-file), tried first, strictly:** entity-decode `code` once (named subset `quot apos amp lt gt`, numeric; anything else left as written), `JSON.parse`, require a non-empty array in which every element has string `name` and string `content`. Success gives those files.
-- **A (plain text), the fallback for any failure above:** `code` untouched is the content of one file named `main.py` for lang `python` and `python3` (the only observed case). For other languages the name is the placeholder `main.txt`, because no other language has been observed.
+`code` is entity-escaped in both variants (corrected after a wider sample: 62 real captures, 58 arrays and 4 single files; two of the four held `&#39;` where Python needs quotes and none held a raw quote or angle bracket). The extractor decodes first, then decides:
+- **Decode, one level:** `unescapeHtmlEntities` (named subset `quot apos amp lt gt`, numeric; anything else left as written). A double-escaped source keeps one level of entities visible, a partly escaped source decodes to its intended characters, and an `&` that starts no known entity stays. No second pass, since a lesson that really holds `&quot;` is written the same way once escaped.
+- **B (multi-file):** the decoded text parses as a non-empty array in which every element has string `name` and string `content` (`parseFilesArray`). Success gives those files.
+- **A (plain text), the fallback:** the decoded text is the content of one file named `main.py` for lang `python` and `python3` (the only observed case). For other languages the name is the placeholder `main.txt`.
 
-Ambiguity: a plain-text lesson whose entire source is a valid variant B array (for example `[{"name": "a.py", "content": "b"}]`) is read as variant B. This is accepted because no signal in the capture distinguishes the two, the text is a valid Python expression statement that does nothing when run, and a real lesson is very unlikely to consist of only that. A lesson that merely contains such text among other statements, or contains entity-like text, is not valid JSON as a whole and stays variant A, so its text is not decoded. Tests record this case (`tests/core/extract.regression.test.ts`) and the generators exclude such strings from variant A so the round-trip property stays well-defined (`decodeFilesVariant` is exported for that).
+Ambiguity: a plain-text lesson whose entire source is a valid variant B array (for example `[{"name": "a.py", "content": "b"}]`) is read as variant B. This is accepted because no signal in the capture distinguishes the two, the text is a valid Python expression statement that does nothing when run, and a real lesson is very unlikely to consist of only that. A lesson that merely contains such text among other statements is not valid JSON as a whole and stays variant A. Tests record this case (`tests/core/extract.regression.test.ts`) and the generators exclude such sources from variant A so the round-trip property stays well-defined (`parseFilesArray` is exported for that). The generators write variant A entity-escaped, with an option for escaping twice or not at all.
 
 Assets: `url` points at Trinket's own storage, which is offline. The extractor only records names. The app shows "N assets were hosted by Trinket and are not recovered" with the names (`assetsNote` in `fidelity.ts`) and never requests the URLs. The fragment payload carries the asset names (see Fragment_Codec), so the runner page shows the same note.
 
@@ -624,6 +626,23 @@ Only text changes, plus `tests/app/wording-rules.ts`: `stripExempt` stops droppi
 ### Bookmarklet (Req 43)
 `core/src/handoff.ts`: `encodeHandoff(text)` is raw deflate (`fflate`) then base64url; `decodeHandoff(fragment)` returns text or a typed error, with a size limit. `buildBookmarklet(appUrl)` returns a `javascript:` URL that refetches `location.href` on the archive origin, checks for `trinketObject`, compresses with `CompressionStream("deflate-raw")`, base64url-encodes and calls `window.open(appUrl + "#capture=" + data)`. It alerts with a short sentence when the page holds no lesson or the browser lacks `CompressionStream`. `main.ts` reads `#capture=` at boot, replaces the URL with the bare address, decodes, extracts, and passes the page to `openOwnEntry(pageOwnId(...), lesson)`. The experiments and the reasons the other routes fail are written in `docs/adapter-contract.md`.
 
+## Revision: language rules, long lessons, output floods, second measurement (Requirements 44-47, and 4.9 and 4.10)
+
+### Code decoding (Requirement 4)
+See "`code` variants" above: `unescapeHtmlEntities` once, then `parseFilesArray`, else one plain file. `wrapLessonInCapturePage` writes variant A entity-escaped (`plainEscaping` option: once, twice, none).
+
+### Language rules (Requirement 44)
+`core/src/language-rules.ts` (pure): `TRINKET_SETTINGS` (three objects copied from wrapper.js), `languageRulesFor(type, mainSource)` returning `{ name: "default" | "python2" | "python3", reason }`, `futureFor(presets, name, { needsPython3Switch })` and `rulesNote`. `runProgram(files, main, { rules, needsPython3Switch })` builds `__future__` with `futureFor` from the engine's own `Sk.python2` and `Sk.python3`. The Runner computes the rules from the main file as it is in the editor at Run, and writes the engine and rules sentences into the engine note. Measured in Node and in the harness before the code was written: the stock engine's `python3` key alone lets an f-string parse and removes `raw_input`, and Trinket's objects have no such key, so the key is on for the python3 rules and, under the default rules, only for a lesson that has an f-string (`scanConstructs` finds `fstring-literal`). Under the Python 2 rules the key stays off, so an f-string stops with the engine's own SyntaxError. The harness takes a `future` option and the table is measured with `rules: "by-type"`; `measureRulesComparison` runs every fixture twice (the engine's Python 3 flags, then the rules) and `docs/runtime-fidelity.md` holds both columns.
+
+### Long lessons (Requirement 45)
+`app/src/ui/long-lesson.ts`: `provenanceText(payload)` (the sentence and address the Runner shows, from `runner-model.ts`), `safeEntryNames(names)`, `buildLessonZip(payload)` (fflate `zipSync`, files plus `README.txt`) and `buildStandalonePage(payload, template)` (the template with the payload's fragment in `<script type="text/plain" id="afterclass-standalone-fragment">`). `scripts/build-standalone.ts` runs after `vite build`: it builds `runner-main.ts` as one IIFE with Vite, reads `dist/runner.html` and the vendored engines, and writes `dist/standalone/template.html`: the runner markup, the CSS in a `<style>`, the IIFE and the stock engine in inline scripts, the fork engine and Processing in `<script type="text/plain" data-src="...">` data blocks that `engine-loader.ts` runs by creating an inline script, and a CSP meta with one `sha256` per inline script and style, `connect-src 'none'` and the same `img-src` as the Runner. The script refuses to write the file when a vendored file holds `</script` or `<!--`. `runner-main.ts` reads the fragment block at start when it is not the placeholder. `replacement.ts` shows the reason and the two downloads in place of the link when the length is over the limit. `MAX_MESSAGE_FRAGMENT_LENGTH` becomes 1 MiB.
+
+### Output cap (Requirement 46)
+`core/src/output-cap.ts` (pure): `OutputTail` keeps the last OUTPUT_CAP_CHARS (100,000) characters and counts what it dropped (never starts on a lone low surrogate). `createTextOutput(el, { onCut })` appends to an `OutputTail` and redraws the pane at most once in 50 ms (first draw at once), with `flush()` at the end of a run. The note about dropped characters is an element beside the pane (`#output-cut`), announced once when the cap is first reached. The state text for a running program is "Running, press Stop to end". Processing and turtle canvases draw on their own; the check reads a non-blank canvas before one second.
+
+### Figures and proxy (Requirement 47)
+Documents only, and `proxy/src/handler.ts` decodes a gzip body (`Content-Encoding: gzip`, or the gzip magic bytes when the header was stripped) with `DecompressionStream` or `node:zlib`-free code (`fflate.gunzipSync`).
+
 ## Correctness Properties
 
 *A property is a characteristic or behavior that should hold true across all valid executions of a system — essentially, a formal statement about what the system should do. Properties serve as the bridge between human-readable specifications and machine-verifiable correctness guarantees.*
@@ -688,9 +707,9 @@ For any valid `Lesson` of either code variant, written by `wrapLessonInCapturePa
 
 **Validates: Requirements 4.1, 4.2, 4.9, 4.10, 4.11, 4.12, 4.14**
 
-### Property 20: Plain-text code is returned untouched
+### Property 20: Plain-text code is entity-escaped in the capture and decoded exactly once
 
-For any variant A lesson whose content is built from entity-like pieces (`&lt;`, `&quot;`, `&#39;`, `&amp;`, `&amp;lt;`, `&#x41;`) that variant B does not claim, the extracted file content is identical to the written content: entities are not decoded.
+For any variant A source built from quotes, angle brackets, ampersands and entity-like pieces (`&lt;`, `&quot;`, `&#39;`, `&amp;`, `&amp;lt;`, `&#x41;`) that variant B does not claim: written entity-escaped once, the extracted file content equals the source; written escaped twice, it equals the source escaped once (one level decoded); written raw, only entity text in it is decoded.
 
 **Validates: Requirements 4.10**
 

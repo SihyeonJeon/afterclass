@@ -8,6 +8,7 @@ import { join } from "node:path";
 import type { Browser } from "@playwright/test";
 import { extractLesson } from "../../core/src/extract";
 import { ENGINE_CHOICE, classifyLessonFidelity } from "../../core/src/fidelity";
+import { languageRulesFor } from "../../core/src/language-rules";
 import { runInRunner, type RunnerServers } from "./runner-session";
 import { buildVerifyReport, describeResult, ENGINE_NAMES, renderEngineTableMarkdown, type EngineName, type ObservedResult, type VerifyOutcome } from "../../core/src/engine-report";
 import { LESSON_DEFECT_FIXTURES, RUNTIME_FIXTURES } from "../fixtures/runtime/index";
@@ -38,6 +39,9 @@ const FIXTURE_CAPTURES = join(ROOT, "tests", "fixtures", "runtime", "captures");
 /** Per-fixture options for the raw engine harness. */
 const HARNESS_OPTIONS: Record<string, MeasureOptions> = {};
 
+/** The table is measured under the rules the Runner applies: the lesson type and the first lines of the main file (core/src/language-rules.ts). */
+const TABLE_OPTIONS: MeasureOptions = { rules: "by-type", type: "python" };
+
 export async function measureFixtureTable(
   browser: Browser,
   origin: string,
@@ -55,7 +59,7 @@ export async function measureFixtureTable(
           continue;
         }
         const files = ex.lesson.files;
-        const m = await measure(browser, origin, engine, files, (files.find((f) => f.name === "main.py") ?? files[0]!).name, HARNESS_OPTIONS[fx.name] ?? {});
+        const m = await measure(browser, origin, engine, files, (files.find((f) => f.name === "main.py") ?? files[0]!).name, { ...TABLE_OPTIONS, ...(fx.inputs !== undefined ? { inputs: fx.inputs } : {}), ...HARNESS_OPTIONS[fx.name] });
         outcomes.push({ ...base, result: judgeOutput(m.result, m.output, fx.expectedOutput) });
       } catch (e) {
         // A fixture that fails to run is recorded; the remaining fixtures continue.
@@ -84,6 +88,49 @@ export function writeEngineTable(outcomes: readonly VerifyOutcome[], extra: Reco
     ...extra,
   };
   writeFileSync(ENGINE_TABLE_PATH, JSON.stringify(doc, null, 2) + "\n", "utf8");
+}
+
+/** One fixture and engine run under the engine's own Python 3 flags (before) and under the Runner's rules (after). */
+export interface RulesComparisonRow {
+  fixture: string;
+  engine: EngineName;
+  rules: string;
+  before: ObservedResult;
+  after: ObservedResult;
+}
+
+export async function measureRulesComparison(browser: Browser, origin: string): Promise<RulesComparisonRow[]> {
+  const rows: RulesComparisonRow[] = [];
+  for (const fx of RUNTIME_FIXTURES) {
+    const ex = extractLesson(readFileSync(join(FIXTURE_CAPTURES, `${fx.name}.html`), "utf8"));
+    if (!ex.ok) continue;
+    const files = ex.lesson.files;
+    const main = (files.find((f) => f.name === "main.py") ?? files[0]!).name;
+    const rules = languageRulesFor("python", files.find((f) => f.name === main)?.content ?? "").name;
+    for (const engine of ENGINE_NAMES) {
+      const inputs = fx.inputs !== undefined ? { inputs: fx.inputs } : {};
+      const before = await measure(browser, origin, engine, files, main, inputs);
+      const after = await measure(browser, origin, engine, files, main, { ...TABLE_OPTIONS, ...inputs });
+      rows.push({
+        fixture: fx.name,
+        engine,
+        rules,
+        before: judgeOutput(before.result, before.output, fx.expectedOutput),
+        after: judgeOutput(after.result, after.output, fx.expectedOutput),
+      });
+    }
+  }
+  return rows;
+}
+
+export function renderRulesComparison(rows: readonly RulesComparisonRow[]): string {
+  const lines = ["| Fixture | Engine | Rules applied | Python 3 flags (before) | Language rules (after) |", "| --- | --- | --- | --- | --- |"];
+  for (const r of rows) {
+    lines.push(`| ${r.fixture} | ${r.engine} | ${r.rules} | ${describeResult(r.before).replace(/\|/g, "/")} | ${describeResult(r.after).replace(/\|/g, "/")} |`);
+  }
+  const changed = rows.filter((r) => describeResult(r.before) !== describeResult(r.after)).length;
+  lines.push("", `Rows: ${rows.length}. Rows whose result changed: ${changed}.`);
+  return lines.join("\n");
 }
 
 /** Side measurements that explain a row of the table. Recorded under `variants` in the JSON. */
@@ -131,6 +178,7 @@ export function writeDocTables(
   runnerReport?: ReturnType<typeof buildVerifyReport>,
   comparison?: readonly ComparisonRow[],
   defects?: readonly DefectRow[],
+  rulesComparison?: readonly RulesComparisonRow[],
 ): void {
   let doc = readFileSync(RUNTIME_DOC_PATH, "utf8");
   const rows = renderEngineTableMarkdown(report.rows);
@@ -173,6 +221,9 @@ export function writeDocTables(
     const lines = ["| Fixture | Runner result | Class predicted | Circular-import note shown | Run offered |", "| --- | --- | --- | --- | --- |"];
     for (const d of defects) lines.push(`| ${d.fixture} | ${describeResult(d.result).replace(/\|/g, "/")} | ${d.predictedClass} | ${d.noteShown ? "yes" : "no"} | ${d.runOffered ? "yes" : "no"} |`);
     doc = replaceDocSection(doc, "lesson-defects", lines.join("\n"));
+  }
+  if (rulesComparison !== undefined && doc.includes("<!-- rules-comparison:start -->")) {
+    doc = replaceDocSection(doc, "rules-comparison", renderRulesComparison(rulesComparison));
   }
   writeFileSync(RUNTIME_DOC_PATH, doc, "utf8");
 }

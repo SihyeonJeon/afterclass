@@ -69,6 +69,16 @@ sessions I was given, and not from a file in this repository, the text says so.
   defined). With archived image mode on, its 21 images got no image capture from the archive on any attempt. It is one
   convenience sample of seven lessons of type `python`, not a rate. The checks of the middle builds aren't recorded in
   files, because lesson text must not be kept here; the counts come from the briefs and the session record.
+- **A random sample from the index (build a41aa12).** After the seven-lesson history, 55 captures were drawn at random
+  from the shipped index (40 `python`, 15 `python3`), fetched one at a time and run for 15 seconds with archived images
+  off, outside the repository. All 55 held a lesson. `python`: 19 finished, 8 were still running, 4 were classed
+  "cannot run here", 6 stopped with a syntax error and 3 with a `NameError`. `python3`: 5 finished, 4 "cannot run
+  here", 4 syntax errors, 1 `NameError`, 1 `NotImplementedError`. Causes found: Python 2 print statements and
+  `raw_input` (the Runner chose the language flags differently from Trinket's `wrapper.js`), `code` not entity-decoded
+  (a wrong statement in the brief, see `docs/pbt-findings.md`), an unbounded output pane (1,047,606 characters in 15
+  seconds), and three lessons too long for a link. The fixes were written in one session from a brief that gave the
+  causes, so the session record, not a file, holds the order of the work. The measurement of the build with the fixes
+  will be given from outside and added to `docs/runtime-fidelity.md`; it isn't predicted anywhere.
 - **The 100-character asset limit.** The codec dropped every asset address longer than 100 characters, and every real
   address is 133 characters, so no image was ever requested (`docs/fragment-encoding.md`, build f087503 note).
 - **24-character IDs.** The index build showed 6,021 distinct 24-character IDs that the parser could not read. After
@@ -225,6 +235,11 @@ Not done: no second MCP server. Nothing else in this repository needed one.
 - In the session before the last, most edits went through the shell, so the save and guard hooks had no trigger. The last session added `after-shell` and a pre-commit check for that (see "Hooks").
 - The tests Kiro wrote could not find defects whose cause was a wrong assumption about real data (the page shape, the
   100-character limit, the 24-character IDs). Each was found by running the build against real captures.
+- The brief said that single-file `code` is plain text that must not be entity-decoded. That was wrong: `code` is
+  entity-escaped in both variants (62 real captures: 58 arrays, 4 single files, two of them with `&#39;` where Python
+  needs quotes). I built the requirement, the code, the generators and a property on the brief's statement, so all of
+  them agreed with it. A wider sample found it, and `docs/pbt-findings.md` has the account. It is the second wrong
+  assumption about real data, and this time the assumption came from the brief.
 
 ## Limits of what is claimed
 

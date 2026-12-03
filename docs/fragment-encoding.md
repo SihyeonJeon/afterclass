@@ -48,6 +48,24 @@ Reasoning:
 - 8000 is above the roughly 2,000 to 2,083 character figure that older Internet Explorer and legacy Edge are said to accept. That figure is the usual rule of thumb for "works everywhere", but a limit of 2,000 would reject many ordinary multi-file lessons. Those browsers aren't supported, so the limit is deliberately not set to it.
 - Over the limit, the app reports both numbers and doesn't offer the link as working. Under it, the app still shows both numbers.
 
+## A lesson over the limit
+
+Over the limit the app offers no link. The panel gives both numbers, says why (the link holds the whole lesson,
+and a link this long may be cut when pasted into mail, chat or a course page, which is unmeasured), and offers two
+downloads built in the visitor's browser:
+
+- a zip with each lesson file under a safe name (the last path segment, no control characters, no duplicates, never
+  `README.txt`) and a `README.txt` with the Runner's provenance statement and the Wayback address;
+- one HTML page made from `standalone/template.html`, which `npm run build` writes (`scripts/build-standalone.ts`):
+  the Runner script, its stylesheet, the stock engine in inline scripts, the fork engine and Processing in
+  non-executing data blocks that the page runs when a lesson needs them, and the lesson's own fragment in one more
+  data block. The page's policy allows scripts and styles by hash only, with `connect-src 'none'`.
+
+The host message that loads a lesson into the Runner on this site accepts up to 1 MiB (it was 64 KiB, which was
+too small for a lesson of 184,851 encoded characters from the random sample in `docs/runtime-fidelity.md`). The inflated size stays capped at
+4 MiB. The browser check opens a lesson over the limit, saves both downloads, reads the zip, opens the page from
+disk with the network blocked and runs it.
+
 ## Browser address-bar ceilings
 
 **None of these was measured.** The author of this task had no way to paste a long URL into real Chrome, Firefox, Safari or Edge address bars, so no ceiling here is a measurement. All figures are published or remembered and unverified. Re-measure in each real browser before relying on them, and update this section when that is done.

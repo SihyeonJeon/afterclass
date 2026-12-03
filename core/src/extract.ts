@@ -5,9 +5,21 @@
  * `<script>` block holds `trinketObject = { ...JSON... };` followed by other
  * assignments such as `draftObject   = undefined;`. The object is plain JSON
  * written directly into the script. It is NOT HTML-entity-escaped as a whole.
- * Text such as `&lt;` inside a string value is part of the lesson and is kept
- * exactly as written, except in the one place the format entity-escapes on
- * purpose (the `code` string of the multi-file variant, see below).
+ * The one string the format entity-escapes is `code`, in both of its variants
+ * (an escaped JSON array of files, or an escaped single source file; 62 real
+ * captures: 58 arrays, 4 single files, two of them with `&#39;` where Python
+ * needs quotes and none with a raw quote or angle bracket). `code` is therefore
+ * decoded first, one level, and only then read as an array or as plain text.
+ * Every other string value (name, file names, asset names) is kept as written.
+ *
+ * Decoder behaviour for odd input (decideCode below, tested in extract.regression):
+ *  - Exactly one level is decoded. A source escaped twice (`&amp;quot;`) comes out
+ *    with visible `&quot;`; that text is also what a lesson that really contains
+ *    `&quot;` looks like once, so no second pass is made.
+ *  - A partly escaped source (some quotes raw, some `&quot;`) decodes to the quotes
+ *    it was meant to have: raw characters pass through, entities are decoded.
+ *  - An `&` that does not start a known entity (`a & b`, `&&`, `&nbsp;`, `&amp`
+ *    with no semicolon) is kept as it is.
  *
  * The capture is treated as text only. Nothing here evaluates, renders or
  * injects archived content. We locate the object by a string- and escape-aware
@@ -47,8 +59,8 @@ const NAMED_ENTITIES: Readonly<Record<string, string>> = {
   gt: ">",
 };
 
-/** Single-pass HTML entity decode (named subset and numeric). */
-function unescapeHtmlEntities(text: string): string {
+/** Single-pass HTML entity decode (named subset and numeric). One level only. */
+export function unescapeHtmlEntities(text: string): string {
   return text.replace(
     /&(?:#[xX]([0-9a-fA-F]{1,6})|#([0-9]{1,7})|([a-zA-Z]+));/g,
     (whole, hex: string | undefined, dec: string | undefined, name: string | undefined) => {
@@ -106,15 +118,14 @@ function isRecord(v: unknown): v is Record<string, unknown> {
 }
 
 /**
- * Variant B of `code`: after HTML-entity decoding, a JSON array of
+ * Variant B of `code`, on text that is already entity-decoded: a JSON array of
  * `{ name: string, content: string }` objects. Strict: anything else returns
- * `undefined` and the caller falls back to variant A with the untouched text.
- * Exported so tests can tell which plain-text strings would be read as variant B.
+ * `undefined` and the caller reads the text as one plain source file.
  */
-export function decodeFilesVariant(code: string): LessonFile[] | undefined {
+export function parseFilesArray(decoded: string): LessonFile[] | undefined {
   let parsed: unknown;
   try {
-    parsed = JSON.parse(unescapeHtmlEntities(code));
+    parsed = JSON.parse(decoded);
   } catch {
     return undefined;
   }
@@ -127,6 +138,14 @@ export function decodeFilesVariant(code: string): LessonFile[] | undefined {
     files.push({ name: f["name"], content: f["content"] });
   }
   return files;
+}
+
+/**
+ * Entity-decode `code` once, then decide: a strict array of files, or one plain source file
+ * holding the decoded text. Exported so tests can tell which strings would be read as an array.
+ */
+export function decodeFilesVariant(code: string): LessonFile[] | undefined {
+  return parseFilesArray(unescapeHtmlEntities(code));
 }
 
 function validate(value: unknown): { ok: true; lesson: Lesson } | { ok: false; field: string } {
@@ -158,8 +177,9 @@ function validate(value: unknown): { ok: true; lesson: Lesson } | { ok: false; f
     assetReferences.push({ name: assetName, url: typeof a["url"] === "string" ? a["url"] : "" });
   }
 
-  const files = decodeFilesVariant(value["code"]) ?? [
-    { name: PLAIN_FILE_NAMES[language] ?? FALLBACK_PLAIN_FILE_NAME, content: value["code"] },
+  const decoded = unescapeHtmlEntities(value["code"]);
+  const files = parseFilesArray(decoded) ?? [
+    { name: PLAIN_FILE_NAMES[language] ?? FALLBACK_PLAIN_FILE_NAME, content: decoded },
   ];
 
   const lesson: Lesson = {
@@ -253,11 +273,17 @@ export interface WrapOptions {
    */
   identity?: { shortCode?: string | null; id?: string | null };
   /**
-   * `plain`: `code` is the single source file as-is (variant A). The lesson must have
+   * `plain`: `code` is the single source file, entity-escaped (variant A). The lesson must have
    * exactly one file. `files`: `code` is the entity-escaped JSON array of files (variant B).
    * Default: `plain` for a single-file lesson, otherwise `files`.
    */
   variant?: "plain" | "files";
+  /**
+   * How a `plain` source is written. `once` (default): quotes, `<`, `>` and `&` as entities,
+   * like the real captures. `twice`: escaped two times. `none`: written raw (what the earlier
+   * brief assumed; no real capture looks like this).
+   */
+  plainEscaping?: "once" | "twice" | "none";
   /** Text between the marker and the object. Must match `\s*=\s*`. Default ` = `. */
   assign?: string;
   /**
@@ -310,7 +336,9 @@ export function wrapLessonInCapturePage(
   let code: string;
   if (variant === "plain") {
     if (lesson.files.length !== 1) throw new RangeError("plain variant needs exactly one file");
-    code = lesson.files[0]!.content;
+    const raw = lesson.files[0]!.content;
+    const how = options.plainEscaping ?? "once";
+    code = how === "none" ? raw : how === "twice" ? escapeHtml(escapeHtml(raw)) : escapeHtml(raw);
   } else {
     code = escapeHtml(JSON.stringify(lesson.files.map((f) => ({ name: f.name, content: f.content }))));
   }

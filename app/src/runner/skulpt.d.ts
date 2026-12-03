@@ -13,7 +13,8 @@ interface SkulptSuspension {
 
 interface SkulptApi {
   configure(options: Record<string, unknown>): void;
-  python3: unknown;
+  python2: Record<string, unknown>;
+  python3: Record<string, unknown>;
   inBrowser?: boolean;
   builtinFiles?: { files: Record<string, string> };
   TurtleGraphics?: { target?: unknown; width?: number; height?: number; [key: string]: unknown };

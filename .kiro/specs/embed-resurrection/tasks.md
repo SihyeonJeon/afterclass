@@ -88,7 +88,7 @@ Conventions for every task:
   - [x]* 5.3 Write property test for the extraction round trip
     - **Property 10: Extraction round trip**
     - **Validates: Requirements 4.1, 4.2, 4.9, 4.10, 4.11, 4.12, 4.14**
-    - Generators cover both code variants in the observed layout (entity-like text, quotes, backslashes, braces, semicolons, `</script>`-like text escaped as JSON would be, non-ASCII). Also Property 20 (plain-text code is never entity-decoded) and `tests/core/extract.regression.test.ts`
+    - Generators cover both code variants in the observed layout (entity-like text, quotes, backslashes, braces, semicolons, `</script>`-like text escaped as JSON would be, non-ASCII). Also Property 20 (plain-text code is entity-escaped in the capture and decoded exactly once; corrected in task 55) and `tests/core/extract.regression.test.ts`
 
   - [x]* 5.4 Write property test for truncation
     - **Property 11: Truncation always produces an error, never a false success**
@@ -688,6 +688,42 @@ Conventions for every task:
 
 - [x] 54. Final checkpoint for tasks 50 to 53: `npm test`, `npm run typecheck`, `npm run build`, `npm run verify:runtime`, `npm run verify:app`, `npm run test:e2e`, `npm run screens`
 
+- [x] 55. Correct the `code` decoding (Requirement 4.9 and 4.10)
+  - [x] 55.1 Extractor decodes `code` one level, then reads an array or one plain file; `wrapLessonInCapturePage` writes variant A entity-escaped (options once, twice, none); Property 20 and the regression tests rewritten; fixtures regenerated
+    - _Requirements: 4.9, 4.10, 4.11, 4.14_
+  - [x] 55.2 Correct `docs/pbt-findings.md` and `docs/kiro-usage.md`
+    - _Requirements: 4.9_
+
+- [x] 56. Language rules for type `python` (Requirement 44)
+  - [x] 56.1 `core/src/language-rules.ts`, unit and property tests, `runProgram` options, Runner note
+    - _Requirements: 44.1 to 44.4, 44.7_
+  - [x] 56.2 Six fixtures, harness `future` option, before and after table in `docs/runtime-fidelity.md`, fixtures that assumed Python 3 print rules adjusted
+    - _Requirements: 44.5, 44.6_
+
+- [x] 57. A way back for a lesson that does not fit a link (Requirement 45)
+  - [x] 57.1 `app/src/ui/long-lesson.ts`: provenance text, safe names, zip, standalone page; tests
+    - _Requirements: 45.2, 45.3_
+  - [x] 57.2 `scripts/build-standalone.ts`, engine loader and fragment block in the Runner, `npm run build` runs it; CSP by hash
+    - _Requirements: 45.3, 45.4_
+  - [x] 57.3 Replacement panel reason and downloads; `MAX_MESSAGE_FRAGMENT_LENGTH` raised
+    - _Requirements: 45.1, 45.5_
+  - [x] 57.4 Browser check: lesson over the limit, both downloads, the page opened from disk
+    - _Requirements: 45.6_
+
+- [x] 58. Floods of output and the running state (Requirement 46)
+  - [x] 58.1 `core/src/output-cap.ts` with property tests; throttled capped output pane; the dropped count; state text
+    - _Requirements: 46.1 to 46.3_
+  - [x] 58.2 Flood fixture and browser check (cap, drop count, responsiveness, Stop, first frame)
+    - _Requirements: 46.2 to 46.4_
+
+- [x] 59. Second measurement in the documents; proxy gzip (Requirement 47)
+  - [x] 59.1 README template and README, `docs/runtime-fidelity.md`, `docs/kiro-usage.md`, `docs/submission.md` and "What to expect"
+    - _Requirements: 47.1, 47.2_
+  - [x] 59.2 Proxy decodes gzip; test with a gzip-encoded upstream body
+    - _Requirements: 47.3_
+
+- [x] 60. Final checkpoint for tasks 55 to 59: `npm test`, `npm run typecheck`, `npm run build`, `npm run verify:runtime`, `npm run verify:app`, `npm run test:e2e`, `npm run screens`
+
 ## Notes
 
 - Tasks marked with `*` are optional and can be skipped for a faster MVP. Task 6.5 (length measurement) and task 10.2 (fixture scan) are not optional because the requirements name them.
@@ -757,7 +793,12 @@ Conventions for every task:
     { "id": 54, "tasks": ["50.1", "51.1", "52.1", "52.2", "53.1"] },
     { "id": 55, "tasks": ["50.2", "51.2", "51.3", "52.3", "53.2"] },
     { "id": 56, "tasks": ["51.4", "52.4", "53.3"] },
-    { "id": 57, "tasks": ["54"] }
+    { "id": 57, "tasks": ["54"] },
+    { "id": 58, "tasks": ["55.1", "56.1", "57.1", "58.1", "59.2"] },
+    { "id": 59, "tasks": ["55.2", "56.2", "57.2", "58.2", "59.1"] },
+    { "id": 60, "tasks": ["57.3"] },
+    { "id": 61, "tasks": ["57.4"] },
+    { "id": 62, "tasks": ["60"] }
   ]
 }
 ```

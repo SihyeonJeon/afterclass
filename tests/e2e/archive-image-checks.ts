@@ -17,6 +17,7 @@ import type { Browser, Route } from "@playwright/test";
 import { FIXTURE_ASSET_HOST, fixtureAssetUrl } from "../fixtures/assets";
 import { encodeFragment } from "../../core/src/fragment";
 import { runInRunner, type RunnerServers } from "./runner-session";
+import { RUNNING_STATE_TEXT } from "../../app/src/runner/runner-model";
 import type { RegressionResult } from "./regression";
 
 const PNG = Buffer.from(
@@ -150,7 +151,7 @@ export async function runArchiveImageChecks(browser: Browser, servers: RunnerSer
         },
       },
     );
-    const running = r.stateLog.find((l) => l.text === "Running")?.t ?? 0;
+    const running = r.stateLog.find((l) => l.text === RUNNING_STATE_TEXT)?.t ?? 0;
     add(
       `21 assets: at most 6 loaded at a time and more than one (peak ${peak})`,
       peak <= 6 && peak > 1 && archive(r.requests).length >= 21,
@@ -192,7 +193,7 @@ export async function runArchiveImageChecks(browser: Browser, servers: RunnerSer
         },
       },
     );
-    const running = r.stateLog.find((l) => l.text === "Running")?.t ?? 0;
+    const running = r.stateLog.find((l) => l.text === RUNNING_STATE_TEXT)?.t ?? 0;
     const waited = running - r.clickedAt;
     add(
       `an image that never answers is given up after its time (waited ${waited} ms, between 44 and 52 s), the other 20 load, the program runs`,

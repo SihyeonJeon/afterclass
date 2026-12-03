@@ -15,7 +15,8 @@
 
 import { createServer, type Server } from "node:http";
 import { readFile } from "node:fs/promises";
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { extname, join, normalize, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -29,7 +30,7 @@ import {
 import { RUNNER_STOP_TIMEOUT_MS } from "../../core/src/limits";
 import { FIXTURES, type Fixture } from "../fixtures/index";
 import { buildVerifyReport, renderVerifyReportText } from "../../core/src/engine-report";
-import { measureFixtureTable, measureLessonDefects, measureRunnerRows, measureVariants, writeDocTables, writeEngineTable } from "./engine-table";
+import { measureFixtureTable, measureRulesComparison, measureLessonDefects, measureRunnerRows, measureVariants, writeDocTables, writeEngineTable } from "./engine-table";
 import { measureDefaultComparison, renderComparisonMarkdown } from "./default-comparison";
 import { launch, serveHarness } from "./runtime-measure";
 import { serveRunner } from "./runner-session";
@@ -37,6 +38,11 @@ import { RUNTIME_FIXTURES } from "../fixtures/runtime/index";
 import { IDENTITY_HOST, IDENTITY_LONG, IDENTITY_NONE, IDENTITY_OWN, type IdentityFixture } from "../fixtures/identity";
 import { runRegressionChecks } from "./regression";
 import { savedPageWriters } from "../../core/src/saved-page";
+import { unzipSync, strFromU8 } from "fflate";
+import { encodeFragment } from "../../core/src/fragment";
+import { OUTPUT_CAP_CHARS } from "../../core/src/output-cap";
+import { RUNNING_STATE_TEXT } from "../../app/src/runner/runner-model";
+import { FLOOD_FILES, LONG_FIXTURE, LONG_MAIN } from "../fixtures/long";
 import { bookmarkletUrl } from "../../core/src/handoff";
 
 const ROOT = resolve(fileURLToPath(new URL("../..", import.meta.url)));
@@ -315,7 +321,7 @@ async function exerciseRunner(scope: Scope, probe: Page, fx: Fixture, label: str
 
   if (fx.expectedRun === "never-ends") {
     await scope.locator("#run").click();
-    await runState.filter({ hasText: /^Running$/ }).waitFor();
+    await runState.filter({ hasText: /^Running, press Stop to end$/ }).waitFor();
     await probe.waitForTimeout(700); // let the loop spin
     // Time from the Stop click input (Event.timeStamp) to the "Stopped" text, measured inside the runner
     // document so Playwright's own actionability round trips are not counted.
@@ -1238,6 +1244,182 @@ class ManualOnlyDone extends Error {}
 
 /* ---------- main ---------- */
 
+/* ---------- scenario: a lesson too long for a link (Req 45) ---------- */
+
+async function longLessonScenario(browser: Browser, appOrigin: string): Promise<void> {
+  group("A lesson too long for a link: no link, two downloads, the page runs from disk (Req 45)");
+  const s = await newSession(browser, [appOrigin], { appOrigin });
+  const page = await s.context.newPage();
+  const dir = mkdtempSync(join(tmpdir(), "afterclass-long-"));
+  await step("long lesson", async () => {
+    await page.goto(`${appOrigin}/`);
+    await page.locator("#paste-input").fill(`<iframe src="${LONG_FIXTURE.originalUrl}"></iframe>`);
+    await page.locator("#paste-submit").click();
+    await page.locator(".result-row").first().waitFor();
+    await page.getByRole("button", { name: `Recover this lesson: ${LONG_FIXTURE.id}` }).click();
+    const panel = page.locator(".lesson-panel");
+    await panel.waitFor();
+    await pasteText(page, panel.locator(".drop-zone textarea"), readFileSync(join(CAPTURES, LONG_FIXTURE.captureFile), "utf8"));
+    await panel.locator(".replacement-downloads").waitFor();
+
+    const lengthLine = (await panel.locator(".replacement-length").textContent()) ?? "";
+    check("the length and the limit are shown, and no link is offered", /Encoded length: \d+ characters\. Limit: 8000 characters\./.test(lengthLine) && (await panel.locator('textarea[id$="-replacement-url"]').count()) === 0, lengthLine);
+    const why = (await panel.locator(".replacement-downloads").textContent()) ?? "";
+    check("the panel says why there is no link", why.includes("Why there is no link"), why.slice(0, 160));
+
+    // The lesson still runs in this page, with an entity-escaped single file read correctly (Req 4.9).
+    const frame = panel.frameLocator("iframe");
+    await frame.locator("#run:not([disabled])").waitFor({ timeout: 30_000 });
+    await frame.locator("#run").click();
+    await frame.locator("#run-state", { hasText: /^Finished$/ }).waitFor({ timeout: 30_000 });
+    const out = (await frame.locator("#output").textContent()) ?? "";
+    check("the long lesson runs in the page (quotes and < read correctly)", out.includes("rows: 320") && out.includes(`1 < 2 and "quoted" and it's fine`), out.slice(0, 200));
+
+    // Zip.
+    const [zipDownload] = await Promise.all([page.waitForEvent("download"), panel.getByRole("button", { name: /Download the lesson files/ }).click()]);
+    const zipPath = join(dir, "lesson.zip");
+    await zipDownload.saveAs(zipPath);
+    const entries = unzipSync(new Uint8Array(readFileSync(zipPath)));
+    check("zip: entry names are safe and complete", JSON.stringify(Object.keys(entries).sort()) === JSON.stringify(["README.txt", "data.txt", "main.py"]), Object.keys(entries).join(", "));
+    check("zip: main.py is the lesson's source exactly", entries["main.py"] !== undefined && strFromU8(entries["main.py"]) === LONG_MAIN);
+    const readme = entries["README.txt"] !== undefined ? strFromU8(entries["README.txt"]) : "";
+    check(
+      "zip: README.txt has the provenance text and the Wayback address",
+      readme.includes("This is an archived copy by its original author. Captured by the Internet Archive on 2019-03-10 10:11:12 UTC.") &&
+        readme.includes(`https://web.archive.org/web/${LONG_FIXTURE.timestamp}id_/`),
+      readme.slice(0, 300),
+    );
+
+    // One page.
+    const [htmlDownload] = await Promise.all([page.waitForEvent("download"), panel.getByRole("button", { name: /Download one page/ }).click()]);
+    const htmlPath = join(dir, "lesson.html");
+    await htmlDownload.saveAs(htmlPath);
+    const html = readFileSync(htmlPath, "utf8");
+    check("page: made from the template with this lesson in it and nothing left over", !html.includes("__AFTERCLASS_FRAGMENT__") && !html.includes("AFTERCLASS_PROVENANCE") && html.includes("afterclass-standalone-fragment"), `${html.length} bytes`);
+    check("page: the provenance is written in the file too", html.includes("<!-- This is an archived copy by its original author."), "");
+    check("page: it holds one lesson (the fragment is this lesson's and no other fixture text is in it)", html.split("rows: %d").length === 1, "");
+    await htmlDownload.delete().catch(() => undefined);
+
+    // Open it from disk. Nothing but file: may be requested, and the engine of this lesson (the fork) must load from the page itself.
+    const offline = await newSession(browser, []);
+    const local = await offline.context.newPage();
+    await local.goto(`file://${htmlPath}`);
+    await local.locator("#run:not([disabled])").waitFor({ timeout: 30_000 });
+    check("page from disk: provenance statement and Wayback link", ((await local.locator("#prov-text").textContent()) ?? "").includes("archived copy by its original author") && ((await local.locator("#prov-link").getAttribute("href")) ?? "").startsWith("https://web.archive.org/web/"), "");
+    check("page from disk: the lesson uses the fork engine, loaded from inside the page", ((await local.locator("#engine-note").textContent()) ?? "").includes("Trinket's Skulpt fork"), (await local.locator("#engine-note").textContent()) ?? "");
+    await local.locator("#run").click();
+    await local.locator("#run-state", { hasText: /^Finished$/ }).waitFor({ timeout: 30_000 });
+    const localOut = (await local.locator("#output").textContent()) ?? "";
+    check("page from disk: the lesson runs", localOut.includes("rows: 320") && localOut.includes(`1 < 2 and "quoted" and it's fine`), localOut.slice(0, 200));
+    const nonFile = offline.requests.filter((u) => !u.startsWith("file:") && !u.startsWith("data:"));
+    check(`page from disk: ${offline.requests.length} requests, none over the network`, nonFile.length === 0, nonFile.slice(0, 3).join(", "));
+    check("page from disk: no CSP violations and no console errors", offline.cspMessages.length === 0 && offline.consoleErrors.length === 0 && offline.pageErrors.length === 0, [...offline.cspMessages, ...offline.consoleErrors, ...offline.pageErrors].slice(0, 3).join(" | "));
+    await offline.context.close();
+  });
+  rmSync(dir, { recursive: true, force: true });
+  assertSessionClean("long lesson", s, [appOrigin]);
+  await s.context.close();
+}
+
+/* ---------- scenario: a flood of output, and a running animation (Req 46) ---------- */
+
+function totalFloodChars(lastLine: number): number {
+  const head = "flood line ".length;
+  const tail = " of a program that never stops\n".length;
+  let total = 0;
+  for (let i = 1; i <= lastLine; i++) total += head + String(i).length + tail;
+  return total;
+}
+
+async function floodScenario(browser: Browser, origin: string): Promise<void> {
+  group("Output flood: capped tail, drop count, responsive page, Stop (Req 46)");
+  const s = await newSession(browser, [origin]);
+  const page = await s.context.newPage();
+  await step("flood", async () => {
+    const frag = encodeFragment({ files: FLOOD_FILES, name: "Flood", language: "python", captureTimestamp: "20200102030405", originalUrl: "https://trinket.io/embed/python/f1d000000b" });
+    await page.goto(`${origin}/runner.html#${frag}`);
+    await page.locator("#run:not([disabled])").waitFor({ timeout: 30_000 });
+    await page.evaluate(() => {
+      const w = window as unknown as { __gap: { max: number; last: number } };
+      w.__gap = { max: 0, last: performance.now() };
+      setInterval(() => {
+        const now = performance.now();
+        w.__gap.max = Math.max(w.__gap.max, now - w.__gap.last);
+        w.__gap.last = now;
+      }, 20);
+    });
+    await page.locator("#run").click();
+    await page.locator("#run-state", { hasText: new RegExp(`^${RUNNING_STATE_TEXT}$`) }).waitFor();
+    check(`state while running reads "${RUNNING_STATE_TEXT}"`, true);
+    await page.waitForTimeout(5000);
+    const mid = await page.evaluate(() => ({ len: (document.getElementById("output")?.textContent ?? "").length, cut: document.getElementById("output-cut")?.textContent ?? "", hidden: document.getElementById("output-cut")?.hidden ?? true }));
+    check(`the pane holds at most ${OUTPUT_CAP_CHARS} characters during the flood (${mid.len})`, mid.len <= OUTPUT_CAP_CHARS && mid.len > OUTPUT_CAP_CHARS / 2, String(mid.len));
+    check("the cut note is shown with a count", !mid.hidden && /^Output cut: the first [\d,]+ characters were dropped and the last [\d,]+ are shown\.$/.test(mid.cut), mid.cut);
+    const gap = await page.evaluate(() => (window as unknown as { __gap: { max: number } }).__gap.max);
+    check(`the page stays responsive during the flood (longest gap between 20 ms timer ticks ${Math.round(gap)} ms)`, gap < 1000, String(gap));
+
+    const clicked = Date.now();
+    await page.locator("#stop").click();
+    await page.locator("#run-state", { hasText: /^Stopped$/ }).waitFor({ timeout: 10_000 });
+    const stopMs = Date.now() - clicked;
+    check(`Stop ends the run during a flood (${stopMs} ms, limit ${RUNNER_STOP_TIMEOUT_MS} ms)`, stopMs <= RUNNER_STOP_TIMEOUT_MS, String(stopMs));
+    const end = await page.evaluate(() => ({ text: document.getElementById("output")?.textContent ?? "", cut: document.getElementById("output-cut")?.textContent ?? "" }));
+    check("the tail ends with [stopped] and the last line before it is whole", /flood line \d+ of a program that never stops\n\n\[stopped\]\n$/.test(end.text), JSON.stringify(end.text.slice(-120)));
+    const last = /flood line (\d+) of a program that never stops\n\n\[stopped\]\n$/.exec(end.text);
+    const note = /the first ([\d,]+) characters were dropped and the last ([\d,]+) are shown/.exec(end.cut);
+    if (last !== null && note !== null) {
+      const dropped = Number(note[1]!.replace(/,/g, ""));
+      const kept = Number(note[2]!.replace(/,/g, ""));
+      const total = totalFloodChars(Number(last[1])) + "\n[stopped]\n".length;
+      check(`dropped (${dropped}) plus kept (${kept}) equals everything printed (${total})`, kept === end.text.length && dropped + kept === total, `${dropped}+${kept} vs ${total}`);
+    } else check("the drop count can be read from the note", false, end.cut);
+    // The page answers after the flood.
+    check("the page answers after Stop", (await page.evaluate(() => document.title)).length > 0);
+    // Run again: the note starts over.
+    await page.locator("#run").click();
+    await page.locator("#run-state", { hasText: new RegExp(`^${RUNNING_STATE_TEXT}$`) }).waitFor();
+    await page.locator("#stop").click();
+    await page.locator("#run-state", { hasText: /^Stopped$/ }).waitFor({ timeout: 10_000 });
+    check("a second run starts a fresh pane", ((await page.locator("#output").textContent()) ?? "").length <= OUTPUT_CAP_CHARS);
+  });
+  await page.close();
+
+  // First frame of an animation, while the program is still running.
+  const animations: { name: string; language: string; code: string; where: string }[] = [
+    { name: "turtle loop", language: "python", where: "#turtle", code: "import turtle\nt = turtle.Turtle()\nwhile True:\n    t.forward(2)\n    t.left(3)\n" },
+    {
+      name: "Processing draw loop",
+      language: "python",
+      where: "#processing",
+      code: "from processing import *\ndef setup():\n    size(100, 100)\ndef draw():\n    background(10)\n    rect(10, 10, 20, 20)\nrun()\n",
+    },
+  ];
+  for (const a of animations) {
+    await step(`first frame: ${a.name}`, async () => {
+      const p = await s.context.newPage();
+      const frag = encodeFragment({ files: [{ name: "main.py", content: a.code }], name: a.name, language: a.language, captureTimestamp: "20200102030405", originalUrl: "https://trinket.io/embed/python/f1d000000c" });
+      await p.goto(`${origin}/runner.html#${frag}`);
+      await p.locator("#run:not([disabled])").waitFor({ timeout: 30_000 });
+      await p.locator("#run").click();
+      await p.locator("#run-state", { hasText: new RegExp(`^${RUNNING_STATE_TEXT}$`) }).waitFor();
+      const started = Date.now();
+      let drawn = 0;
+      while (Date.now() - started < 3000 && drawn === 0) {
+        drawn = (await canvasHasPixels(p.locator(a.where))).drawn;
+        if (drawn === 0) await p.waitForTimeout(100);
+      }
+      check(`${a.name}: the first frame is on the canvas while the state reads running (${Date.now() - started} ms)`, drawn > 0 && Date.now() - started < 1500, `drawn=${drawn}`);
+      const state = (await p.locator("#run-state").textContent()) ?? "";
+      check(`${a.name}: still running, and the state says how to end it`, state === RUNNING_STATE_TEXT, state);
+      await p.locator("#stop").click();
+      await p.locator("#run-state", { hasText: /^Stopped$/ }).waitFor({ timeout: 10_000 });
+      await p.close();
+    });
+  }
+  assertSessionClean("flood", s, [origin]);
+  await s.context.close();
+}
+
 async function main(): Promise<void> {
   if (!existsSync(join(DIST, "index.html"))) {
     console.error("dist/ is missing. Run `npm run build` first.");
@@ -1278,6 +1460,8 @@ async function main(): Promise<void> {
     await demoScenario(browser, real.origin);
     await demoFrameScenario(browser, real.origin);
     await identityScenario(browser, app.origin);
+    await longLessonScenario(browser, app.origin);
+    await floodScenario(browser, app.origin);
     await manualInputScenario(browser, app.origin);
     await bookmarkScenario(browser, app.origin);
     await realIndexScenario(browser, real.origin);
@@ -1303,6 +1487,7 @@ async function runtimeMain(): Promise<void> {
   try {
     const outcomes = await measureFixtureTable(browser, origin, new Date().toISOString().slice(0, 10));
     const variants = await measureVariants(browser, origin);
+    const rulesComparison = await measureRulesComparison(browser, origin);
     const runnerServers = await serveRunner();
     let regression: Awaited<ReturnType<typeof runRegressionChecks>> = [];
     let comparison: Awaited<ReturnType<typeof measureDefaultComparison>> = [];
@@ -1325,9 +1510,10 @@ async function runtimeMain(): Promise<void> {
       runnerNotRun: runnerReport.notRun,
       defaultComparison: comparison,
       lessonDefects: defects,
+      rulesComparison,
     });
     const report = buildVerifyReport(outcomes);
-    writeDocTables(report, variants, regression, runnerReport, comparison, defects);
+    writeDocTables(report, variants, regression, runnerReport, comparison, defects, rulesComparison);
     console.log("Engine default comparison (Runner, every fixture, forced engines):");
     console.log(renderComparisonMarkdown(comparison));
     console.log("\nLesson-defect fixtures (circular import):");

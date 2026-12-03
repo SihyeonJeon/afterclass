@@ -12,6 +12,9 @@
  * here uses innerHTML.
  */
 
+import { futureFor, type RulesName } from "../../../core/src/language-rules";
+import { OUTPUT_CAP_CHARS, OUTPUT_REDRAW_MS, OutputTail } from "../../../core/src/output-cap";
+
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
@@ -44,6 +47,8 @@ export type RunResult =
 export interface OutputSink {
   clear(): void;
   append(text: string): void;
+  /** Draws what is waiting now. Optional: a sink that draws at once has nothing to do. */
+  flush?(): void;
 }
 
 export interface RunnerEnv {
@@ -333,6 +338,7 @@ export function isRunning(): boolean {
 export async function runProgram(
   files: readonly RunnerFile[],
   mainFile: string,
+  options: { rules?: RulesName; needsPython3Switch?: boolean } = {},
 ): Promise<RunResult> {
   if (!env) throw new Error("initSkulpt must be called before runProgram");
   const runEnv = env;
@@ -386,7 +392,7 @@ export async function runProgram(
         });
       },
       inputfunTakesPrompt: true,
-      __future__: sk.python3,
+      __future__: futureFor({ python2: sk.python2, python3: sk.python3 }, options.rules ?? "python3", { needsPython3Switch: options.needsPython3Switch === true }),
       // Yield to the event loop regularly so Stop and the page stay responsive.
       // No execLimit: a long-running lesson is allowed to run; Stop ends it.
       yieldLimit: YIELD_LIMIT_MS,
@@ -447,6 +453,7 @@ export async function runProgram(
     running = false;
     stopRequested = false;
     rejectPendingPrompt = undefined;
+    runEnv.output.flush?.();
   }
 }
 
@@ -454,18 +461,62 @@ export async function runProgram(
 // DOM helpers (only touch the DOM when called)
 // ---------------------------------------------------------------------------
 
-/** OutputSink over an element. Text goes into one Text node via appendData. */
-export function createTextOutput(el: HTMLElement): OutputSink {
+/**
+ * OutputSink over an element (Req 46). Keeps the tail of the output (OUTPUT_CAP_CHARS) and draws
+ * it at most once in OUTPUT_REDRAW_MS, the first draw at once, so a program that prints without
+ * a pause neither grows the page without bound nor keeps the browser busy redrawing. The text
+ * reaches the page as one Text node's data. `onCut` is called with the dropped count and the
+ * kept length when the cut changes, and with 0 when the pane is cleared.
+ */
+export function createTextOutput(
+  el: HTMLElement,
+  options: { cap?: number; redrawMs?: number; onCut?: (dropped: number, kept: number) => void } = {},
+): OutputSink {
+  const tail = new OutputTail(options.cap ?? OUTPUT_CAP_CHARS);
+  const redrawMs = options.redrawMs ?? OUTPUT_REDRAW_MS;
   let node: Text = document.createTextNode("");
   el.replaceChildren(node);
+  let lastDraw = -Infinity;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let reportedDropped = 0;
+
+  const draw = (): void => {
+    if (timer !== undefined) {
+      clearTimeout(timer);
+      timer = undefined;
+    }
+    lastDraw = Date.now();
+    const snap = tail.snapshot();
+    node.data = snap.text;
+    if (snap.dropped !== reportedDropped) {
+      reportedDropped = snap.dropped;
+      options.onCut?.(snap.dropped, snap.text.length);
+    }
+  };
+
   return {
     clear() {
+      tail.clear();
       node = document.createTextNode("");
       el.replaceChildren(node);
+      lastDraw = -Infinity;
+      if (timer !== undefined) {
+        clearTimeout(timer);
+        timer = undefined;
+      }
+      if (reportedDropped !== 0) {
+        reportedDropped = 0;
+        options.onCut?.(0, 0);
+      }
     },
     append(text: string) {
-      node.appendData(text);
+      tail.append(text);
+      if (timer !== undefined) return;
+      const wait = redrawMs - (Date.now() - lastDraw);
+      if (wait <= 0) draw();
+      else timer = setTimeout(draw, wait);
     },
+    flush: draw,
   };
 }
 

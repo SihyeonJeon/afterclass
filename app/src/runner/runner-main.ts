@@ -7,6 +7,8 @@
  */
 
 import { decodeFragment, type FragmentPayload } from "../../../core/src/fragment";
+import { cutNote } from "../../../core/src/output-cap";
+import { languageRulesFor, rulesNote } from "../../../core/src/language-rules";
 import {
   assetAvailability,
   assetsNote,
@@ -23,7 +25,6 @@ import {
   typeTextFor,
   type FidelityNote,
 } from "../../../core/src/fidelity";
-import { build as buildWaybackUrl } from "../../../core/src/wayback-url";
 import type { AssetReference } from "../../../core/src/types";
 import { createEditor } from "./editor";
 import {
@@ -59,7 +60,7 @@ import {
   requestStop,
   runProgram,
 } from "./skulpt-wrapper";
-import { DEMO_PROVENANCE_TEXT, assetNamesForNote, chooseMainFile, formatCaptureTimestamp } from "./runner-model";
+import { RUNNING_STATE_TEXT, assetNamesForNote, chooseMainFile, provenanceFor } from "./runner-model";
 import { makeStatus, parseHostCommand, type RunnerState } from "./messages";
 
 /**
@@ -88,6 +89,7 @@ const els = {
   stop: must<HTMLButtonElement>("stop"),
   runState: must("run-state"),
   output: must("output"),
+  outputCut: must("output-cut"),
   promptHost: must("prompt-host"),
   turtle: must("turtle"),
   provenance: must("provenance"),
@@ -120,13 +122,34 @@ const els = {
 
 const editor = createEditor({});
 els.editorHost.append(editor.element);
-const output = createTextOutput(els.output);
+let cutAnnounced = false;
+const output = createTextOutput(els.output, {
+  onCut(dropped, kept) {
+    const note = cutNote(dropped, kept);
+    els.outputCut.textContent = note;
+    els.outputCut.hidden = note === "";
+    // Said once per run: a flood changes the count many times a second.
+    if (note === "") cutAnnounced = false;
+    else if (!cutAnnounced) {
+      cutAnnounced = true;
+      announce("The program printed more than the pane keeps. The start of the output is dropped.");
+    }
+  },
+});
 
 let fidelity: FidelityNote | null = null;
 let mainFile: string | null = null;
 let skulptReady = false;
 let engineReady: Promise<boolean> = Promise.resolve(true);
 let engineOk = true;
+let lessonLanguage = "";
+
+/** Engine and language-rules sentences for the current files (the rules read the main file as it is now). */
+function engineNoteText(): string {
+  const main = mainFile === null ? undefined : editor.getFiles().find((f) => f.name === mainFile);
+  const rules = languageRulesFor(lessonLanguage, main?.content ?? "");
+  return `Python engine for this lesson: ${engineLabel(currentEngine)}. ${rulesNote(rules)}`;
+}
 let usesSenseHat = false;
 let assetRefs: AssetReference[] = [];
 let captureTimestamp = "";
@@ -181,22 +204,15 @@ function showDamaged(): void {
 }
 
 function renderProvenance(p: FragmentPayload): void {
+  const prov = provenanceFor(p);
+  els.provText.textContent = prov.text;
   if (p.demo === true) {
-    els.provText.textContent = DEMO_PROVENANCE_TEXT;
     els.provLink.removeAttribute("href");
     els.provLink.hidden = true;
     els.provUrl.hidden = true;
     return;
   }
-  const date = formatCaptureTimestamp(p.captureTimestamp);
-  const when = date ?? (p.captureTimestamp !== "" ? p.captureTimestamp : "date not recorded");
-  els.provText.textContent = `This is an archived copy by its original author. Captured by the Internet Archive on ${when}.`;
-  let url: string | null = null;
-  try {
-    url = buildWaybackUrl(p.captureTimestamp, p.originalUrl);
-  } catch {
-    url = null;
-  }
+  const url = prov.url;
   if (url !== null) {
     els.provLink.href = url;
     els.provLink.textContent = "View the capture on the Wayback Machine";
@@ -382,7 +398,8 @@ function loadPayload(p: FragmentPayload): void {
     senseBefore = scanSenseHatCalls(allCode);
     els.senseUnsupported.textContent = senseUnsupportedText(senseBefore, []);
   }
-  els.engine.textContent = `Python engine for this lesson: ${engineLabel(kind)}.`;
+  lessonLanguage = p.language;
+  els.engine.textContent = engineNoteText();
   engineOk = false;
   const thisLoad = (engineReady = activateEngine(kind).then((ok) => {
     if (thisLoad === engineReady) {
@@ -500,7 +517,12 @@ async function run(): Promise<void> {
   setRunState("Not running");
   if (usesSenseHat) prepareSenseHat();
   if (usesProcessing) prepareProcessing();
-  const result = await runProgram(files, mainFile);
+  els.engine.textContent = engineNoteText();
+  const main = files.find((f) => f.name === mainFile);
+  const result = await runProgram(files, mainFile, {
+    rules: languageRulesFor(lessonLanguage, main?.content ?? "").name,
+    needsPython3Switch: scanConstructs(files.map((f) => f.content).join("\n")).includes("fstring-literal"),
+  });
   clearPrompt();
   els.run.disabled = false;
   els.stop.disabled = true;
@@ -523,7 +545,7 @@ function stop(): void {
 }
 
 const STATE_TEXT: Record<string, string> = {
-  running: "Running",
+  running: RUNNING_STATE_TEXT,
   finished: "Finished",
   stopped: "Stopped",
   error: "Stopped by an error",
@@ -584,8 +606,14 @@ window.addEventListener("message", (event: MessageEvent) => {
 
 registerStockEngine();
 initRuntime();
+// The standalone page (scripts/build-standalone.ts) holds its lesson in this block. The Runner
+// page has no such block. The template holds a placeholder that does not start with the fragment's
+// version character, so it is never read as a lesson (and its text is not repeated in this script).
+const embeddedFragment = document.getElementById("afterclass-standalone-fragment")?.textContent?.trim() ?? "";
 if (location.hash.length > 1) {
   loadFragmentText(location.hash);
+} else if (embeddedFragment.startsWith("1")) {
+  loadFragmentText(embeddedFragment);
 } else {
   els.waiting.hidden = false;
   els.lesson.hidden = true;

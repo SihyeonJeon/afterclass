@@ -229,7 +229,7 @@ export async function runRegressionChecks(browser: Browser, servers: RunnerServe
       "def draw():",
       "    background(0)",
       "    image(imgs[20], 0, 0, 100, 60)",
-      "    print('drew', len(imgs), 'images')",
+      "    print('drew %d images' % len(imgs))",
       "    exit()",
       "run()",
       "",

@@ -15,6 +15,7 @@ import { encodeFragment } from "../../core/src/fragment";
 import { RUNNER_STOP_TIMEOUT_MS } from "../../core/src/limits";
 import type { ObservedResult } from "../../core/src/engine-report";
 import { RUNNER_SANDBOX } from "../../app/src/runner/host";
+import { RUNNING_STATE_TEXT } from "../../app/src/runner/runner-model";
 import { ROOT } from "./runtime-measure";
 
 const DIST = join(ROOT, "dist");
@@ -236,7 +237,7 @@ export async function runInRunner(
     await frame.locator("#run").click();
     let stopMs: number | undefined;
     let state = "";
-    const inputs = options.inputs ?? [];
+    const inputs = [...(options.inputs ?? [])]; // a copy: the loop below shifts from it
     const deadline = Date.now() + timeoutMs;
     let stopped = false;
     let stallQuestion = "";
@@ -262,7 +263,7 @@ export async function runInRunner(
         await field.press("Enter");
         continue;
       }
-      if (options.stopAfterMs !== undefined && !stopped && Date.now() - startedAt >= options.stopAfterMs && text === "Running") {
+      if (options.stopAfterMs !== undefined && !stopped && Date.now() - startedAt >= options.stopAfterMs && text === RUNNING_STATE_TEXT) {
         stopped = true;
         // Time from the click input to the Runner's own "Stopped" text, measured in the Runner document.
         await frame.locator("#stop").evaluate(

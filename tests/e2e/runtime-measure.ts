@@ -14,6 +14,8 @@ import { extname, join, normalize, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium, type Browser } from "@playwright/test";
 import type { EngineName, ObservedResult } from "../../core/src/engine-report";
+import { scanConstructs } from "../../core/src/fidelity";
+import { futureFor, languageRulesFor, type RulesName } from "../../core/src/language-rules";
 
 export const ROOT = resolve(fileURLToPath(new URL("../..", import.meta.url)));
 const CACHE = join(ROOT, "scripts", ".cache");
@@ -84,6 +86,14 @@ export interface Measurement {
 export interface MeasureOptions {
   inputs?: string[];
   python2?: boolean;
+  /**
+   * Language rules for the run (core/src/language-rules.ts). `"by-type"` applies the rule the
+   * Runner applies (the lesson type and the first lines of the main file). Unset: the engine's
+   * own Python 3 flags, as every measurement before the rules existed.
+   */
+  rules?: RulesName | "by-type";
+  /** Lesson type, used with `rules: "by-type"`. Default `python`. */
+  type?: string;
   /** Skulpt yieldLimit in ms; null disables yielding. Default is the Runner's 100. */
   yieldLimit?: number | null;
   /** Do not give processing.sk a canvas container (Sk.canvas unset). */
@@ -110,6 +120,16 @@ export async function measure(
   try {
     await page.goto(`${origin}/harness/harness.html?engine=${engine}`);
     const timeoutMs = options.timeoutMs ?? 15_000;
+    let future: Record<string, unknown> | undefined;
+    if (options.rules !== undefined) {
+      const presets = await page.evaluate(async () => {
+        const w = window as unknown as { enginePresets(): Promise<{ python2: Record<string, unknown>; python3: Record<string, unknown> }> };
+        return await w.enginePresets();
+      });
+      const mainSource = files.find((f) => f.name === main)?.content ?? "";
+      const name = options.rules === "by-type" ? languageRulesFor(options.type ?? "python", mainSource).name : options.rules;
+      future = futureFor(presets, name, { needsPython3Switch: scanConstructs(files.map((f) => f.content).join("\n")).includes("fstring-literal") });
+    }
     const raw = await page.evaluate(
       async ({ files, main, opts }) => {
         const w = window as unknown as {
@@ -117,7 +137,7 @@ export async function measure(
         };
         return await w.runLesson(files, main, opts);
       },
-      { files, main, opts: { inputs: options.inputs ?? [], python2: options.python2 === true, timeoutMs, yieldLimit: options.yieldLimit, noCanvas: options.noCanvas === true } },
+      { files, main, opts: { inputs: options.inputs ?? [], python2: options.python2 === true, timeoutMs, yieldLimit: options.yieldLimit, noCanvas: options.noCanvas === true, future } },
     );
     const kind = raw["result"] as ObservedResult["kind"];
     const result: ObservedResult =

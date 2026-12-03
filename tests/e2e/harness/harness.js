@@ -52,6 +52,11 @@
     return { engine: engine, version: Sk.version ? JSON.stringify(Sk.version) : "unknown" };
   });
 
+  /** The engine's own presets, so the caller can build a `future` object for chosen language rules. */
+  window.enginePresets = function () {
+    return window.harnessReady.then(function () { return { python2: Sk.python2, python3: Sk.python3 }; });
+  };
+
   window.runLesson = function (files, main, options) {
     options = options || {};
     var timeoutMs = options.timeoutMs || 15000;
@@ -75,7 +80,7 @@
         },
         inputfun: function (prompt) { return inputs.length ? inputs.shift() : ""; },
         inputfunTakesPrompt: true,
-        __future__: options.python2 ? Sk.python2 : Sk.python3,
+        __future__: options.future || (options.python2 ? Sk.python2 : Sk.python3),
         yieldLimit: options.yieldLimit === undefined ? 100 : options.yieldLimit,
         execLimit: null
       });

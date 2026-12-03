@@ -2,7 +2,9 @@
  * Small pure helpers for the runner page (no DOM, no Skulpt).
  */
 
+import type { FragmentPayload } from "../../../core/src/fragment";
 import type { LessonFile } from "../../../core/src/types";
+import { build as buildWaybackUrl } from "../../../core/src/wayback-url";
 
 /**
  * Which file to run. Prefers `main.py`, then the first `.py` file, then the first file.
@@ -42,3 +44,24 @@ export function assetNamesForNote(names: readonly string[] | undefined, omitted:
 /** What the Runner says about a lesson written for this project (Req 30.2). */
 export const DEMO_PROVENANCE_TEXT =
   "This is a demonstration lesson written for this project. It isn't a recovered lesson and it wasn't captured by the Internet Archive.";
+
+/** The run state text while a program runs: it says what ends it. */
+export const RUNNING_STATE_TEXT = "Running, press Stop to end";
+
+/**
+ * The provenance statement the Runner shows, and the capture address (null when the payload's
+ * address does not build a valid one, or for the demonstration lesson). One function, so the
+ * Runner page, the zip's README and the standalone page say the same thing.
+ */
+export function provenanceFor(p: Pick<FragmentPayload, "captureTimestamp" | "originalUrl" | "demo">): { text: string; url: string | null } {
+  if (p.demo === true) return { text: DEMO_PROVENANCE_TEXT, url: null };
+  const date = formatCaptureTimestamp(p.captureTimestamp);
+  const when = date ?? (p.captureTimestamp !== "" ? p.captureTimestamp : "date not recorded");
+  let url: string | null = null;
+  try {
+    url = buildWaybackUrl(p.captureTimestamp, p.originalUrl);
+  } catch {
+    url = null;
+  }
+  return { text: `This is an archived copy by its original author. Captured by the Internet Archive on ${when}.`, url };
+}

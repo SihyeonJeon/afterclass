@@ -226,14 +226,19 @@ describe('createReplacementPanel (DOM)', () => {
     expect(root.querySelector('#rp-url-status')!.textContent).toContain('Could not use the clipboard');
   });
 
-  it('over the limit: shows both numbers in an alert and offers no boxes, buttons or state URL', () => {
+  it('over the limit: shows both numbers in an alert, offers no link boxes or state URL, and offers the two downloads', () => {
     const length = FRAGMENT_LENGTH_LIMIT + 1;
     const { root, state } = panel({ fragment: '1' + 'A'.repeat(length - 1) });
     const line = root.querySelector('.replacement-length')!;
     expect(line.getAttribute('role')).toBe('alert');
     expect(line.textContent).toContain(`Encoded length: ${length} characters`);
     expect(line.textContent).toContain(`Limit: ${FRAGMENT_LENGTH_LIMIT} characters`);
-    expect(root.querySelector('textarea, button')).toBeNull();
+    expect(root.querySelector('textarea')).toBeNull();
     expect(state.entries()[0]!.replacementUrl).toBeUndefined();
+    expect(Array.from(root.querySelectorAll('button')).map((b) => b.textContent)).toEqual([
+      'Download the lesson files (zip)',
+      'Download one page that runs the lesson (HTML)',
+    ]);
+    expect(root.querySelector('.replacement-downloads')!.textContent).toContain('Why there is no link');
   });
 });

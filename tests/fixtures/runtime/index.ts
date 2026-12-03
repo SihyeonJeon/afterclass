@@ -22,6 +22,8 @@ export interface RuntimeFixture {
   module?: string;
   /** What the program must print, exactly. A run that finishes with other output is not a pass. */
   expectedOutput: string;
+  /** Lines given to input() and raw_input(), in order. */
+  inputs?: string[];
   /** What the Runner must be given for this fixture: assets, the image mode, and a stand-in archive. */
   runner?: {
     archivedImageMode: boolean;
@@ -54,7 +56,7 @@ function mk(name: string, construct: string, code: string | LessonFile[], n: num
 /** A valid 1x1 GIF as a data URI: the "image argument" of the addshape fixture. */
 export const TINY_GIF_DATA_URI = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
 
-export const RUNTIME_FIXTURES: readonly RuntimeFixture[] = [
+export const RUNTIME_FIXTURES: readonly RuntimeFixture[] = withInputs([
   mk(
     "turtle-color-form",
     "turtle colour set with three integers, color(255, 0, 0)",
@@ -126,7 +128,7 @@ export const RUNTIME_FIXTURES: readonly RuntimeFixture[] = [
       "    rect(10, 10, 30, 30)",
       "    frames = frames + 1",
       "    if frames >= 3:",
-      "        print('drew', frames, 'frames')",
+      "        print('drew %d frames' % frames)",
       "        exit()",
       "def mouseClicked():",
       "    print('mouse clicked')",
@@ -238,7 +240,60 @@ export const RUNTIME_FIXTURES: readonly RuntimeFixture[] = [
     undefined,
     "hello ada\n",
   ),
-];
+  mk(
+    "print-statement",
+    "a print statement with a format operator, and one with two items (Trinket's default rules for type python)",
+    ["x = 3", "print 'value is %d' % (x * 2)", "print 'two', 'words'", ""].join("\n"),
+    12,
+    undefined,
+    "value is 6\ntwo words\n",
+  ),
+  mk(
+    "raw-input",
+    "raw_input() read into a variable, then used in a print statement",
+    ["name = raw_input('Name? ')", "print 'name length', len(name)", ""].join("\n"),
+    13,
+    undefined,
+    "name length 3\n",
+  ),
+  mk(
+    "integer-division",
+    "/ and // between integers, and ** with a negative exponent, under the default rules",
+    ["print 7 / 2", "print 7 // 2", "print 2 ** -1", ""].join("\n"),
+    14,
+    undefined,
+    "3.5\n3\n0.5\n",
+  ),
+  mk(
+    "hashbang-python2",
+    "a first line #!/usr/bin/python2 switches to the Python 2 rules: / between integers gives an integer",
+    ["#!/usr/bin/python2", "print 7 / 2", "print 7 // 2", ""].join("\n"),
+    15,
+    undefined,
+    "3\n3\n",
+  ),
+  mk(
+    "hashbang-python3",
+    "a first line #!/usr/bin/env python3 switches to the Python 3 rules: print is a function",
+    ["#!/usr/bin/env python3", "print('a', 'b')", "print(7 / 2)", ""].join("\n"),
+    16,
+    undefined,
+    "a b\n3.5\n",
+  ),
+  mk(
+    "version-comment-python2",
+    "a first line comment # python 2 switches to the Python 2 rules",
+    ["# python 2", "print 7 / 2", ""].join("\n"),
+    17,
+    undefined,
+    "3\n",
+  ),
+], { "raw-input": ["Ada"] });
+
+/** Attaches the lines a fixture's input() and raw_input() read. */
+function withInputs(fixtures: RuntimeFixture[], inputs: Record<string, string[]>): RuntimeFixture[] {
+  return fixtures.map((f) => (inputs[f.name] !== undefined ? { ...f, inputs: inputs[f.name]! } : f));
+}
 
 /** Asset references the fixtures above use use the real address shape and length (see ../assets.ts); nothing is ever requested from them. */
 function mkAssets(name: string, construct: string, code: string, n: number, module: string, expectedOutput: string, assets: AssetReference[]): RuntimeFixture {

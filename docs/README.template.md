@@ -48,6 +48,22 @@ Most dead embeds cannot be recovered. The page says so for each one.
   one convenience sample of seven lessons of type `python`. It isn't a rate for all lessons
   (`docs/runtime-fidelity.md`).
 
+- **A second measurement: 55 captures drawn at random from the index (build a41aa12).** Separate from the seven
+  lessons above, whose history stays as it is. A seeded random sample of 55 captures from the shipped index (40 of
+  type `python`, 15 of `python3`), fetched one at a time from the archive and run through the built Runner for 15
+  seconds with archived images off. All 55 held a lesson. Of the 40 `python` lessons, 19 finished, 8 were still
+  running at 15 seconds (Processing and turtle sketches and loops), 4 got the class "cannot run here" (imports such as
+  `os` or `sys`, `numpy`, `sqlite3`), 6 stopped with `SyntaxError: bad input` and 3 with `NameError`. Of the 15
+  `python3` lessons, 5 finished, 4 got "cannot run here" (`pandas`, `decimal`, `openpyxl`, `seaborn`), 4 stopped with a
+  syntax error, 1 with a `NameError` and 1 with `NotImplementedError` for `base64`. Three of the 55 are too long for the
+  8,000-character link (9,981, 24,199 and 184,851 characters encoded). The causes, traced outside the repository: five
+  of the six `python` syntax errors are Python 2 print statements and one `NameError` is `raw_input` (the Runner gave
+  both engines the Python 3 flag, and Trinket's page did not); one lesson stopped because `code` was not entity-decoded;
+  one lesson printed 1,047,606 characters in 15 seconds. This measurement was taken before the fixes of the next
+  change, which are described in `docs/runtime-fidelity.md`. **The measurement of the build with those fixes is not in
+  yet; it will be added here and in that document when it is given. Nothing predicts it.** This is one random sample of
+  the index, not a rate for all embeds, and the index lists captures only.
+
 ## How to use it
 
 1. Paste your embeds and choose "Look for these embeds". Each embed gets one status: recoverable, not captured, or
@@ -62,7 +78,11 @@ Most dead embeds cannot be recovered. The page says so for each one.
    (Browsers cannot fetch archive captures directly, because the archive sends no CORS headers. That is why a
    step by hand exists; `docs/adapter-contract.md` lists what was tried.)
 3. The lesson appears with its fidelity class and source (capture date, Wayback link, "archived copy by its original
-   author"). Run it, then copy the replacement link or iframe snippet.
+   author"). Run it, then copy the replacement link or iframe snippet. A lesson whose encoded form is over the
+   8,000-character link limit gets no link. The page says why and offers two downloads instead: the lesson's files as
+   a zip, and one self-contained HTML page (the runner, both engines and the lesson) that runs from disk or from any
+   static host (`docs/fragment-encoding.md`). The output pane keeps the last 100,000
+   characters of what a program prints and says how many were dropped, and Stop works while a program floods it.
 
 "Watch a demonstration" runs a lesson written for this project through the same steps with no network. It isn't a
 recovered lesson and is labelled as such.

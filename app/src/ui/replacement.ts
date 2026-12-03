@@ -15,6 +15,14 @@
 
 import { encodeFragment, FRAGMENT_LENGTH_LIMIT, type FragmentPayload } from "../../../core/src/fragment";
 import { announce } from "./live-region";
+import {
+  buildLessonZip,
+  buildStandalonePage,
+  downloadBlob,
+  downloadName,
+  fetchTemplate,
+  tooLongText,
+} from "./long-lesson";
 import type { BatchState } from "./batch-state";
 
 /* ---------- pure helpers ---------- */
@@ -225,11 +233,56 @@ export function createReplacementPanel(doc: Document, options: ReplacementPanelO
     if (!offer.ok) {
       lengthLine.setAttribute("role", "alert");
       state.setReplacementUrl(key, undefined);
+      addDownloads(offer.report.length, offer.report.limit);
       return;
     }
     state.setReplacementUrl(key, offer.url);
     addFields(offer);
   }
+
+  /** What takes the place of the link for a lesson over the limit (Req 45). */
+  const addDownloads = (length: number, limit: number): void => {
+    const box = el(doc, "div", "replacement-downloads");
+    box.append(el(doc, "p", "replacement-note", tooLongText(length, limit)));
+    const addButton = (labelText: string, work: () => Promise<string>): void => {
+      const row = el(doc, "p");
+      const button = el(doc, "button", undefined, labelText);
+      button.type = "button";
+      const status = el(doc, "span", "hint");
+      status.setAttribute("role", "status");
+      button.addEventListener("click", () => {
+        button.disabled = true;
+        status.textContent = " Working.";
+        work().then(
+          (done) => {
+            status.textContent = ` ${done}`;
+            announce(done);
+            button.disabled = false;
+          },
+          (e: unknown) => {
+            const message = e instanceof Error ? e.message : "The download could not be made.";
+            status.textContent = ` ${message}`;
+            announce(message);
+            button.disabled = false;
+          },
+        );
+      });
+      row.append(button, status);
+      box.append(row);
+    };
+    addButton("Download the lesson files (zip)", async () => {
+      const name = downloadName(payload, "zip");
+      downloadBlob(doc, buildLessonZip(payload) as BlobPart, "application/zip", name);
+      return `Saved ${name}. It holds the files and a README.txt with the source of the lesson.`;
+    });
+    addButton("Download one page that runs the lesson (HTML)", async () => {
+      const template = await fetchTemplate(baseUrl);
+      const name = downloadName(payload, "html");
+      downloadBlob(doc, buildStandalonePage(template, payload), "text/html", name);
+      return `Saved ${name}. Open it from your disk or put it on your own site. It needs no server and makes no request for the lesson.`;
+    });
+    dynamic.append(box);
+  };
 
   const addFields = (offer: Extract<ReplacementOffer, { ok: true }>): void => {
     const addField = (suffix: string, labelText: string, value: string, buttonText: string, rows: number): void => {

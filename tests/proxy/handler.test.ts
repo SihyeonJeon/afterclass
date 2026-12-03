@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { createHandler, createRateLimiter, PROXY_MAX_UPSTREAM_IN_FLIGHT, type ProxyCache } from "../../proxy/src/handler";
 import { startLocalProxy } from "../../proxy/src/local";
+import { gzipSync, strToU8 } from "fflate";
 import { buildUserAgent } from "../../core/src/user-agent";
 
 const CAPTURE = "https://web.archive.org/web/20240101000000id_/https://trinket.io/embed/python/007ce36640?toggleCode=true";
@@ -38,6 +39,57 @@ describe("proxy handler", () => {
     const r = await h(req(CAPTURE, { method: "OPTIONS" }));
     expect(r.status).toBe(204);
     expect(r.headers.get("access-control-allow-methods")).toBe("GET, OPTIONS");
+  });
+
+  describe("gzip upstream bodies", () => {
+    // In an outside check, 26 of 55 raw capture responses were gzip streams when decompression was not asked for.
+    const page = "<html>trinketObject = {\"code\": \"caf\u00e9 \u65e5\u672c\"};</html>";
+    const handlerFor = (body: Uint8Array<ArrayBuffer>, headers: Record<string, string>, maxBodyBytes?: number) =>
+      createHandler({
+        fetch: (async () => new Response(body, { status: 200, headers })) as unknown as typeof fetch,
+        ...(maxBodyBytes !== undefined ? { maxBodyBytes } : {}),
+      });
+
+    it("returns decoded text when the body is gzip and the header says so", async () => {
+      const r = await handlerFor(gzipSync(strToU8(page)), { "content-encoding": "gzip" })(req(CAPTURE));
+      expect(r.status).toBe(200);
+      expect(await r.text()).toBe(page);
+    });
+
+    it("returns decoded text when the body is gzip and the header is missing", async () => {
+      const r = await handlerFor(gzipSync(strToU8(page)), {})(req(CAPTURE));
+      expect(r.status).toBe(200);
+      expect(await r.text()).toBe(page);
+    });
+
+    it("caches the decoded text, not the stream", async () => {
+      const stored = new Map<string, string>();
+      const cache: ProxyCache = {
+        get: async () => undefined,
+        put: async (k, res) => void stored.set(k, await res.text()),
+      };
+      const h = createHandler({
+        cache,
+        fetch: (async () => new Response(gzipSync(strToU8(page)), { status: 200 })) as unknown as typeof fetch,
+      });
+      await h(req(CAPTURE));
+      expect(stored.get(CAPTURE)).toBe(page);
+    });
+
+    it("refuses a gzip body that inflates past the limit, and a damaged stream", async () => {
+      const bomb = gzipSync(strToU8("a".repeat(100_000)));
+      expect(bomb.length).toBeLessThan(1000);
+      const tooBig = await handlerFor(bomb, { "content-encoding": "gzip" }, 50_000)(req(CAPTURE));
+      expect(tooBig.status).toBe(502);
+      const damaged = gzipSync(strToU8(page));
+      const cut = await handlerFor(damaged.slice(0, 12), {})(req(CAPTURE));
+      expect(cut.status).toBe(502);
+    });
+
+    it("leaves a plain body that only looks like text alone", async () => {
+      const r = await handlerFor(strToU8(page), {})(req(CAPTURE));
+      expect(await r.text()).toBe(page);
+    });
   });
 
   it("returns the capture text with CORS headers and sends the shared User-Agent", async () => {

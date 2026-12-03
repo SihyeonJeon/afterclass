@@ -35,9 +35,21 @@ function page(obj: object, assign = " = "): string {
 }
 
 describe("observed capture layout", () => {
-  it("variant A: plain code with entity-like text, semicolons, braces and script-close text is kept exactly", () => {
+  it("variant A: plain code is entity-decoded once; semicolons, braces and script-close text are kept", () => {
+    // What a real single-file capture holds: quotes as &#39;, angle brackets as &lt; and &gt;.
     const code = [
-      "x = '&lt;b&gt; &quot;q&quot; &#39;s&#39; &amp;amp;'",
+      "import turtle",
+      "t = turtle.Turtle()",
+      "t.shape(&#39;turtle&#39;)",
+      "if 1 &lt; 2 &amp;&amp; 3 &gt; 2: print(&quot;ok&quot;)",
+      "d = {&#39;a&#39;: 1}; e = &#39;}&#39; ; f = &#39;&lt;/script&gt;&#39;",
+      "print(&#39;é 日本 😀 \\n&#39;)",
+    ].join("\n");
+    const decoded = [
+      "import turtle",
+      "t = turtle.Turtle()",
+      "t.shape('turtle')",
+      'if 1 < 2 && 3 > 2: print("ok")',
       "d = {'a': 1}; e = '}' ; f = '</script>'",
       "print('é 日本 😀 \\n')",
     ].join("\n");
@@ -45,7 +57,7 @@ describe("observed capture layout", () => {
     expect(r).toEqual({
       ok: true,
       lesson: {
-        files: [{ name: "main.py", content: code }],
+        files: [{ name: "main.py", content: decoded }],
         name: "Fixture",
         language: "python",
         lastUpdated: "2020-01-02T03:04:05.000Z",
@@ -54,6 +66,21 @@ describe("observed capture layout", () => {
         shortCode: "0123456789",
       },
     });
+  });
+
+  it("a doubly escaped source is decoded one level only, a partly escaped one decodes to its quotes", () => {
+    const read = (code: string): string | undefined => {
+      const r = extractLesson(page({ ...baseObject, code }));
+      return r.ok ? r.lesson.files[0]?.content : undefined;
+    };
+    // Twice escaped: one level of entities stays visible. No second pass, because a lesson that
+    // really contains the text `&quot;` is written the same way once escaped.
+    expect(read("print(&amp;quot;a&amp;quot;)")).toBe("print(&quot;a&quot;)");
+    expect(read("x = &amp;#39;a&amp;#39;")).toBe("x = &#39;a&#39;");
+    // Partly escaped: raw characters pass through and entities decode.
+    expect(read("print(\"a\"); print(&quot;b&quot;); y = &lt;")).toBe('print("a"); print("b"); y = <');
+    // Ampersands that start no known entity stay as written.
+    expect(read("a = b & c && d; &nbsp; &amp &#39 &#xD800; &#x110000;")).toBe("a = b & c && d; &nbsp; &amp &#39 &#xD800; &#x110000;");
   });
 
   it.each(["=", " = ", "  =   ", "\t=\n"])("tolerates whitespace %j around =", (assign) => {
@@ -83,6 +110,7 @@ describe("observed capture layout", () => {
 
   it("falls back to variant A when code is not a strict non-empty array of {name, content} strings", () => {
     for (const code of ["[]", '[{"name":"a"}]', '[{"name":"a","content":1}]', '{"name":"a","content":"b"}', "[1]", "print(1)"]) {
+      // These contain no entity, so the decoded text is the text.
       const r = extractLesson(page({ ...baseObject, code }));
       expect(r.ok && r.lesson.files).toEqual([{ name: "main.py", content: code }]);
     }

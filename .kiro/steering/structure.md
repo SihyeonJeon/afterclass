@@ -13,7 +13,8 @@ app/                   Vite web app (UI, runner, theme). Imports from core/ only
     main.ts            entry
     config.ts          build-time config (proxy URL; unset in the submitted build)
     ui/                paste box, results list, status words, step lists (stages.ts),
-                       demonstration (demo.ts), lesson panel, provenance, replacement
+                       demonstration (demo.ts), lesson panel, provenance, replacement,
+                       long-lesson.ts (zip and one-page downloads for a lesson over the link limit)
     runner/            Skulpt wrapper, engine loader (stock + fork), editor, output pane,
                        turtle canvas, Sense HAT emulator, Processing canvas, archived images
     adapters/          manual.ts (paste, drop, file chooser), proxy.ts (optional, fetch via proxy), demo.ts (bundled
@@ -43,6 +44,8 @@ core/                  Pure TypeScript library. No DOM, no network, no Node-only
     index-build.ts     CDX row -> index entry rules, best capture per ID, shard text (pure)
     live-check.ts      availability API: URL, answer reading, outcomes (pure)
     fidelity.ts        per-lesson-type fidelity classification (classes: runs here, runs with notes, cannot run here)
+    language-rules.ts  Trinket's language flags for type python (copied from wrapper.js) and their mapping onto each engine
+    output-cap.ts      the capped tail of a program's output and the note about what was dropped
     asset-images.ts    the attempt rule for archived images (latest, lesson date, shutdown)
     identity.ts        check of a pasted page's shortCode / id against the selected embed
     saved-page.ts      read saved .html, .mhtml and .webarchive files as text (never executes anything)
@@ -54,6 +57,8 @@ scripts/               Node build scripts
   hooks/               Kiro hook commands (capture-rule, guard-capture, after-shell, tree-watch, guard-staged, test-on-save, typecheck-on-stop)
   install-git-hook.ts  installs the pre-commit capture check (npm run prepare)
   config.ts            contact URL (env or gitignored file), User-Agent
+  build-standalone.ts  after vite build: writes dist/standalone/template.html (the runner, both engines and one lesson placeholder in one file)
+  standalone-parts.ts  the page policy and the fork script list, importable by tests
   build-index.ts       CDX crawl -> app/public/index/ (manifest + shards)
   ia-client.ts         polite client: User-Agent, 2 concurrent, backoff, disk cache
   .cache/              gitignored response cache
