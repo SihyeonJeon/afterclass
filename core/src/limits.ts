@@ -21,3 +21,6 @@ export const RECOGNIZED_TYPE_SEGMENTS: readonly TypeSegment[] = [
   "java",
   "R",
 ];
+
+/** Timeout for one Proxy_Adapter capture request, in milliseconds. */
+export const PROXY_REQUEST_TIMEOUT_MS = 60_000;

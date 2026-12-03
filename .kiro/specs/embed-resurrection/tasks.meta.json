@@ -234,6 +234,462 @@
         "chatSessionId": "sess_8b91be50-da7b-46ff-834d-9e792edf30f6",
         "timestamp": 1796268714822
       }
+    ],
+    "10.1 Write original fixture lessons and capture pages": [
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796269480288
+      },
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796269506835
+      },
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796269661136
+      }
+    ],
+    "10.2 Write the repository scan test `tests/core/fixture-marker.test.ts`": [
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796269480294
+      },
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796269665159
+      },
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796269729185
+      }
+    ],
+    "11.1 Add Skulpt 1.2.0 static assets": [
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796269480299
+      },
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796269732330
+      },
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796269782119
+      }
+    ],
+    "11.2 Create `app/src/runner/skulpt-wrapper.ts`": [
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796269480304
+      },
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796269798553
+      },
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796269980603
+      }
+    ],
+    "11.3 Create `app/src/runner/editor.ts`": [
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796269480309
+      },
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796269798573
+      },
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796269981097
+      }
+    ],
+    "11.4 Create `app/runner.html` and `app/src/runner/runner-main.ts`": [
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796269480314
+      },
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796269985155
+      },
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796270310983
+      }
+    ],
+    "11.5 Create the host-side sandbox in `app/src/runner/host.ts`": [
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796269480319
+      },
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796270311004
+      },
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796270412211
+      }
+    ],
+    "12.1 Create `app/src/adapters/manual.ts`": [
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796269480328
+      },
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796270417207
+      },
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796270491209
+      }
+    ],
+    "12.2 Create `app/src/adapters/proxy.ts`": [
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796269480333
+      },
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796270417555
+      },
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796270492205
+      }
+    ],
+    "12.3 Create `app/src/adapters/index-source.ts`": [
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796269480338
+      },
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796270417906
+      },
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796270493210
+      }
+    ],
+    "13.1 Create the shell and theme": [
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796269480343
+      },
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796270497590
+      },
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796270614037
+      }
+    ],
+    "13.2 Create the paste box and results list, and `main.ts`": [
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796269480348
+      },
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796270618793
+      },
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796270700084
+      }
+    ],
+    "13.3 Create the lesson workflow panel": [
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796269480353
+      },
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796270703186
+      },
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796270872385
+      }
+    ],
+    "13.4 Create the replacement panel": [
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796269480357
+      },
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796270875458
+      },
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796271016904
+      }
+    ],
+    "13.5 Create the batch summary and report download": [
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796269480362
+      },
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796271017684
+      },
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796271112078
+      }
+    ],
+    "14. Checkpoint - app and runner": [
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796269480366
+      },
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796271213718
+      },
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796271870747
+      }
+    ],
+    "15.1 Create `core/src/backoff.ts`, `scripts/config.ts` and `scripts/ia-client.ts`": [
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796269480371
+      },
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796269496359
+      }
+    ],
+    "15.3 Create `scripts/build-index.ts`": [
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796269480375
+      },
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796269497012
+      }
+    ],
+    "16.1 Create `proxy/src/allow.ts`": [
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796269480379
+      },
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796269499543
+      }
+    ],
+    "16.3 Create `proxy/src/handler.ts`": [
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796269480383
+      },
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796269499571
+      }
+    ],
+    "17.1 Write `docs/` files and `README.md`": [
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796269480388
+      },
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796269499594
+      }
+    ],
+    "18.1 Create `.github/workflows/ci.yml`": [
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796269480393
+      },
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796269499654
+      }
+    ],
+    "18.2 Create `.github/workflows/pages.yml`": [
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796269480403
+      },
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796269500365
+      }
+    ],
+    "19.1 Create `playwright.config.ts` and `tests/e2e/recover.spec.ts`": [
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796269480407
+      },
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796269501360
+      }
+    ],
+    "20. Final checkpoint": [
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796269480412
+      },
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796269501448
+      }
+    ],
+    "10.3 Write unit tests that extract each fixture": [
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796269665209
+      },
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796269729582
+      }
+    ],
+    "10. Create fixtures and the repository scan": [
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796269729189
+      }
+    ],
+    "11. Build the Skulpt runner": [
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796270412218
+      }
+    ],
+    "11.6 Write unit tests for the pure runner logic": [
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796270412731
+      },
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796270493702
+      }
+    ],
+    "12. Implement app adapters": [
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796270493214
+      }
+    ],
+    "12.4 Write unit tests for the adapters": [
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796270497578
+      },
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796270613469
+      }
+    ],
+    "13. Build the app UI": [
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796271112083
+      }
+    ],
+    "13.6 Write UI unit tests": [
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796271112468
+      },
+      {
+        "executionId": "d6a55bbd-ca1c-420e-a165-8284163961af",
+        "chatSessionId": "sess_68ddd0e6-74d9-4b55-abc3-ce5fc90fd3b9",
+        "timestamp": 1796271206577
+      }
     ]
   }
 }

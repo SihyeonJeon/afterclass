@@ -5,7 +5,7 @@ Implementation: `core/src/fragment.ts`. Measurement: `tests/core/fragment.measur
 
 ## Scheme (version 1)
 
-1. Build a JSON object with these keys: `files` (each `{name, content}`), `name`, `language`, `captureTimestamp`, `originalUrl`, and `lastUpdated` when present.
+1. Build a JSON object with these keys: `files` (each `{name, content}`), `name`, `language`, `captureTimestamp`, `originalUrl`, and `lastUpdated` when present, `assetNames` when the lesson has Trinket-hosted assets, and `assetsOmitted` when names were dropped by the cap (see below).
 2. Replace lone UTF-16 surrogates with U+FFFD. This is the one lossy step. Well-formed strings round-trip exactly.
 3. `JSON.stringify`, then UTF-8 encode.
 4. Raw deflate (no zlib header), level 9, via `fflate`.
@@ -15,6 +15,10 @@ Implementation: `core/src/fragment.ts`. Measurement: `tests/core/fragment.measur
 The provenance fields (`captureTimestamp`, `originalUrl`, `lastUpdated`) are inside the compressed payload, so the length check counts them. A decoder rejects an unknown version character with `bad-version`. Inflated output is capped at `MAX_INFLATED_BYTES` (4 MiB) to defend against decompression bombs.
 
 The length limit applies to the fragment string (version character plus base64url text), not to the whole URL. The visitor-facing replacement URL is the runner URL, `#`, and the fragment.
+
+## Asset names
+
+`assetNames` lists the names of assets (images etc.) that Trinket hosted. Only names are carried, never URLs or content, so the runner page can show the "not recovered" note. Caps: at most `MAX_ASSET_NAMES` = 20 names, each at most `MAX_ASSET_NAME_LENGTH` = 100 code points. Longer names are truncated. Names beyond the 20th are dropped and counted in `assetsOmitted`, so the runner still states the true number of assets. The decoder applies the same caps. Both fields are optional and omitted when empty, so a fragment without them decodes as before. Measured cost: 3 typical names (`logo.png`, `background.jpg`, `sprite.gif`) add 49 fragment characters; 20 names of 100 characters add 1,264 (worst case, mostly incompressible). Both fit the 8000 limit with the small lesson measured above.
 
 ## Measured fragment lengths
 

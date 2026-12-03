@@ -1,6 +1,12 @@
 import { describe, it, expect } from "vitest";
 import fc from "fast-check";
-import { decodeFragment, encodeFragment, type FragmentPayload } from "../../core/src/fragment";
+import {
+  MAX_ASSET_NAMES,
+  MAX_ASSET_NAME_LENGTH,
+  decodeFragment,
+  encodeFragment,
+  type FragmentPayload,
+} from "../../core/src/fragment";
 
 const LONE_SURROGATE =
   /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g;
@@ -16,6 +22,8 @@ const text = fc
 
 const fileArb = fc.record({ name: text, content: text });
 
+const assetName = text.map((t) => Array.from(t).slice(0, MAX_ASSET_NAME_LENGTH).join(""));
+
 const payloadArb: fc.Arbitrary<FragmentPayload> = fc
   .record(
     {
@@ -25,6 +33,8 @@ const payloadArb: fc.Arbitrary<FragmentPayload> = fc
       lastUpdated: text,
       captureTimestamp: text,
       originalUrl: text,
+      assetNames: fc.array(assetName, { minLength: 1, maxLength: MAX_ASSET_NAMES }),
+      assetsOmitted: fc.integer({ min: 1, max: 1000 }),
     },
     { requiredKeys: ["files", "name", "language", "captureTimestamp", "originalUrl"] },
   ) as fc.Arbitrary<FragmentPayload>;
@@ -41,6 +51,29 @@ describe("fragment properties", () => {
       }),
       { numRuns: 100 },
     );
+  });
+
+  it("caps asset names and decodes fragments without the field as before", () => {
+    // Feature: embed-resurrection, Property 13 (asset names extension)
+    // **Validates: Requirements 7.11**
+    const base = { files: [], name: "n", language: "python", captureTimestamp: "", originalUrl: "" };
+    fc.assert(
+      fc.property(
+        fc.array(fc.string({ unit: "grapheme", maxLength: 300 }), { maxLength: 60 }),
+        (names) => {
+          const r = decodeFragment(encodeFragment({ ...base, assetNames: names }));
+          expect(r.ok).toBe(true);
+          if (!r.ok) return;
+          const kept = r.payload.assetNames ?? [];
+          expect(kept.length).toBeLessThanOrEqual(MAX_ASSET_NAMES);
+          for (const k of kept) expect(Array.from(k).length).toBeLessThanOrEqual(MAX_ASSET_NAME_LENGTH);
+          expect(kept.length + (r.payload.assetsOmitted ?? 0)).toBe(names.length);
+        },
+      ),
+      { numRuns: 100 },
+    );
+    const plain = decodeFragment(encodeFragment(base));
+    expect(plain).toEqual({ ok: true, payload: base });
   });
 
   it("always produces a URL-safe fragment, even for ill-formed strings", () => {

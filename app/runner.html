@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval'; style-src 'self'; img-src 'self' data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>Archived lesson runner</title>
+  <link rel="stylesheet" href="./src/theme/runner.css">
+</head>
+<body>
+  <header class="runner-header">
+    <h1 id="lesson-title">Archived lesson runner</h1>
+  </header>
+
+  <main>
+    <section id="waiting" hidden>
+      <p>Waiting for a lesson from the page that opened this runner.</p>
+    </section>
+
+    <section id="damaged" hidden role="alert">
+      <h2>This link is damaged</h2>
+      <p>The lesson could not be read from this link, so nothing was run. Ask whoever shared it for a new link.</p>
+    </section>
+
+    <div id="lesson" hidden>
+      <section aria-labelledby="code-heading">
+        <h2 id="code-heading">Code</h2>
+        <div id="editor-host"></div>
+        <div class="controls" role="group" aria-label="Run controls">
+          <button type="button" id="run" aria-label="Run the program">Run</button>
+          <button type="button" id="stop" aria-label="Stop the running program" disabled>Stop</button>
+          <span id="run-state" class="run-state">Not running</span>
+        </div>
+      </section>
+
+      <section aria-labelledby="output-heading">
+        <h2 id="output-heading">Output</h2>
+        <pre id="output" class="output" tabindex="0" aria-label="Program output"></pre>
+        <div id="prompt-host" class="prompt-host"></div>
+      </section>
+
+      <section aria-labelledby="turtle-heading">
+        <h2 id="turtle-heading">Turtle drawing</h2>
+        <div id="turtle" class="turtle" role="img" aria-label="Turtle graphics drawn by the program"></div>
+      </section>
+
+      <section aria-labelledby="fidelity-heading">
+        <h2 id="fidelity-heading">What to expect</h2>
+        <p id="fidelity-note"></p>
+        <p id="imports-note" hidden></p>
+        <p id="assets-note" hidden></p>
+      </section>
+
+      <section id="provenance" aria-labelledby="provenance-heading">
+        <h2 id="provenance-heading">Source</h2>
+        <p id="prov-text"></p>
+        <p><a id="prov-link" href="about:blank" target="_blank" rel="noopener noreferrer" hidden></a></p>
+        <p id="prov-url" class="prov-url" hidden></p>
+      </section>
+    </div>
+  </main>
+
+  <div id="live" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="vendor/skulpt/skulpt.min.js"></script>
+  <script src="vendor/skulpt/skulpt-stdlib.js"></script>
+  <script type="module" src="./src/runner/runner-main.ts"></script>
+</body>
+</html>

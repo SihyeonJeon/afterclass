@@ -126,6 +126,22 @@ describe("fragment length measurement", () => {
     expect(full.length - bare.length).toBeLessThan(200);
   });
 
+  it("asset names add a bounded number of characters", () => {
+    const base = cases[0]!.payload;
+    const typical = encodeFragment({ ...base, assetNames: ["logo.png", "background.jpg", "sprite.gif"] });
+    const worst = encodeFragment({
+      ...base,
+      assetNames: Array.from({ length: 20 }, (_, i) => `${i}-${noisyFile(i + 7, 3)}`.replace(/\W/g, "x").padEnd(100, "q")),
+    });
+    const none = encodeFragment(base).length;
+    console.log(
+      `[fragment-measure] asset names: 3 typical names add ${typical.length - none} chars; ` +
+        `20 names of 100 chars add ${worst.length - none} chars`,
+    );
+    expect(typical.length - none).toBeLessThan(100);
+    expect(worst.length - none).toBeLessThan(3000);
+  });
+
   it("FRAGMENT_LENGTH_LIMIT is not larger than the documented value", () => {
     expect(FRAGMENT_LENGTH_LIMIT).toBeLessThanOrEqual(documentedLimit());
   });

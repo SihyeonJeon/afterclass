@@ -179,38 +179,38 @@ Conventions for every task:
 - [x] 9. Checkpoint - core library
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 10. Create fixtures and the repository scan
-  - [ ] 10.1 Write original fixture lessons and capture pages
+- [x] 10. Create fixtures and the repository scan
+  - [x] 10.1 Write original fixture lessons and capture pages
     - Under `tests/fixtures/`: a small `print` lesson, a multi-file lesson, a `turtle` lesson, a lesson using `input()`, a `python3`-typed lesson, a lesson with entities, quotes, backslashes and non-ASCII text, and a truncated page and a no-marker page for error cases
     - Each capture page uses the observed `trinketObject` page layout produced by `wrapLessonInCapturePage` and contains `"__fixture": true`. All lesson text is written for this project
     - A small matching sample `app/public/index/manifest.json` and shard files whose entries point at the fixture IDs, for the e2e check. Locations only
     - _Requirements: 14.1, 14.2_
 
-  - [ ] 10.2 Write the repository scan test `tests/core/fixture-marker.test.ts`
+  - [x] 10.2 Write the repository scan test `tests/core/fixture-marker.test.ts`
     - Scan every file under `tests/fixtures/` and `app/public/index/` for `trinketObject`; parse each match and fail if `__fixture` is not `true`; fail if any index shard holds fields beyond the four-tuple
     - _Requirements: 14.2, 14.5_
 
-  - [ ]* 10.3 Write unit tests that extract each fixture
+  - [x]* 10.3 Write unit tests that extract each fixture
     - Success cases return the expected lesson; the truncated and no-marker pages return `truncated-input` and `no-lesson-object`
     - _Requirements: 4.4, 4.7, 4.9, 4.10_
 
-- [ ] 11. Build the Skulpt runner
-  - [ ] 11.1 Add Skulpt 1.2.0 static assets
+- [x] 11. Build the Skulpt runner
+  - [x] 11.1 Add Skulpt 1.2.0 static assets
     - Place `skulpt.min.js` and `skulpt-stdlib.js` in `app/public/vendor/skulpt/` with its licence file and a note of the source and version. No CDN reference anywhere
     - _Requirements: 5.11_
 
-  - [ ] 11.2 Create `app/src/runner/skulpt-wrapper.ts`
+  - [x] 11.2 Create `app/src/runner/skulpt-wrapper.ts`
     - Configure Skulpt: `output` appends text to the output pane via text assignment, `read` for the stdlib, `inputfun` that shows an in-page prompt and resolves with the entered text, `Sk.TurtleGraphics.target` set to the canvas
     - `runProgram(files, mainFile)` clears previous output and returns a typed result; errors map to `{type, message, file, line}` from the innermost traceback frame of the lesson file
     - On an import error, add the runtime-origin statement and name the module
     - _Requirements: 5.2, 5.5, 5.6, 5.7, 5.9, 6.5, 6.6_
 
-  - [ ] 11.3 Create `app/src/runner/editor.ts`
+  - [x] 11.3 Create `app/src/runner/editor.ts`
     - A dependency-free editor: one labelled `<textarea>` per file with a file-name tab list, line-number gutter, `markLine(file, line)` and focus-to-line. Read-only mode for unsupported types
     - All values assigned as text
     - _Requirements: 5.1, 5.8, 6.4, 13.7_
 
-  - [ ] 11.4 Create `app/runner.html` and `app/src/runner/runner-main.ts`
+  - [x] 11.4 Create `app/runner.html` and `app/src/runner/runner-main.ts`
     - Page layout with editor, Run and Stop controls, running-state text, output pane, turtle canvas, provenance and fidelity areas, and a live region
     - On load, read `location.hash`, call `decodeFragment`; on failure show "this link is damaged" and run nothing; on success load files without any network request for lesson data
     - Show "archived copy by its original author", the capture date and a Wayback link built with `wayback-url.build`
@@ -219,66 +219,66 @@ Conventions for every task:
     - Keyboard operable controls, visible focus, accessible names
     - _Requirements: 5.1, 5.2, 5.3, 5.12, 6.4, 7.2, 7.10, 8.5, 13.1, 13.2, 13.6, 13.7_
 
-  - [ ] 11.5 Create the host-side sandbox in `app/src/runner/host.ts`
+  - [x] 11.5 Create the host-side sandbox in `app/src/runner/host.ts`
     - Creates the `<iframe sandbox="allow-scripts">` (no `allow-same-origin`) pointing at `runner.html` and sends the lesson to it via `postMessage`
     - Stop reloads the iframe and reports "stopped" within `RUNNER_STOP_TIMEOUT_MS`
     - Validates the message origin and shape of every message received
     - _Requirements: 5.3, 5.4, 5.10_
 
-  - [ ]* 11.6 Write unit tests for the pure runner logic
+  - [x]* 11.6 Write unit tests for the pure runner logic
     - Traceback-to-`{type, message, file, line}` mapping, the postMessage shape validator and the import-error wording, with Skulpt exceptions mocked as plain objects
     - _Requirements: 5.7, 6.6_
 
-- [ ] 12. Implement app adapters
-  - [ ] 12.1 Create `app/src/adapters/manual.ts`
+- [x] 12. Implement app adapters
+  - [x] 12.1 Create `app/src/adapters/manual.ts`
     - Implements `CaptureAdapter` with `kind: "manual"`. Offers the Wayback link for the entry, a paste area and a drop target; reads dropped files as text only; rejects files above `MANUAL_DROP_MAX_BYTES` and reports the limit
     - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.10_
 
-  - [ ] 12.2 Create `app/src/adapters/proxy.ts`
+  - [x] 12.2 Create `app/src/adapters/proxy.ts`
     - Implements `CaptureAdapter` with `kind: "proxy"`; requests the URL from `wayback-url.build` through the configured proxy URL; wraps `fetch` and converts thrown errors, timeouts and non-200 responses into `CaptureFetchError`. Available only when a proxy URL is configured
     - _Requirements: 3.6, 3.7, 3.8_
 
-  - [ ] 12.3 Create `app/src/adapters/index-source.ts`
+  - [x] 12.3 Create `app/src/adapters/index-source.ts`
     - `IndexSource` implementation that fetches `index/manifest.json` and `index/<prefix>.json` from the app's own origin, validates JSON shape, and returns `{ok: false}` on any failure. Never calls the CDX endpoint
     - _Requirements: 2.4, 2.5, 2.10_
 
-  - [ ]* 12.4 Write unit tests for the adapters
+  - [x]* 12.4 Write unit tests for the adapters
     - Mock `fetch` and `FileReader`: proxy success, failure and timeout; manual size rejection; index-source manifest and shard failure
     - _Requirements: 3.5, 3.8, 2.4, 2.5_
 
-- [ ] 13. Build the app UI
-  - [ ] 13.1 Create the shell and theme
+- [x] 13. Build the app UI
+  - [x] 13.1 Create the shell and theme
     - `app/index.html`, `app/src/theme/` tokens and CSS, with a `<meta>` Content-Security-Policy that limits `connect-src` to the app origin and the configured proxy
     - Haunted styling only in the header and in empty and failure states; plain styling in the paste area, results, runner and provenance panel
     - Contrast of at least 4.5:1 for body text and 3:1 for large text and control borders; visible focus style; `prefers-reduced-motion: reduce` removes all animation
     - An `aria-live` region helper `announce(text)` in `app/src/ui/live-region.ts`
     - _Requirements: 13.2, 13.3, 13.4, 13.5, 13.6, 15.6, 15.7_
 
-  - [ ] 13.2 Create the paste box and results list, and `main.ts`
+  - [x] 13.2 Create the paste box and results list, and `main.ts`
     - `app/src/ui/paste.ts` and `app/src/ui/results.ts`: parse pasted text, resolve with `resolveReferences` and the index source, list each reference with type, ID, occurrence count and a status badge that shows the status as text
     - `not captured` shows a plain statement that no archived copy was found and the lesson cannot be recovered by the app. `lookup unavailable` states the cause and the next action
     - All values assigned with `textContent`; accessible names on every control; announce status changes
     - _Requirements: 1.1, 2.1, 2.8, 2.9, 9.1, 13.1, 13.6, 13.7, 13.8, 13.9_
 
-  - [ ] 13.3 Create the lesson workflow panel
+  - [x] 13.3 Create the lesson workflow panel
     - `app/src/ui/lesson.ts`: for a `recoverable` reference show the capture link and the active adapter (Manual by default, Proxy when configured, with fallback to Manual on failure); pass pasted or dropped text to `extractLesson`; on error show the kind in words and offer another capture; on success mount the sandboxed runner via `host.ts`, show the fidelity note and the provenance panel (capture date from the 14-digit timestamp, or "capture date unknown"; Wayback link; "archived copy by its original author"; last-updated time when present)
     - Per-reference state keeps other references usable while one awaits a capture or fails
     - _Requirements: 3.2, 3.3, 3.8, 4.8, 6.1, 8.1, 8.2, 8.3, 8.4, 8.7, 9.5, 9.6, 13.8_
 
-  - [ ] 13.4 Create the replacement panel
+  - [x] 13.4 Create the replacement panel
     - `app/src/ui/replacement.ts`: build the `FragmentPayload` with provenance, `encodeFragment`, the Replacement_URL to `runner.html`, and the iframe snippet with a `title` naming the lesson. Show encoded length and `FRAGMENT_LENGTH_LIMIT`; over the limit, report both numbers and do not offer the URL as a working replacement
     - Copy buttons use the Clipboard API with a confirmation as text and announced; when unavailable, show the text selected in a field
     - _Requirements: 7.1, 7.3, 7.4, 7.5, 7.8, 7.9, 13.6_
 
-  - [ ] 13.5 Create the batch summary and report download
+  - [x] 13.5 Create the batch summary and report download
     - `app/src/ui/batch.ts`: summary "X of Y revived" from `buildBatchReport`, per-row table, and a download control that saves the report as JSON with no lesson file content
     - _Requirements: 9.2, 9.3, 9.4, 9.7_
 
-  - [ ]* 13.6 Write UI unit tests
+  - [x]* 13.6 Write UI unit tests
     - jsdom or a small DOM stub: status text rendered for each status, `not captured` copy, clipboard success and fallback, over-limit refusal, and a source scan that fails if `innerHTML`, `outerHTML` or `insertAdjacentHTML` appears under `app/src/`
     - _Requirements: 2.8, 2.9, 7.4, 7.5, 7.8, 13.9_
 
-- [ ] 14. Checkpoint - app and runner
+- [x] 14. Checkpoint - app and runner
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 15. Implement the Node scripts

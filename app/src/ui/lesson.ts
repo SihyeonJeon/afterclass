@@ -1,0 +1,468 @@
+/**
+ * Lesson workflow panels (one per selected recoverable reference).
+ *
+ * Flow per reference: show the capture link and the active adapter, get the capture
+ * text (Proxy fetch, or the visitor pastes or drops it for the Manual adapter), hand
+ * it to extractLesson, then on success mount the sandboxed runner with the same
+ * fragment the Replacement_URL will carry. Capture text is never kept: it is passed
+ * to the extractor and the paste area is cleared. All text reaches the DOM through
+ * textContent; no innerHTML.
+ */
+
+import type { CaptureAdapter, CaptureFetchError } from "../../../core/src/adapter";
+import { extractLesson } from "../../../core/src/extract";
+import { assetsNote, classifyFidelity } from "../../../core/src/fidelity";
+import { encodeFragment, FRAGMENT_LENGTH_LIMIT, type FragmentPayload } from "../../../core/src/fragment";
+import type {
+  ExtractionError,
+  ExtractionErrorKind,
+  IndexEntry,
+  Lesson,
+  LookupResult,
+} from "../../../core/src/types";
+import { build as buildCaptureUrl } from "../../../core/src/wayback-url";
+import { attachManualInput, type ManualInputError } from "../adapters/manual";
+import { proxyAdapterFromConfig } from "../adapters/proxy";
+import { PROXY_URL } from "../config";
+import { createRunnerHost, type RunnerHost } from "../runner/host";
+import { MAX_MESSAGE_FRAGMENT_LENGTH, type RunnerState } from "../runner/messages";
+import { assetNamesForNote, formatCaptureTimestamp } from "../runner/runner-model";
+import { type BatchState, referenceKey } from "./batch-state";
+import { announce } from "./live-region";
+import { createReplacementPanel } from "./replacement";
+import { describeType } from "./results";
+
+/* ---------- pure helpers (unit tested) ---------- */
+
+/** One plain sentence for each extraction error kind (Req 4.8). */
+export function describeExtractionError(error: ExtractionError): string {
+  const kind: ExtractionErrorKind = error.kind;
+  switch (kind) {
+    case "no-lesson-object":
+      return (
+        "No lesson was found in that text (error: no lesson object). " +
+        "This usually means the page is Wayback's own \"page not available\" page. " +
+        "Open the capture link above exactly as given, including everything after the question mark, and copy that page."
+      );
+    case "malformed-json":
+      return "The lesson data in that text could not be read because it is not valid JSON (error: malformed JSON). The copy may have been changed when it was saved.";
+    case "invalid-shape": {
+      const where = error.field !== undefined ? ` The problem is with the field "${error.field}".` : "";
+      return `The lesson data was found, but it does not have the expected shape (error: invalid shape).${where}`;
+    }
+    case "truncated-input":
+      return "The text stops before the lesson data ends (error: truncated input). The copy was probably cut short. Copy the whole page source and try again.";
+  }
+}
+
+/** One plain sentence for a failed Proxy_Adapter request (Req 3.8). */
+export function describeFetchError(error: CaptureFetchError): string {
+  switch (error.kind) {
+    case "timeout":
+      return "The proxy did not answer in time.";
+    case "not-found":
+      return "The archive has no copy at that address.";
+    case "proxy-rejected":
+      return "The proxy refused the request.";
+    case "network-error":
+      return "The proxy could not be reached.";
+  }
+}
+
+/** One plain sentence for a refused manual input (too large, empty, unreadable). */
+export function describeManualError(error: ManualInputError): string {
+  return error.message;
+}
+
+export interface Provenance {
+  /** Capture date as text, or "capture date unknown". */
+  captureDate: string;
+  /** Wayback capture URL, or undefined when it cannot be built. */
+  captureUrl?: string;
+  statement: string;
+  lastUpdated?: string;
+  /** Empty string when the lesson has no assets. */
+  assets: string;
+}
+
+export const ARCHIVED_STATEMENT = "archived copy by its original author";
+
+export function buildProvenance(entry: IndexEntry, lesson: Pick<Lesson, "lastUpdated" | "assetNames">): Provenance {
+  const formatted = formatCaptureTimestamp(entry.newestCaptureTimestamp);
+  let captureUrl: string | undefined;
+  try {
+    captureUrl = buildCaptureUrl(entry.newestCaptureTimestamp, entry.originalUrl);
+  } catch {
+    captureUrl = undefined;
+  }
+  const p: Provenance = {
+    captureDate: formatted ?? "capture date unknown",
+    statement: ARCHIVED_STATEMENT,
+    assets: assetsNote(assetNamesForNote(lesson.assetNames, undefined)),
+  };
+  if (captureUrl !== undefined) p.captureUrl = captureUrl;
+  if (lesson.lastUpdated !== undefined && lesson.lastUpdated !== "") p.lastUpdated = lesson.lastUpdated;
+  return p;
+}
+
+export function payloadFromLesson(entry: IndexEntry, lesson: Lesson): FragmentPayload {
+  const payload: FragmentPayload = {
+    files: lesson.files,
+    name: lesson.name,
+    language: lesson.language,
+    captureTimestamp: entry.newestCaptureTimestamp,
+    originalUrl: entry.originalUrl,
+  };
+  if (lesson.lastUpdated !== undefined) payload.lastUpdated = lesson.lastUpdated;
+  if (lesson.assetNames.length > 0) payload.assetNames = lesson.assetNames;
+  return payload;
+}
+
+export type RunnerAvailability =
+  | { show: true; withinLimit: boolean; length: number }
+  | { show: false; length: number };
+
+/**
+ * The runner shows the lesson whenever the host can post the fragment to it. The
+ * `load` message accepts up to MAX_MESSAGE_FRAGMENT_LENGTH, well above the
+ * Replacement_URL limit, so an over-limit lesson still runs here; only the
+ * replacement link is unavailable (the replacement panel reports that).
+ */
+export function runnerAvailability(fragment: string): RunnerAvailability {
+  const length = fragment.length + 1; // the host sends "#" + fragment
+  if (length > MAX_MESSAGE_FRAGMENT_LENGTH) return { show: false, length: fragment.length };
+  return { show: true, withinLimit: fragment.length <= FRAGMENT_LENGTH_LIMIT, length: fragment.length };
+}
+
+/* ---------- DOM ---------- */
+
+export interface LessonWorkspaceOptions {
+  mount: HTMLElement;
+  state: BatchState;
+  /** Defaults to the proxy configured at build time, if any. */
+  proxy?: CaptureAdapter | undefined;
+}
+
+export interface LessonWorkspace {
+  select(result: LookupResult): void;
+  /** Removes every panel. Called when a new lookup replaces the batch. */
+  reset(): void;
+}
+
+interface Panel {
+  root: HTMLElement;
+  heading: HTMLElement;
+  destroy(): void;
+}
+
+function el<K extends keyof HTMLElementTagNameMap>(
+  doc: Document,
+  tag: K,
+  className?: string,
+  text?: string,
+): HTMLElementTagNameMap[K] {
+  const e = doc.createElement(tag);
+  if (className !== undefined) e.className = className;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+function addRow(list: HTMLElement, label: string, value: string | HTMLElement): void {
+  const doc = list.ownerDocument;
+  const dt = el(doc, "dt", undefined, label);
+  const dd = el(doc, "dd");
+  if (typeof value === "string") dd.textContent = value;
+  else dd.append(value);
+  list.append(dt, dd);
+}
+
+export function createLessonWorkspace(options: LessonWorkspaceOptions): LessonWorkspace {
+  const { mount, state } = options;
+  const doc = mount.ownerDocument;
+  const proxy = "proxy" in options ? options.proxy : proxyAdapterFromConfig(PROXY_URL);
+  const panels = new Map<string, Panel>();
+  const body = el(doc, "div");
+  mount.append(body);
+
+  function createPanel(result: LookupResult, entry: IndexEntry): Panel {
+    const key = referenceKey(result.reference);
+    const ref = result.reference;
+    let disposed = false;
+    let runnerHost: RunnerHost | null = null;
+    let detachInput: (() => void) | null = null;
+    let fetchToken = 0;
+
+    const root = el(doc, "article", "panel lesson-panel");
+    const headingId = `lesson-heading-${key.replace(/[^a-z0-9]/gi, "-")}`;
+    root.setAttribute("aria-labelledby", headingId);
+    const heading = el(doc, "h3", undefined, `Lesson ${ref.trinketId} (${describeType(ref)})`);
+    heading.id = headingId;
+    heading.tabIndex = -1;
+
+    const closeBtn = el(doc, "button", undefined, "Close this lesson");
+    closeBtn.type = "button";
+    closeBtn.setAttribute("aria-label", `Close lesson ${ref.trinketId}`);
+
+    // Capture link and adapter
+    const captureBox = el(doc, "div");
+    let captureUrl: string | undefined;
+    try {
+      captureUrl = buildCaptureUrl(entry.newestCaptureTimestamp, entry.originalUrl);
+    } catch {
+      captureUrl = undefined;
+    }
+    const linkPara = el(doc, "p");
+    if (captureUrl !== undefined) {
+      const a = el(doc, "a", undefined, "Open the archived capture on web.archive.org");
+      a.href = captureUrl;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      linkPara.append(a, doc.createTextNode(" (opens in a new tab). Address: "), el(doc, "span", "mono", captureUrl));
+    } else {
+      linkPara.textContent = "The capture address could not be built from the index entry.";
+    }
+    const adapterLine = el(doc, "p", "hint");
+    adapterLine.id = `${headingId}-adapter`;
+    const adapterStatus = el(doc, "p");
+    adapterStatus.setAttribute("role", "status");
+    captureBox.append(linkPara, adapterLine, adapterStatus);
+
+    // Manual steps and input
+    const manual = el(doc, "div");
+    const steps = el(doc, "ol");
+    for (const s of [
+      "Open the capture link above in a new tab.",
+      "In that tab, save the page source (view source, or Save Page As, text only), or select all and copy.",
+      "Come back here and paste into the box below, or drop the saved file onto it. Files over 5 MB are refused.",
+    ]) {
+      steps.append(el(doc, "li", undefined, s));
+    }
+    const dropZone = el(doc, "div", "drop-zone");
+    const inputId = `${headingId}-input`;
+    const label = el(doc, "label", undefined, "Capture page source (paste here, or drop a file on this box)");
+    label.setAttribute("for", inputId);
+    const area = el(doc, "textarea");
+    area.id = inputId;
+    area.rows = 5;
+    area.spellcheck = false;
+    dropZone.append(label, area);
+    const manualMessage = el(doc, "p");
+    manualMessage.setAttribute("role", "status");
+    const proxyRetry = el(doc, "button", undefined, "Try the proxy again");
+    proxyRetry.type = "button";
+    proxyRetry.hidden = true;
+    manual.append(steps, dropZone, manualMessage, proxyRetry);
+
+    // Result area
+    const resultBox = el(doc, "div");
+
+    root.append(heading, closeBtn, captureBox, manual, resultBox);
+
+    function setAdapterLine(kind: "manual" | "proxy", note?: string): void {
+      const base =
+        kind === "proxy"
+          ? "Capture source: Proxy (fetched for you through the configured proxy)."
+          : "Capture source: Manual (you bring the page source from the capture link).";
+      adapterLine.textContent = note !== undefined ? `${base} ${note}` : base;
+    }
+
+    function showManual(visible: boolean): void {
+      manual.hidden = !visible;
+    }
+
+    function handleError(message: string): void {
+      manualMessage.textContent = message;
+      announce(message);
+    }
+
+    function showFailure(error: ExtractionError): void {
+      const text = describeExtractionError(error);
+      resultBox.replaceChildren();
+      const p = el(doc, "p", undefined, `${text} Paste or drop another capture to try again.`);
+      p.setAttribute("role", "alert");
+      resultBox.append(p);
+      showManual(true);
+      area.value = "";
+      area.focus();
+      state.markFailed(key, error);
+      state.setReplacementUrl(key, undefined);
+    }
+
+    function showRecovered(lesson: Lesson): void {
+      const payload = payloadFromLesson(entry, lesson);
+      const fragment = encodeFragment(payload);
+      state.markRecovered(key, payload, fragment);
+      showManual(false);
+      manualMessage.textContent = "";
+      area.value = ""; // capture text is not kept
+      resultBox.replaceChildren();
+
+      const title = el(doc, "p", undefined, `Lesson found: ${lesson.name !== "" ? lesson.name : "(untitled)"}. ${lesson.files.length} ${lesson.files.length === 1 ? "file" : "files"}.`);
+      title.setAttribute("role", "status");
+      resultBox.append(title);
+
+      const fidelity = classifyFidelity(entry.type);
+      resultBox.append(el(doc, "p", "fidelity-note", `Fidelity: ${fidelity.text}`));
+
+      const avail = runnerAvailability(fragment);
+      if (avail.show) {
+        const runnerMount = el(doc, "div", "runner-mount");
+        const runnerStatus = el(doc, "p", "hint");
+        runnerStatus.setAttribute("role", "status");
+        resultBox.append(runnerMount, runnerStatus);
+        runnerHost?.destroy();
+        runnerHost = createRunnerHost({
+          container: runnerMount,
+          title: `Lesson ${ref.trinketId} (archived copy)`,
+          onState: (s: RunnerState, detail?: string) => {
+            runnerStatus.textContent = detail !== undefined && detail !== "" ? `Runner: ${s}. ${detail}` : `Runner: ${s}.`;
+          },
+        });
+        runnerHost.load(fragment);
+      } else {
+        resultBox.append(
+          el(
+            doc,
+            "p",
+            undefined,
+            `This lesson is too large to show in the runner (${avail.length} characters encoded). No replacement link is available for it.`,
+          ),
+        );
+      }
+
+      resultBox.append(
+        createReplacementPanel(doc, {
+          payload,
+          fragment,
+          key,
+          state,
+          idPrefix: `${headingId}-replacement`,
+        }),
+      );
+
+      // Provenance panel
+      const prov = buildProvenance(entry, lesson);
+      const provBox = el(doc, "section", "provenance");
+      const provHeadingId = `${headingId}-prov`;
+      provBox.setAttribute("aria-labelledby", provHeadingId);
+      const provHeading = el(doc, "h4", undefined, "Where this came from");
+      provHeading.id = provHeadingId;
+      const dl = el(doc, "dl");
+      addRow(dl, "Source", prov.statement);
+      addRow(dl, "Capture date", prov.captureDate);
+      if (prov.captureUrl !== undefined) {
+        const a = el(doc, "a", undefined, "View the capture on web.archive.org");
+        a.href = prov.captureUrl;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        addRow(dl, "Archive link", a);
+        addRow(dl, "Address", el(doc, "span", "mono", prov.captureUrl));
+      }
+      if (prov.lastUpdated !== undefined) addRow(dl, "Last updated", prov.lastUpdated);
+      provBox.append(provHeading, dl);
+      if (prov.assets !== "") provBox.append(el(doc, "p", "assets-note", prov.assets));
+      resultBox.append(provBox);
+
+      const another = el(doc, "button", undefined, "Use a different capture");
+      another.type = "button";
+      another.addEventListener("click", () => {
+        runnerHost?.destroy();
+        runnerHost = null;
+        resultBox.replaceChildren();
+        showManual(true);
+        area.focus();
+      });
+      resultBox.append(another);
+
+      announce(`Lesson ${ref.trinketId} loaded.`);
+    }
+
+    function handleText(text: string, note?: string): void {
+      manualMessage.textContent = note ?? "";
+      const extraction = extractLesson(text);
+      if (extraction.ok) showRecovered(extraction.lesson);
+      else showFailure(extraction.error);
+    }
+
+    detachInput = attachManualInput(area, dropZone, {
+      onText: handleText,
+      onError: (e) => handleError(describeManualError(e)),
+    });
+
+    function startManual(note?: string): void {
+      setAdapterLine("manual", note);
+      showManual(true);
+      proxyRetry.hidden = proxy === undefined;
+      state.markAwaitingCapture(key);
+    }
+
+    async function startProxy(): Promise<void> {
+      if (proxy === undefined) return startManual();
+      const token = ++fetchToken;
+      setAdapterLine("proxy");
+      showManual(false);
+      adapterStatus.textContent = "Fetching the capture through the proxy...";
+      state.markAwaitingCapture(key);
+      const r = await proxy.fetchCapture(entry);
+      if (disposed || token !== fetchToken) return;
+      adapterStatus.textContent = "";
+      if (r.ok) {
+        handleText(r.text);
+        return;
+      }
+      const msg = `${describeFetchError(r.error)} (${r.error.message}) Switched to the Manual source: use the steps below instead.`;
+      startManual("The proxy failed, so the Manual source is active.");
+      adapterStatus.textContent = msg;
+      announce(msg);
+    }
+
+    proxyRetry.addEventListener("click", () => {
+      resultBox.replaceChildren();
+      void startProxy();
+    });
+    closeBtn.addEventListener("click", () => {
+      destroy();
+      panels.delete(key);
+      announce(`Closed lesson ${ref.trinketId}.`);
+      if (panels.size === 0) mount.hidden = true;
+    });
+
+    function destroy(): void {
+      disposed = true;
+      fetchToken++;
+      detachInput?.();
+      runnerHost?.destroy();
+      runnerHost = null;
+      area.value = "";
+      root.remove();
+    }
+
+    if (proxy !== undefined) void startProxy();
+    else startManual();
+
+    return { root, heading, destroy };
+  }
+
+  return {
+    select(result) {
+      if (result.status !== "recoverable" || result.entry === undefined) return;
+      const key = referenceKey(result.reference);
+      const existing = panels.get(key);
+      mount.hidden = false;
+      if (existing !== undefined) {
+        existing.heading.focus();
+        return;
+      }
+      const panel = createPanel(result, result.entry);
+      panels.set(key, panel);
+      body.append(panel.root);
+      panel.heading.focus();
+      announce(`Opened lesson ${result.reference.trinketId}.`);
+    },
+    reset() {
+      for (const p of panels.values()) p.destroy();
+      panels.clear();
+      mount.hidden = true;
+    },
+  };
+}

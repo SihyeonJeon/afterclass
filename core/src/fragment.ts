@@ -14,6 +14,13 @@ export interface FragmentPayload {
   lastUpdated?: string;
   captureTimestamp: string;
   originalUrl: string;
+  /**
+   * Names of Trinket-hosted assets (never fetched). Optional; absent when there are none.
+   * At most MAX_ASSET_NAMES names of at most MAX_ASSET_NAME_LENGTH characters are carried.
+   */
+  assetNames?: string[];
+  /** Number of asset names dropped by the cap (only present when > 0). */
+  assetsOmitted?: number;
 }
 
 export type FragmentDecodeError =
@@ -38,6 +45,11 @@ export const FRAGMENT_LENGTH_LIMIT = 8000;
  * URL length limit cannot legitimately inflate to anywhere near this.
  */
 export const MAX_INFLATED_BYTES = 4 * 1024 * 1024;
+
+/** Asset-name caps for the fragment. Names beyond the count are dropped and counted in assetsOmitted. */
+export const MAX_ASSET_NAMES = 20;
+/** Longer names are truncated to this many code points. */
+export const MAX_ASSET_NAME_LENGTH = 100;
 
 const VERSION_CHAR = "1";
 const B64URL_ALPHABET =
@@ -132,6 +144,15 @@ function str(v: unknown): string {
   return typeof v === "string" ? wellFormed(v) : "";
 }
 
+/** Cap names: truncate each to MAX_ASSET_NAME_LENGTH code points, keep the first MAX_ASSET_NAMES. */
+function capAssets(names: readonly string[], alreadyOmitted: number): { names: string[]; omitted: number } {
+  const kept = names.slice(0, MAX_ASSET_NAMES).map((n) => {
+    const cps = Array.from(wellFormed(n));
+    return cps.length > MAX_ASSET_NAME_LENGTH ? cps.slice(0, MAX_ASSET_NAME_LENGTH).join("") : cps.join("");
+  });
+  return { names: kept, omitted: alreadyOmitted + Math.max(0, names.length - MAX_ASSET_NAMES) };
+}
+
 /** Build the exact JSON shape, normalizing strings. Tolerates malformed input without throwing. */
 function normalize(payload: FragmentPayload): Record<string, unknown> {
   const files = Array.isArray(payload?.files) ? payload.files : [];
@@ -143,6 +164,16 @@ function normalize(payload: FragmentPayload): Record<string, unknown> {
     originalUrl: str(payload?.originalUrl),
   };
   if (typeof payload?.lastUpdated === "string") obj.lastUpdated = wellFormed(payload.lastUpdated);
+  const rawNames = Array.isArray(payload?.assetNames)
+    ? payload.assetNames.filter((n): n is string => typeof n === "string")
+    : [];
+  const prior =
+    typeof payload?.assetsOmitted === "number" && Number.isSafeInteger(payload.assetsOmitted) && payload.assetsOmitted > 0
+      ? payload.assetsOmitted
+      : 0;
+  const capped = capAssets(rawNames, prior);
+  if (capped.names.length > 0) obj.assetNames = capped.names;
+  if (capped.omitted > 0) obj.assetsOmitted = capped.omitted;
   return obj;
 }
 
@@ -174,6 +205,17 @@ function validateShape(
   if (v.lastUpdated !== undefined && typeof v.lastUpdated !== "string") {
     return { ok: false, field: "lastUpdated" };
   }
+  if (v.assetNames !== undefined) {
+    if (!Array.isArray(v.assetNames) || !v.assetNames.every((n) => typeof n === "string")) {
+      return { ok: false, field: "assetNames" };
+    }
+  }
+  if (
+    v.assetsOmitted !== undefined &&
+    !(typeof v.assetsOmitted === "number" && Number.isSafeInteger(v.assetsOmitted) && v.assetsOmitted > 0)
+  ) {
+    return { ok: false, field: "assetsOmitted" };
+  }
   const payload: FragmentPayload = {
     files,
     name: v.name as string,
@@ -182,6 +224,12 @@ function validateShape(
     originalUrl: v.originalUrl as string,
   };
   if (typeof v.lastUpdated === "string") payload.lastUpdated = v.lastUpdated;
+  if (Array.isArray(v.assetNames) || v.assetsOmitted !== undefined) {
+    // Re-apply the caps so a hand-made fragment cannot make the runner render unbounded text.
+    const capped = capAssets(Array.isArray(v.assetNames) ? (v.assetNames as string[]) : [], (v.assetsOmitted as number | undefined) ?? 0);
+    if (capped.names.length > 0) payload.assetNames = capped.names;
+    if (capped.omitted > 0) payload.assetsOmitted = capped.omitted;
+  }
   return { ok: true, payload };
 }
 

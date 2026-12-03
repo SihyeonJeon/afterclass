@@ -1,0 +1,27 @@
+/* Design tokens. tests/app/contrast.test.ts parses this file: keep colours as
+   `--name: #rrggbb;` declarations inside :root. */
+:root {
+  color-scheme: dark;
+
+  /* Working areas: plain */
+  --bg: #14121a;
+  --surface: #1e1b27;
+  --fg: #ececf1;
+  --muted: #bab6cb;
+  --border: #8d89a3;
+  --accent: #b9aefc;
+  --focus: #fbbf24;
+  --mark: #5b4a05;
+  --danger: #ffb4b4;
+
+  /* Atmosphere: header and empty/failure states only */
+  --haunt-bg: #0b0a10;
+  --haunt-fg: #f2f0fa;
+  --haunt-glow: #9fe3c8;
+  --haunt-edge: #6f6a8f;
+
+  --editor-pad: 0.5em;
+  --radius: 4px;
+  --font-body: system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}

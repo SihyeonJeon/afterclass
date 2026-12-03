@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="__CSP__">
+  <meta name="referrer" content="no-referrer">
+  <title>Embed Resurrection: recover dead Trinket embeds</title>
+  <meta name="description" content="Paste a dead Trinket embed and recover the lesson from an Internet Archive capture, when one exists.">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <div class="shell">
+    <header class="site-header haunted">
+      <h1>Embed Resurrection</h1>
+      <p class="tagline">Trinket shut down on 31 August 2026 and took its embedded lessons with it. Some of them were archived. Paste a dead embed and we will see whether it can be called back.</p>
+      <p class="whisper">Something is still here. Let's find out what.</p>
+    </header>
+
+    <main id="main" tabindex="-1">
+      <section id="paste-mount" aria-labelledby="paste-heading">
+        <h2 id="paste-heading">Paste your embeds</h2>
+        <!-- Paste area is mounted here by main.ts (task 13.2). -->
+      </section>
+
+      <section id="empty-state" class="empty-state haunted" aria-labelledby="empty-heading">
+        <h2 id="empty-heading">Nothing summoned yet</h2>
+        <p class="whisper">The page is quiet.</p>
+        <p>Paste a dead embed address, a bare Trinket ID, or a whole page of HTML or Markdown. Each embed found will be checked against the archive, and you will be told plainly whether it can be recovered.</p>
+      </section>
+
+      <section id="batch-summary-mount" aria-labelledby="summary-heading" hidden>
+        <h2 id="summary-heading">Summary</h2>
+      </section>
+
+      <section id="results-mount" aria-labelledby="results-heading" hidden>
+        <h2 id="results-heading">Embeds found</h2>
+      </section>
+
+      <section id="lesson-mount" aria-labelledby="lesson-heading" hidden>
+        <h2 id="lesson-heading">Lesson</h2>
+      </section>
+
+      <section aria-labelledby="honesty-heading">
+        <h2 id="honesty-heading">What to expect</h2>
+        <div class="panel">
+          <p>Most dead embeds cannot be recovered. In a random sample of 41 embeds found in public GitHub files, 9 (22 %) had an archived capture. That is one small sample, not a promise for your lesson.</p>
+          <p>Each embed is checked on its own, and the result for it says exactly what was found.</p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p>Open source under the MIT licence. No accounts, no tracking, no analytics. Lesson code stays with its original authors; recovered copies are archived copies, and the original source is always shown.</p>
+      <p><a href="./THIRD_PARTY_NOTICES.md">Third-party notices</a> (includes Skulpt, which runs the lessons in your browser).</p>
+    </footer>
+  </div>
+
+  <script type="module" src="./src/main.ts"></script>
+</body>
+</html>
