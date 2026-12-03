@@ -349,6 +349,174 @@ Conventions for every task:
 - [ ] 20. Final checkpoint
   - Ensure all tests pass, ask the user if questions arise.
 
+- [-] 21. Fidelity fixtures and the engine measurement harness (Requirements 16, 21)
+  - [ ] 21.1 Write the Fidelity_Fixtures under `tests/fixtures/runtime/`
+    - One original lesson per construct, each wrapped in the `trinketObject` page shape with `"__fixture": true` via `wrapLessonInCapturePage`: `turtle-color-form` (the colour argument form found by experiment; record the exact form in `docs/runtime-fidelity.md`), `addshape-image`, `turtle-handlers` (`onclick`, `onkey`), `processing-sketch` (`setup`, `draw`, mouse handler), `emoji-print` (printed emoji literal, Python 2 semantics), `sensehat-basic` (`SenseHat()`, `clear()`, `get_temperature_from_pressure()`, one LED matrix call)
+    - No code from any real Trinket lesson. The existing fixture scan (task 10.2) must still pass
+    - _Requirements: 16.1, 14.1, 14.5_
+
+  - [ ] 21.2 Create `core/src/engine-report.ts` (pure)
+    - Types: `EngineName`, `ObservedResult` (`finished normally` | `finished with a failure` with error type and message | `did not finish`), `EngineTableRow` (fixture, engine, engine version, result, run date), `EngineTableFacts` (which constructs and modules each engine is recorded as rejecting or running with a difference)
+    - `buildVerifyReport(outcomes)` returning per-fixture/engine rows, the three counts, the list of fixtures not run; the three counts sum to the number of fixtures run. Also `renderEngineTableMarkdown(rows)` used to write the doc
+    - No DOM, no network, no Node-only APIs
+    - _Requirements: 16.3, 21.2, 21.3, 21.5_
+
+  - [ ]* 21.3 Write property test for report counts
+    - **Property 25: Verification report counts always sum to the total**
+    - **Validates: Requirements 21.3**
+    - File: `tests/core/engine-report.property.test.ts`
+
+  - [ ] 21.4 Create the measurement harness `tests/e2e/verify-app.ts` and its static harness page
+    - Playwright script (run with `tsx`, wired to a `verify:runtime` npm script, separate from `npm test`) that loads each Fidelity_Fixture's extracted code into a minimal harness page under `tests/e2e/harness/` and runs it once per engine in a real browser, recording one Observed_Result per fixture and engine pair with the error type and message. A fixture that fails to run is recorded and the remaining fixtures continue
+    - Stock_Engine is `app/public/vendor/skulpt/`. The candidate Fork_Engine (`trinketapp/skulpt-dist` 0.11.1.34 plus `processing.sk`) is staged in the gitignored `scripts/.cache/` for measurement only and is not committed before task 22.2 adopts it. Record its source revision
+    - Writes `docs/engine-table.json` (typed rows from 21.2) and prints the report. Report contains no real lesson text
+    - _Requirements: 16.2, 16.3, 21.1, 21.4_
+
+  - [ ] 21.5 Run the harness and write `docs/runtime-fidelity.md`
+    - Run `npm run verify:runtime` once, generate the Engine_Table section from `docs/engine-table.json` (fixture, engine, version, Observed_Result with error type and message, run date)
+    - Add the per-fixture Engine_Choice lines (filled in by task 22.1), the outside check on seven lessons stated as one outside check and not as a rate, and a note that fixture results describe the fixtures only
+    - _Requirements: 16.3, 16.4, 16.10, 21.7_
+
+- [ ] 22. Engine decision, vendoring and regression checks (Requirement 16)
+  - [ ] 22.1 Add the `EngineChoice` map to `core/src/fidelity.ts`
+    - Pure map from construct or lesson type to engine (`stock` | `fork`) built from the Engine_Table. Where the Fork_Engine fails a fixture the Stock_Engine runs, keep the Stock_Engine for that construct, or record the regression and the reason in `docs/runtime-fidelity.md`
+    - Update the per-fixture choice lines in `docs/runtime-fidelity.md`, each citing its Engine_Table row
+    - _Requirements: 16.4, 16.5, 16.8_
+
+  - [ ] 22.2 Vendor the Fork_Engine if it is adopted for any construct
+    - Copy files to `app/public/vendor/skulpt-dist/` (and `app/public/vendor/processing-sk/` only if the Processing choice needs it), same-origin static assets, no CDN reference
+    - Add licence text, source repository and exact revision to `THIRD_PARTY_NOTICES.md` and `app/public/THIRD_PARTY_NOTICES.md` in the same form as the Stock_Engine entry
+    - If the Engine_Table does not support adopting it, make no vendoring change and record that decision in `docs/runtime-fidelity.md`
+    - _Requirements: 16.6_
+
+  - [ ] 22.3 Select the engine per lesson in the Runner
+    - `runner.html` and `runner-main.ts` load the engine chosen by `EngineChoice` (static same-origin script only) and show the engine name and version in the Fidelity_Note. Existing single-engine behaviour is unchanged when only the Stock_Engine is used
+    - _Requirements: 16.7, 16.8_
+
+  - [ ]* 22.5 Write unit tests for `EngineChoice`
+    - Choice per fixture matches the Engine_Table data in `docs/engine-table.json`; Stock_Engine is kept where the Fork_Engine regresses
+    - _Requirements: 16.4, 16.5_
+
+  - [ ] 22.4 Add regression fixtures and checks for each shipped engine
+    - Extend `tests/e2e/verify-app.ts` with original fixtures and checks for: imports between Lesson files, `open()` of a Lesson file, `input()` prompting, Stop within `RUNNER_STOP_TIMEOUT_MS`, the sandbox attribute (`allow-scripts` without `allow-same-origin`), and no third-party requests by default. Run each under every shipped engine and report passed or failed
+    - Parameterize the existing Requirement 5 unit tests (task 11.6) over the shipped engines where they depend on the engine
+    - _Requirements: 16.7, 16.9, 5.4, 5.5, 5.10, 15.6_
+
+- [ ] 23. Sense HAT emulator (Requirement 17)
+  - [ ] 23.1 Create `app/src/runner/sense-hat.ts`
+    - Skulpt module shim registered with whichever engine runs the lesson: `SenseHat()`, `clear`, `set_pixel`, `get_pixel`, `set_pixels`, `get_pixels`, `show_message`, `show_letter`, `get_temperature`, `get_temperature_from_pressure`, `get_humidity`, `get_pressure`
+    - Fixed Emulated_Values table, identical on every run. Any unsupported attribute raises `AttributeError` and returns no invented value
+    - Export pure `scanSenseHatCalls(code)` (best-effort static scan, same style as `scanImports`) and the supported-call list constant
+    - _Requirements: 17.1, 17.3, 17.4, 17.6, 17.7_
+
+  - [ ] 23.2 Render the LED matrix and wire the emulator into the Runner
+    - 64-cell grid of `<div>` elements next to the output pane, colours set by property assignment (no `innerHTML`); "emulated values" text beside the matrix and every sensor reading
+    - Load the shim when a Lesson imports `sense_hat`; list unsupported calls found before the run and reached during the run in the output pane and the fidelity report
+    - Record the exact supported-call list in `docs/runtime-fidelity.md`. Keep the Requirement 6.11 fallback when the shim is not registered
+    - _Requirements: 17.2, 17.5, 17.6, 17.7, 17.8, 17.9, 6.11_
+
+  - [ ]* 23.3 Write property test for the pixel round trip
+    - **Property 24: Sense HAT pixel round trip**
+    - **Validates: Requirements 17.10**
+    - File: `tests/core/sense-hat.property.test.ts`
+
+  - [ ]* 23.4 Write unit tests for the shim
+    - Fixed sensor values on repeated calls, unsupported call raises `AttributeError`, `scanSenseHatCalls` on example sources, LED cell colours read back from the DOM, source scan shows no `innerHTML` in the shim
+    - _Requirements: 17.3, 17.4, 17.6, 17.7, 17.9_
+
+- [ ] 24. Processing canvas or precise unsupported classification (Requirement 18)
+  - [ ] 24.1 Provide the Processing_Canvas in the Runner sandbox
+    - Create the canvas in `runner.html` before the program starts and pass it to the `processing` module when an engine in the Engine_Choice provides it; run `size`, `frameRate`, `run`, `setup`, `draw` and mouse handlers on it; Stop (iframe reload) ends the draw loop within `RUNNER_STOP_TIMEOUT_MS`
+    - When the canvas cannot be provided or no engine provides `processing`, mark the module as unsupported for the classifier (task 26.1) with the cause from the Engine_Table, and show the lesson files read-only with the module named
+    - Add the `processing` fixture result under each engine to `docs/runtime-fidelity.md`
+    - _Requirements: 18.1, 18.2, 18.3, 18.4, 18.5, 18.6_
+
+  - [ ]* 24.2 Write tests for the Processing path
+    - Example test of canvas creation and Stop timing against the `processing-sketch` fixture, parameterized over shipped engines; unit test of the unsupported message naming `processing`
+    - _Requirements: 18.1, 18.3, 18.4, 18.5_
+
+- [ ] 25. Archived image assets on opt-in (Requirement 19)
+  - [ ] 25.1 Extract asset URLs
+    - Add `AssetReference { name, url }` and `Lesson.assetReferences` to `core/src/types.ts`; keep `assetNames`. `extractLesson` returns the `url` as written and never fetches it; update `wrapLessonInCapturePage` to write asset urls
+    - _Requirements: 19.1, 4.12_
+
+  - [ ]* 25.2 Extend the extraction round-trip property to asset references
+    - **Property 10: Extraction round trip** (extended generator: zero to three assets with name and url)
+    - **Validates: Requirements 4.14, 19.1**
+    - File: `tests/core/extract.property.test.ts`
+
+  - [ ] 25.3 Add `buildAssetImageUrl` and `assetAvailability`
+    - `core/src/wayback-url.ts`: `buildAssetImageUrl(timestamp, assetUrl)` returns `https://web.archive.org/web/<timestamp>im_/<assetUrl>` with inputs unmodified
+    - `core/src/fidelity.ts`: pure `assetAvailability(assetUrl, index)` returning `archived copy available`, `no archived copy found` or `availability unknown` from already-loaded index data only. No network-capable code path
+    - _Requirements: 19.2, 19.3, 19.6_
+
+  - [ ]* 25.4 Write property test for the archived image URL
+    - **Property 21: Archived image URL has the `im_` capture shape**
+    - **Validates: Requirements 19.1, 19.6**
+    - File: `tests/core/wayback-url.property.test.ts`
+
+  - [ ] 25.5 Add the opt-in fields to the fragment codec
+    - `FragmentPayload` gains optional `assetReferences` (at most 20, each field at most 100 code points) and `archivedImageMode`; the decoder applies the caps and defaults to `[]` and `false`; no version change; update `docs/fragment-encoding.md` with measured added length
+    - _Requirements: 19.9, 19.12, 19.15, 7.8_
+
+  - [ ]* 25.6 Write property test for asset and flag round trip
+    - **Property 22: Fragment round trip preserves asset references and the image-mode flag**
+    - **Validates: Requirements 7.11, 19.15**
+    - File: `tests/core/fragment.property.test.ts`
+
+  - [ ] 25.7 Add the runner CSP
+    - `app/csp.ts`: `buildRunnerCsp(dev)` allowing `img-src 'self' data: https://web.archive.org` and no other new origin; apply it to `runner.html`. Document in `docs/runtime-fidelity.md` and in the control's description text that the policy is static and the request gate is application code
+    - _Requirements: 19.10, 19.11_
+
+  - [ ]* 25.10 Write unit test for the runner CSP
+    - Output contains exactly one new origin, `web.archive.org`, in `img-src` and no other host
+    - _Requirements: 19.10_
+
+  - [ ] 25.8 Map assets to archived copies in the Runner
+    - Mode starts off; the control labelled "load archived images from web.archive.org" turns it on for the current Lesson; while on, map each used asset name to the `buildAssetImageUrl` URL and load it as an image; a failed image is named in the output pane and the program continues; while off, send no request to `web.archive.org` or any asset URL
+    - A Replacement_URL that records the mode opens with the mode shown on, the off control visible, and no image loaded before that state is shown
+    - _Requirements: 19.4, 19.5, 19.6, 19.7, 19.8, 19.9_
+
+  - [ ] 25.9 Show assets and carry the flag in the app UI
+    - In `app/src/ui/lesson.ts` list each asset with its availability text; keep the Requirement 6.10 statement and add the mode state to the Fidelity_Note
+    - In `app/src/ui/replacement.ts` include `assetReferences` and the mode flag in the payload; over the limit, report both numbers and offer the Replacement_URL without asset urls and with the mode off
+    - _Requirements: 19.2, 19.12, 19.13, 19.14, 6.10_
+
+  - [ ]* 25.11 Write unit tests for asset behaviour
+    - No request before opt-in (mocked `fetch` and image loader), failed-image message, over-limit fallback, availability text for each of the three cases
+    - _Requirements: 19.2, 19.3, 19.7, 19.8, 19.13_
+
+- [ ] 26. Fidelity classifier update and agreement test (Requirement 20)
+  - [ ] 26.1 Implement `classifyLessonFidelity` in `core/src/fidelity.ts`
+    - Returns exactly one `FidelityClass` (`runs` | `runs with notes` | `cannot run here`) with notes, from the Lesson, `EngineChoice` and `EngineTableFacts`, following the rules in the design (assets or `sense_hat` or run-with-difference gives `runs with notes`; unsupported module or construct, or a rejected non-ASCII literal, gives `cannot run here` and names it; `python3` is at most `runs with notes` with the unknown-fidelity note). Never throws; idempotent. Keep `classifyFidelity(type)` as a wrapper
+    - _Requirements: 20.1, 20.2, 20.3, 20.4, 20.5, 20.6, 20.10, 20.11, 17.8, 18.4, 18.5_
+
+  - [ ]* 26.2 Write property test for classification rules
+    - **Property 23: Fidelity classification rules hold for every lesson shape, and the classifier never throws or disagrees with itself**
+    - **Validates: Requirements 17.1, 20.1, 20.2, 20.3, 20.4, 20.5, 20.6, 20.10, 20.11**
+    - File: `tests/core/fidelity.property.test.ts`
+
+  - [ ] 26.3 Write the agreement test `tests/core/fidelity-agreement.test.ts`
+    - For every Fidelity_Fixture, compare the predicted class with the Observed_Result from `docs/engine-table.json` (`runs` and `runs with notes` agree only with finished normally; `cannot run here` agrees only with finished with a failure). A fixture with no recorded result fails the test
+    - _Requirements: 20.7, 20.8, 20.9_
+
+  - [ ] 26.4 Show the class in the UI
+    - Use `classifyLessonFidelity` in `app/src/ui/lesson.ts` and the runner fidelity area: show the class and notes; for `cannot run here` show the named cause and the files read-only, with no Run control and no "recovered", "revived" or "restored" wording; state that fixture results describe the fixtures only
+    - _Requirements: 21.6, 21.7, 6.7_
+
+- [ ] 27. Extend the verification script and report (Requirement 21)
+  - [ ] 27.1 Extend `tests/e2e/verify-app.ts`
+    - Run every Fidelity_Fixture under every shipped engine plus the task 22.4 regression checks; add the predicted Fidelity_Class to each row; print and write the report with the three counts (sum equals fixtures run) and a "not run" list; exit non-zero if any fixture was not run; regenerate `docs/engine-table.json`
+    - _Requirements: 21.1, 21.2, 21.3, 21.4, 21.5_
+
+  - [ ]* 27.2 Write tests for the report
+    - Unit test that the report lists failures with error type and message and continues after a failing fixture, and a scan test that the report and `docs/runtime-fidelity.md` contain no `trinketObject` text or non-fixture lesson text
+    - File: `tests/core/engine-report.test.ts`
+    - _Requirements: 21.2, 21.4, 21.8_
+
+- [ ] 28. Final checkpoint - runtime fidelity
+  - Run `npm test`, `npm run typecheck` and `npm run build`; ensure all pass, ask the user if questions arise.
+
 ## Notes
 
 - Tasks marked with `*` are optional and can be skipped for a faster MVP. Task 6.5 (length measurement) and task 10.2 (fixture scan) are not optional because the requirements name them.
@@ -384,7 +552,27 @@ Conventions for every task:
     { "id": 20, "tasks": ["15.2", "15.3", "16.2", "16.3"] },
     { "id": 21, "tasks": ["15.4", "16.4"] },
     { "id": 22, "tasks": ["17.1", "18.1", "18.2", "19.1"] },
-    { "id": 23, "tasks": ["20"] }
+    { "id": 23, "tasks": ["20"] },
+    { "id": 24, "tasks": ["21.1", "21.2"] },
+    { "id": 25, "tasks": ["21.3", "21.4"] },
+    { "id": 26, "tasks": ["21.5"] },
+    { "id": 27, "tasks": ["22.1", "22.2"] },
+    { "id": 28, "tasks": ["22.3", "22.5"] },
+    { "id": 29, "tasks": ["22.4"] },
+    { "id": 30, "tasks": ["23.1"] },
+    { "id": 31, "tasks": ["23.2", "23.3", "23.4"] },
+    { "id": 32, "tasks": ["24.1"] },
+    { "id": 33, "tasks": ["24.2"] },
+    { "id": 34, "tasks": ["25.1", "25.3"] },
+    { "id": 35, "tasks": ["25.2", "25.4", "25.5"] },
+    { "id": 36, "tasks": ["25.6", "25.7"] },
+    { "id": 37, "tasks": ["25.8", "25.10"] },
+    { "id": 38, "tasks": ["25.9", "25.11"] },
+    { "id": 39, "tasks": ["26.1"] },
+    { "id": 40, "tasks": ["26.2", "26.3", "26.4"] },
+    { "id": 41, "tasks": ["27.1"] },
+    { "id": 42, "tasks": ["27.2"] },
+    { "id": 43, "tasks": ["28"] }
   ]
 }
 ```

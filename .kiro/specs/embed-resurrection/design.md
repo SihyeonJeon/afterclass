@@ -50,6 +50,8 @@ graph TD
 
 `app` is further split so that `ui/` and `runner/` only ever call into `core/` or `adapters/`; `adapters/` is the only place that touches `fetch`, `FileReader`, or clipboard APIs. `runner.html` is a second, separate HTML entry point (not part of the main single-page app) so the Skulpt sandbox can be hosted in a sandboxed iframe with its own origin-like isolation (see "Runner isolation" below).
 
+**Runtime fidelity additions** (Requirements 16-21, detailed in their own section below): `core/src/fidelity.ts` gains `classifyLessonFidelity` (the lesson-aware `Fidelity_Classifier`) and `AssetReference`/asset-availability support alongside the existing `classifyFidelity`; `core/src/wayback-url.ts` gains `buildAssetImageUrl` for the `im_/` archived-image shape; `core/src/types.ts` gains `AssetReference` and the two new optional `FragmentPayload` fields; `app/src/runner/sense-hat.ts` is a new module implementing the Sense HAT shim registered with whichever Skulpt engine is running; `app/csp.ts` gains `buildRunnerCsp` for `runner.html`'s own policy; and a possible second vendored engine lives at `app/public/vendor/skulpt-dist/` (plus `app/public/vendor/processing-sk/` if adopted) alongside the existing `app/public/vendor/skulpt/`, selected per lesson by the `EngineChoice` map in `fidelity.ts`. All of this still obeys the existing dependency direction: the Sense HAT shim and the Processing canvas are `app/`-side DOM code calling into `core/`'s pure classification and URL-building functions, never the reverse.
+
 ## Data Models
 
 All shared types live in `core/src/types.ts` with no DOM or network dependency, and are the vocabulary every other module (`adapter.ts`, `extract.ts`, `fragment.ts`, `index-lookup.ts`, `batch.ts`) builds on.
@@ -366,6 +368,166 @@ If a Skulpt import error occurs for either `python` or `python3`, the Runner app
 
 **(d) Provenance fit within the fragment length limit.** Addressed above under "Length limit handling": provenance (`captureTimestamp`, `originalUrl`) is part of the compressed `FragmentPayload`, not an unencoded add-on, so the measurement step (encoding representative fixture lessons end-to-end including provenance fields) produces the real number that sets `FRAGMENT_LENGTH_LIMIT`, instead of computing a lesson-only limit and discovering provenance pushes it over later.
 
+## Runtime fidelity (Requirements 16-21)
+
+This section covers measurement-driven engine selection, the Sense HAT emulator, Processing support, archived image assets, and the classifier-vs-browser agreement check. It extends — and never contradicts — the Capture_Page_Shape, Fragment_Codec, fidelity classification and sandbox design above. Everything in this section stays within the hard rules: no real Trinket lesson code in the repository, no accounts, no tracking, nothing claimed that was not measured.
+
+### Engine selection (Req 16)
+
+**What is measured, outside this design.** A check outside the repository already ran 7 real recovered `python` lessons on the Stock_Engine (Skulpt 1.2.0) in headless Chromium: 2 finished with a turtle canvas, 1 drew then failed with `ValueError: bad color sequence` (but ran to completion on Trinket's own fork), 1 failed with `TypeError: addshape() takes 1 positional argument but 2 were given`, 1 failed with `Processing module: Canvas element not specified`, 2 failed with `ImportError: No module named sense_hat`. The Fork_Engine (`trinketapp/skulpt-dist` 0.11.1.34, per Trinket's own `COMPONENTS.md` — repository CC0-1.0, the fork's own `bower.json` licence MIT) accepted `addshape(name, image)` and rejected a non-ASCII string literal with `SyntaxError: invalid string (possibly contains a unicode character)`. `COMPONENTS.md` also documents `trinketapp/processing.sk` (a Skulpt extension `.sk` module, not a separate JS library) as the Processing support layer loaded alongside Skulpt for `/embed/python` pages that `import processing`, and lists `trinketapp/pygame.sk` similarly for pygame — confirming Processing is implemented as a Skulpt-level Python module, not a DOM library, which is why the Runner's job for Processing is almost entirely "supply the canvas and the mouse/keyboard glue Skulpt's `processing.sk` expects," not "run a separate JS graphics engine" (see "Processing canvas" below).
+
+**Fixture matrix, not lesson content.** Fidelity_Fixtures live under `tests/fixtures/runtime/` and are written for this project (marked `"__fixture": true` as required by the existing convention), one fixture per construct named in Req 16.1:
+
+| Fixture | Construct |
+|---|---|
+| `turtle-color-form.py` | the turtle colour argument form the Fork_Engine accepts and the Stock_Engine rejects (exact form confirmed by the outside check and recorded in `docs/runtime-fidelity.md`, not guessed here) |
+| `addshape-image.py` | `addshape(name, image)` with an image argument |
+| `turtle-handlers.py` | turtle `onclick` and `onkey` handlers |
+| `processing-sketch.py` | a `processing` sketch with `setup`, `draw` and a mouse handler |
+| `emoji-print.py` | a printed string literal containing an emoji, under Python 2 string semantics |
+| `sensehat-basic.py` | `SenseHat()`, `clear()`, `get_temperature_from_pressure()`, one LED matrix call |
+
+**`docs/runtime-fidelity.md` structure.** One Engine_Table row per `(fixture, engine)` pair: fixture name, engine name + version, Observed_Result (`finished normally` / `finished with a failure` + error type/message / `did not finish`), run date. Below the table, one line per fixture stating the chosen engine for that construct and citing the row. Req 16.5's regression rule is literal: if a table row shows the Fork_Engine failing a fixture the Stock_Engine's row shows passing, the doc must either keep the Stock_Engine for that specific construct or write down why the Fork_Engine is used anyway — this is a document-writing rule enforced by review, not by a test, since "why" is prose.
+
+**Per-feature engine choice.** `Engine_Choice` is not a single global switch; it is a lookup from construct/lesson-type to engine, expressed in `core/src/fidelity.ts` as a small pure map (e.g. `{ default: "stock", turtleColorFormA: "fork" }`) consulted by both the classifier and the Runner. This directly satisfies Req 16.8 (the Runner shows the selected engine's name and version in the Fidelity_Note) without hard-coding "always use the fork" or "always use stock" — the Engine_Table, not a preference, drives the map's contents.
+
+**Vendoring the Fork_Engine, if adopted for any construct.** Same pattern already used for Skulpt 1.2.0: files copied into `app/public/vendor/skulpt-dist/` (kept separate from `app/public/vendor/skulpt/` so both can ship side by side when the per-construct map calls for either), no CDN reference, licence text and the exact source revision (`trinketapp/skulpt-dist` tag/commit `0.11.1.34`) recorded in `THIRD_PARTY_NOTICES.md` in the same entry shape used for stock Skulpt. `trinketapp/processing.sk` is vendored the same way under `app/public/vendor/processing-sk/` only if a construct's engine choice needs it (i.e., only if Processing support is provided at all — see below).
+
+**No regression on existing Runner behavior.** Whichever engine(s) ship, Req 16.7 requires that multi-file imports between Lesson files, `open()` of Lesson files, `input()` prompting, the Stop control, execution inside the sandboxed iframe, and the absence of third-party requests by default keep working exactly as Requirements 5 and 15 already specify. This is not new behavior to design: it means the existing Requirement 5 unit/example tests (editor, Stop-timing, `input()`, sandbox attributes, no third-party requests) are parameterized to run once per shipped engine rather than assumed to hold only for Skulpt 1.2.0. No new property is written for this — it is regression coverage of Properties and tests that already exist, just run again per engine.
+
+### Sense HAT emulator (Req 17)
+
+Trinket's own emulator (confirmed by the Raspberry Pi Foundation's own documentation of it, e.g. the Astro Pi guide's description of "a Sense HAT emulator" usable "when your Sense HAT is not available," at `raspberrypilearning/astro-pi-guide`) is a JS implementation of the `sense_hat` Python module backing an on-page 8x8 LED matrix and fixed sensor readings — not a `.sk` Skulpt-extension module like `processing.sk`, because `COMPONENTS.md` does not list a `sense_hat.sk`, consistent with the outside check's own finding that both Stock_Engine runs of a `sense_hat` lesson failed with `ImportError: No module named sense_hat`: neither Skulpt engine ships it, so the App must supply the module itself.
+
+`app/src/runner/sense-hat.ts` implements this as a small Sk-module shim registered with Skulpt (the same mechanism Skulpt itself uses for its own built-in modules), independent of which Python engine is selected:
+
+- **Supported calls**, recorded verbatim in `docs/runtime-fidelity.md` (Req 17.3): `SenseHat()`, `clear()`, `set_pixel`, `get_pixel`, `set_pixels`, `get_pixels`, `show_message`, `show_letter`, `get_temperature`, `get_temperature_from_pressure`, `get_humidity`, `get_pressure`.
+- **Fixed Emulated_Values** (Req 17.4): a constant readings table in `sense-hat.ts` (e.g. 21.0°C, 1013.25 hPa, 45% humidity), returned unconditionally from every sensor call regardless of pixel state or call order, so two runs never disagree.
+- **Labelling** (Req 17.5): every sensor value and the LED matrix element carry the text "emulated values" adjacent to them in the DOM, not only in a tooltip, so it survives a screen reader and a quick glance alike.
+- **8x8 LED matrix** (Req 17.2): a `<div>` grid of 64 cells (not `<canvas>`, so each cell's current colour can be read back from the DOM for the matrix's own tests without a pixel-reading API) shown next to the output pane whenever a `sense_hat` lesson is running or has run; `set_pixel`/`set_pixels` write into an in-memory 8x8 array that drives the grid via `style.backgroundColor` text/property assignment, matching Req 17.9's "no `innerHTML`" rule and the project-wide Req 13.9 rule.
+- **Unsupported calls** (Req 17.6, 17.7): any Sense HAT attribute access the shim does not implement raises Skulpt's own `AttributeError` rather than inventing a plausible-looking return value; `app/src/runner/sense-hat.ts` also exposes a pure `scanSenseHatCalls(code: string): string[]` used two ways — statically before a run (best-effort regex over `.` attribute access following a `sense_hat`/`SenseHat` name, mirroring the existing `scanImports` best-effort style in `fidelity.ts`) and again from the caught `AttributeError` during a run — so the per-lesson fidelity report can list both "found before running" and "hit while running" unsupported calls without pretending to catch every possible call statically.
+- **No module available** (Req 17.8): this case is not new — it is one more input to the existing `classifyFidelity`/`SKULPT_MISSING_MODULES` machinery in `core/src/fidelity.ts`. Since the shim always ships with the Runner (it is app-side JS, not a Skulp engine file), "no engine provides `sense_hat`" cannot happen for `python`/`python3` lessons in this design; the existing Req 6.11 path (name it, state Trinket's own emulator is not available here) remains the fallback only if the shim is ever disabled or fails to register.
+
+### Processing canvas (Req 18)
+
+`COMPONENTS.md` names `trinketapp/processing.sk` as the component providing `processing` support on `/embed/python`, i.e. a Skulpt-level Python module (not a DOM graphics library) that itself expects a `<canvas>` element. The Runner therefore has two possible outcomes per lesson, decided once per run, not guessed from the module name alone:
+
+1. **Supported path**: `runner.html`'s sandbox creates a dedicated `<canvas>` (the `Processing_Canvas`) before Skulpt starts, and — only if the Fork_Engine or an equivalent `.sk` Processing module is adopted per the Engine_Table — passes that canvas to the module exactly as the vendored `processing.sk` expects it to be supplied, so `size`, `frameRate`, `run`, `setup`, `draw` and the mouse handlers drive drawing on it. The Stop control reuses the existing iframe-reload mechanism (same 2-second bound as any other running program, Req 18.3), which also tears down any running Processing draw loop because the whole browsing context reloads.
+2. **Unsupported path**: if the Processing_Canvas cannot be created in the sandbox, or no engine in the Engine_Choice provides the `processing` module (the outside check's own `Processing module: Canvas element not specified` failure on the Stock_Engine is exactly this case today, absent further vendoring), the Lesson is classified `cannot run here` by the same `Fidelity_Classifier` rules used for any other unsupported construct (see "Classifier rules" below), naming `processing` and citing the Engine_Table's measured cause rather than inventing a new error message.
+
+Both outcomes are recorded as one more Engine_Table row (Req 18.6) so the choice between them is traceable to measurement rather than to this design document's assumption.
+
+### Archived image assets (Req 19)
+
+**Extraction already named the gap; this closes it partway, on opt-in only.** `extractLesson` already returns asset names (Req 4.12) without ever fetching an asset. This design adds the asset `url` exactly as written in the capture to the same `assets` entries, still never fetched during extraction:
+
+```ts
+// core/src/types.ts — extends the existing Lesson shape
+export interface AssetReference {
+  name: string;
+  url: string;   // Trinket's own (offline) asset URL, exactly as written in the capture
+}
+
+export interface Lesson {
+  // ...existing fields unchanged...
+  assetNames: string[];                 // kept, for back-compatible call sites
+  assetReferences: AssetReference[];    // new: name + url pairs, same order as assetNames
+}
+```
+
+`assetNames` stays because existing call sites and the existing round-trip property (Property 10) already depend on it; `assetReferences` is additive. The extraction round trip (Property 10) is extended, not replaced, to also generate and compare `assetReferences`.
+
+**Availability text comes from the index, never a new request, unless opted in.** `core/src/fidelity.ts` gains a pure function:
+
+```ts
+export type AssetAvailability = "archived copy available" | "no archived copy found" | "availability unknown";
+
+export function assetAvailability(assetUrl: string, index: IndexSource | null): AssetAvailability;
+```
+
+This only ever consults already-loaded Capture_Index data (never calls `fetch` itself — availability is a property of the *lesson's own* capture entry having been found via the existing `resolveReferences`, not of probing the asset's own Wayback status) so Req 19.3's "no request to determine availability" holds structurally: there is no network-capable code path in this function at all. When Archived_Image_Mode is off, the control simply is not wired to an asset-URL check; when it is on, the Runner's own image-loading (the `<img>` tag's own request, not a function call the design controls) is what hits `web.archive.org`, and that is exactly the one request Req 19.3 carves out as allowed under opt-in.
+
+**Mapping names to archived copies.** `core/src/wayback-url.ts` gains a sibling to the existing capture-URL builder:
+
+```ts
+export function buildAssetImageUrl(timestamp: string, assetUrl: string): string;
+// -> `https://web.archive.org/web/<14-digit-timestamp>im_/<assetUrl>`
+```
+
+This mirrors `build()`'s existing shape (`id_` → `im_`, same timestamp digit-count rule, same "use the URL exactly as stored" rule) rather than inventing a second URL-construction convention, and is the one new pure function the archived-image-mode property below exercises.
+
+**Opt-in flag and the fragment payload.** `FragmentPayload` (defined under Fragment_Codec above) gains two optional fields so old fragments without them still decode:
+
+```ts
+export interface FragmentPayload {
+  // ...existing fields unchanged...
+  assetReferences?: AssetReference[];   // capped: at most 20, each field ≤ 100 code points (existing MAX_ASSET_* caps apply)
+  archivedImageMode?: boolean;          // whether the teacher chose to load archived images; default false when absent
+}
+```
+
+Decoding a fragment with neither field behaves exactly as before (`archivedImageMode` treated as `false`, `assetReferences` as `[]`), so this is backward compatible with fragments already created under the existing scheme version `'1'`; no new version byte is needed because the fields are additive and optional under the same JSON shape `JSON.parse`/`JSON.stringify` already tolerate.
+
+**CSP for opt-in image loading.** `app/csp.ts`'s `buildCsp` already emits `img-src 'self' data:` unconditionally; this design adds exactly one more origin, `web.archive.org`, and only on `runner.html`'s own CSP (not the main app's), and only when Archived_Image_Mode is actually offered as a control (the directive is static per deployment, since CSP cannot be toggled per click — see the documented trade-off below):
+
+```ts
+// app/csp.ts — new, for runner.html specifically
+export function buildRunnerCsp(dev = false): string {
+  const directives = [
+    "default-src 'none'",
+    "script-src 'self'",
+    dev ? "style-src 'self' 'unsafe-inline'" : "style-src 'self'",
+    "img-src 'self' data: https://web.archive.org",
+    "connect-src 'self'",
+    "font-src 'none'",
+    "media-src 'none'",
+    "object-src 'none'",
+    "base-uri 'none'",
+    "form-action 'none'",
+  ];
+  return directives.join('; ');
+}
+```
+
+**Documented trade-off (Req 19.11).** Because a static `<meta http-equiv="Content-Security-Policy">` cannot be swapped at runtime when the visitor flips Archived_Image_Mode on, `runner.html`'s CSP allows `web.archive.org` in `img-src` at all times rather than only while the mode is on for that particular page load; the mode flag itself still gates whether the Runner code ever builds or assigns an `im_/` URL to an `<img>` element, so no image request happens unless the visitor opts in, even though the policy would technically permit one. `docs/runtime-fidelity.md` states this plainly: the CSP is scoped to `web.archive.org` and no other new host, but is not scoped to "only while the toggle is on," and the actual request gate is in application code, not in the CSP. This is also stated in the opt-in control's own description text (Req 19.11's second half).
+
+**Fragment size.** Asset URLs add to `FRAGMENT_LENGTH_LIMIT` pressure on top of the existing provenance fields; the same length check (Req 7.8/7.9) already in `encodeFragment`'s call sites applies unchanged to the larger payload. When the limit is exceeded because of `assetReferences`/`archivedImageMode`, the App falls back to offering the Replacement_URL with those two fields omitted and the mode off (Req 19.13) — one more branch of the existing "report both numbers, don't offer a broken link" behavior, not a new mechanism.
+
+### Classifier rules and the classifier-vs-browser agreement test (Req 17, 20)
+
+`classifyFidelity` (existing, in `core/src/fidelity.ts`) is extended from a `TypeSegment`-only function to one that also looks at the Lesson body, becoming the `Fidelity_Classifier`:
+
+```ts
+export type FidelityClass = "runs" | "runs with notes" | "cannot run here";
+
+export function classifyLessonFidelity(
+  lesson: Lesson,
+  engineChoice: EngineChoice,
+  engineTable: EngineTableFacts,  // which constructs/modules each engine is recorded as rejecting
+): { class: FidelityClass; notes: string[] };
+```
+
+Rules (Req 17.2-17.6, 20.1-20.6 — the two requirements describe the same function, so one rule set satisfies both):
+- No unsupported construct, no missing module, no assets, language is `python`: `runs`.
+- Has assets, or imports an emulated module (`sense_hat`), or contains a construct the Engine_Table records as "runs with a difference" under the selected engine: `runs with notes`, one note per reason.
+- Imports a module, or uses a construct, that no engine in the Engine_Choice runs (per `SKULPT_MISSING_MODULES` or the Engine_Table): `cannot run here`, naming the module/construct.
+- Contains a non-ASCII string literal and the selected engine's Engine_Table row records it as rejected: `cannot run here`, naming the construct.
+- Language is `python3`: capped at `runs with notes` regardless of the above, with the existing Req 6.3 "fidelity is unknown" note always included.
+
+This is a strict superset of the existing `classifyFidelity`; `classifyFidelity` becomes a thin wrapper kept for callers that only have a type segment and no lesson body yet (e.g., before extraction).
+
+**Agreement with the browser.** `tests/core/fidelity-agreement.test.ts` is not a property test: it iterates the fixed, finite Fidelity_Fixture list, looks up each fixture's Observed_Result from the Engine_Table data `docs/runtime-fidelity.md` records (loaded as a small typed JSON/TS table alongside the doc, not re-parsed from prose), computes `classifyLessonFidelity` on the fixture's own source, and asserts agreement under the rule Req 20.8 states (`runs`/`runs with notes` agrees only with "finished normally"; `cannot run here` agrees only with "finished with a failure"). A fixture with no recorded Observed_Result fails the test rather than being skipped (Req 20.9). This is deliberately not PBT: the Observed_Result values are measured facts about specific fixtures in a real browser, not a space to generate over.
+
+### `docs/runtime-fidelity.md`
+
+Consolidates everything measured in this section so no claim floats free of its source: the Engine_Table (Req 16.3), the per-construct Engine_Choice and its citation (Req 16.4), the Sense_HAT_Emulator's exact supported-call list (Req 17.3), the CSP trade-off for Archived_Image_Mode (Req 19.11), and the outside check's seven-lesson counts stated as "one outside check on seven lessons," never as a rate (Req 16.10, echoing the product steering's fidelity rule).
+
+### Testing strategy additions for this section
+
+- **Property tests** (new, added to `tests/core/*.property.test.ts`): Properties 21-25 below.
+- **Unit/example tests**: Sense HAT shim call coverage (supported calls return the fixed Emulated_Values; unsupported calls raise `AttributeError` and are named by `scanSenseHatCalls`); LED matrix cell rendering via DOM property assignment, not `innerHTML`; `buildRunnerCsp` output contains exactly one new origin; Processing canvas creation/Stop-timing against the `processing-sketch.py` fixture, parameterized by whichever engine(s) are shipped; the fixed-fixture classifier/Engine_Table agreement test described above; per-engine regression runs of the existing Requirement 5 example tests.
+- **E2E (`tests/e2e/`, `npm run test:e2e`)**: the Verify_Script (`tests/e2e/verify-runtime-fidelity.ts`) runs every Fidelity_Fixture under every shipped engine in a real browser, writes the Engine_Table data consumed by the agreement test above, and exits non-zero if any fixture did not run (Req 21.5). Its own report-writing step reuses the same "counts sum to total" invariant as Property 23 below, by calling the same pure report-builder the property test exercises — so the e2e script and the property test share one implementation of "did the counts add up," rather than each re-deriving it.
+
 ## Correctness Properties
 
 *A property is a characteristic or behavior that should hold true across all valid executions of a system — essentially, a formal statement about what the system should do. Properties serve as the bridge between human-readable specifications and machine-verifiable correctness guarantees.*
@@ -490,6 +652,36 @@ For any batch of references where exactly one reference's supplied capture text 
 
 **Validates: Requirements 9.6**
 
+### Property 21: Archived image URL has the `im_` capture shape
+
+For any syntactically valid 14-digit timestamp and any asset `url`, `buildAssetImageUrl(timestamp, url)` produces exactly `https://web.archive.org/web/<timestamp>im_/<url>`, with the same timestamp and url text that were passed in, unmodified.
+
+**Validates: Requirements 19.1, 19.6**
+
+### Property 22: Fragment round trip preserves asset references and the image-mode flag
+
+For any `FragmentPayload` that includes `assetReferences` (zero or more name/url pairs, each within the existing length caps) and any boolean `archivedImageMode`, `decodeFragment(encodeFragment(payload))` returns `{ok: true, payload}` with `assetReferences` and `archivedImageMode` deep-equal to the originals, and for any payload that omits both fields, decoding returns `assetReferences: []` and `archivedImageMode: false`.
+
+**Validates: Requirements 7.11, 19.15**
+
+### Property 23: Fidelity classification rules hold for every lesson shape, and the classifier never throws or disagrees with itself
+
+For any `Lesson` built from a generator that independently varies: presence of assets, presence of an emulated-module import (`sense_hat`), presence of a construct the Engine_Table records as "runs with a difference," presence of a module or construct no engine runs, a non-ASCII string literal paired with an engine recorded as rejecting it, and language (`python` vs `python3`), `classifyLessonFidelity` returns exactly one `FidelityClass` consistent with the rules stated in "Classifier rules" above (in particular: any `python3` lesson is never classified `runs`; any lesson with an unsupported module/construct is never classified `runs` or `runs with notes`); calling it twice on the same lesson, engine choice and Engine_Table facts returns the identical class and notes; and for any arbitrary string used as `Lesson` source, the function returns exactly one class without throwing.
+
+**Validates: Requirements 17.1, 20.1, 20.2, 20.3, 20.4, 20.5, 20.6, 20.10, 20.11**
+
+### Property 24: Sense HAT pixel round trip
+
+For any cell coordinate on the 8x8 grid and any colour triple of three integers from 0 to 255, calling `set_pixel` with that triple and then `get_pixel` for the same cell returns the same triple.
+
+**Validates: Requirements 17.10**
+
+### Property 25: Verification report counts always sum to the total
+
+For any list of fixture-run outcomes, each independently `finished normally`, `finished with a failure` or `did not finish`, building the Verify_Script's report from that list yields counts for the three categories that sum to the length of the list.
+
+**Validates: Requirements 21.3**
+
 ### Reflection on property redundancy
 
 Reviewed all properties above for redundancy before finalizing:
@@ -499,6 +691,11 @@ Reviewed all properties above for redundancy before finalizing:
 - Req 7.1, 7.2 (encode/build and decode/load) and 7.10, 7.11 were consolidated: the encode-then-decode round trip (Property 13) already implies that encoding succeeds and decoding recovers the payload; the "never throws" half was split out separately (Property 15) because it is a distinct universal claim (holds even for inputs that are *not* valid encoder output, which the round-trip property by construction never generates).
 - Req 8.6 (provenance fields survive) was folded into Property 13 rather than given its own property, since provenance fields are ordinary fields of `FragmentPayload` and the round trip already covers them.
 - Req 12.1, 12.2, 12.3, 12.4 (various specific rejection shapes) were combined into one property (Property 16) with multiple generator branches rather than four near-identical properties, per the "combine into one more comprehensive property" guidance.
+- Requirements 17 and 20 describe the same `Fidelity_Classifier` function from two angles (17 frames it around Sense HAT/assets/emulated modules, 20 frames it around the browser-agreement check); their shared "exactly one class," "never throws" and "idempotent" criteria (17.1/20.1-20.6, 17.10/20.10, 17.11/20.11) were merged into one property (Property 23) with one generator branch per classification rule, rather than duplicated across two properties.
+- Req 19.1 (asset url returned by the extractor) was not given a standalone property: it is an added field on the existing extraction round-trip generators (Property 10), the same way Req 4.12's asset *names* already are, since "the url round-trips through extraction" is exactly what that property already checks once the generator produces `assetReferences`.
+- Req 7.11 and 19.15 (fragment round trip including the new optional fields) were written as one property (Property 22) that extends Property 13's existing scope rather than restating Property 13's Unicode generators; Property 22 only needs to vary `assetReferences`/`archivedImageMode`, since string-field Unicode coverage is already Property 13's job.
+- Req 18.4 and 18.5 (classify `processing` as `cannot run here` when the canvas or the module is unavailable) were not given a standalone property: they are one more generator branch of the classifier rules property (Property 23) — "a construct/module no engine runs" already covers `processing` without a separate statement.
+- Requirement 20's criteria 7-9 (the fixed-fixture agreement test) were deliberately left out of the property list: they compare a pure function's output against externally measured, non-generated Observed_Result data for a small fixed fixture set, which is an agreement test over fixed data, not a property over generated input (see "Classifier rules and the classifier-vs-browser agreement test" above).
 
 ## Error Handling
 
@@ -525,7 +722,8 @@ User-facing copy is derived from the `kind` discriminant of each typed error, gi
 - Proxy handler HTTP-status and CORS-header checks (Req 12.6, 12.8) with a handful of accepted/rejected example requests, layered on top of the shared allow-list property test.
 - Index builder pure-logic unit tests: "keep newest capture per ID" dedup (Req 10.5) as a small property test over synthetic CDX rows; manifest/shard writer correctness as example tests over a small synthetic row set, checked against the documented index format.
 - Clipboard copy and fallback-field behavior (Req 7.4, 7.5) with a mocked Clipboard API, success and unavailable cases.
+- Sense HAT shim call coverage, LED matrix rendering, `buildRunnerCsp` output, Processing canvas/Stop-timing and the fixed-fixture classifier/Engine_Table agreement test (Req 17, 18, 19.10, 20.7-20.9), as detailed under "Testing strategy additions for this section" above.
 
-**Fixtures** (`tests/fixtures/`): lessons written specifically for this project (never real Trinket content), each wrapped in the `trinketObject` page shape via `wrapLessonInCapturePage` and marked `"__fixture": true` as required by the marker convention above. These back both the example tests and the round-trip property tests' example-based regression cases (minimal counterexamples fast-check finds are added here too).
+**Fixtures** (`tests/fixtures/`, including `tests/fixtures/runtime/` for the Fidelity_Fixtures listed under "Engine selection" above): lessons written specifically for this project (never real Trinket content), each wrapped in the `trinketObject` page shape via `wrapLessonInCapturePage` and marked `"__fixture": true` as required by the marker convention above. These back both the example tests and the round-trip property tests' example-based regression cases (minimal counterexamples fast-check finds are added here too).
 
-**End-to-end check** (`tests/e2e/`, run via `npm run test:e2e`, kept separate from `npm test` per the tech steering): one browser test that pastes a known fixture embed reference into the app, supplies the matching fixture capture text through the Manual adapter, confirms the lesson extracts and the Run control executes it in the Runner producing expected output, and confirms a Replacement_URL is produced and that opening it in a fresh page load (simulating the teacher's pasted replacement) reproduces the same lesson without any network request for lesson data (Req 15.4, 7.2).
+**End-to-end check** (`tests/e2e/`, run via `npm run test:e2e`, kept separate from `npm test` per the tech steering): one browser test that pastes a known fixture embed reference into the app, supplies the matching fixture capture text through the Manual adapter, confirms the lesson extracts and the Run control executes it in the Runner producing expected output, and confirms a Replacement_URL is produced and that opening it in a fresh page load (simulating the teacher's pasted replacement) reproduces the same lesson without any network request for lesson data (Req 15.4, 7.2). `tests/e2e/verify-runtime-fidelity.ts` (Req 21) is a second, separate e2e script: it runs every Fidelity_Fixture under every shipped engine, writes the Engine_Table data and the pass/fail/not-run report described under "Runtime fidelity" above, exits non-zero if any fixture did not run, and never includes real Trinket lesson text in its report (Req 21.8, same marker-scan pattern as Req 14.5).

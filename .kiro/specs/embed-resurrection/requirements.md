@@ -45,6 +45,21 @@ The requirements below do not assume any of the unknown figures.
 - **Index_Builder**: The Node script `scripts/build-index.ts` that builds the Capture_Index from the Wayback CDX API.
 - **IA_Client**: The Node module `scripts/ia-client.ts` that sends requests to the Internet Archive.
 - **Config**: A configuration source outside the source code that holds the Internet Archive contact URL.
+- **Stock_Engine**: Skulpt 1.2.0 as currently vendored in `app/public/vendor/skulpt/`.
+- **Fork_Engine**: The Skulpt fork named `skulpt-dist` version 0.11.1.34 in Trinket's published `COMPONENTS.md` (repository `trinketapp/trinket-oss`, licence CC0-1.0, fork `bower.json` licence MIT), together with `trinketapp/processing.sk` and the Trinket wrapper at `public/js/skulpt/`. The Fork_Engine is a candidate and is not adopted until Requirement 16 is satisfied.
+- **Engine_Choice**: The decision which Skulpt engine (Stock_Engine, Fork_Engine, or each for named lesson types or features) the Runner uses.
+- **Fidelity_Fixture**: A lesson written for this project, wrapped in the `trinketObject` page shape under `tests/fixtures/`, that exercises exactly one construct named in Requirement 16. A Fidelity_Fixture contains no code from any real Trinket lesson.
+- **Engine_Table**: The table in `docs/runtime-fidelity.md` that records, for each Fidelity_Fixture, the observed result under the Stock_Engine and under the Fork_Engine in a real browser.
+- **Fidelity_Class**: Exactly one of `runs`, `runs with notes` or `cannot run here`, predicted for a Lesson by the Fidelity_Classifier.
+- **Fidelity_Classifier**: The component in `core/fidelity.ts` that predicts the Fidelity_Class of a Lesson from its files, language, assets and the Engine_Choice, without running it.
+- **Observed_Result**: The outcome of running a Fidelity_Fixture in a real browser: finished normally, finished with a failure (with the error type and message), or did not finish.
+- **Sense_HAT_Emulator**: The Runner component that supplies the `sense_hat` module, an 8x8 LED matrix shown on the page, and fixed sensor readings.
+- **Emulated_Values**: The fixed default sensor readings returned by the Sense_HAT_Emulator, always labelled "emulated values" in the interface.
+- **Processing_Canvas**: The canvas element that the `processing` module needs, provided inside the Runner sandbox.
+- **Asset_Reference**: One entry of the Lesson `assets` list, holding the asset name and the asset `url` exactly as written in the capture.
+- **Archived_Asset_Copy**: A Wayback capture of an asset at its original asset URL, loadable as an image from `https://web.archive.org/web/<timestamp>im_/<asset-url>`.
+- **Archived_Image_Mode**: An opt-in Runner mode, off by default, in which the Runner maps asset names to Archived_Asset_Copy URLs and loads them as images from `web.archive.org`.
+- **Verify_Script**: The browser verification script `tests/e2e/verify-app.ts`.
 
 ## Requirements
 
@@ -308,6 +323,115 @@ The requirements below do not assume any of the unknown figures.
 5. THE repository SHALL provide a GitHub Actions workflow that runs `npm test` and a workflow that deploys `dist/` to GitHub Pages.
 6. THE App SHALL send no network request to analytics, tracking or language-model services.
 7. THE App SHALL require no account and no sign-in.
+
+### Requirement 16: Choose the Skulpt engine from measurement
+
+**User Story:** As the maintainer, I want the engine choice to follow a recorded browser experiment, so that the Runner uses the engine that runs the most lessons and no claim rests on preference.
+
+Measured background: a check outside the repository ran seven real recovered `python` lessons on the Stock_Engine in headless Chromium. Two finished with a turtle canvas. One drew and then failed with `ValueError: bad color sequence` and ran to the end on Trinket's own Skulpt fork. One failed with `TypeError: addshape() takes 1 positional argument but 2 were given`. One failed with `Processing module: Canvas element not specified`. Two failed with `ImportError: No module named sense_hat`. The Fork_Engine accepted `addshape(name, image)` and rejected a non-ASCII string literal with `SyntaxError: invalid string (possibly contains a unicode character)`.
+
+#### Acceptance Criteria
+
+1. THE repository SHALL contain one Fidelity_Fixture for each of these constructs: a turtle colour argument form that the Fork_Engine accepts and the Stock_Engine rejects (the form found by experiment and recorded in `docs/runtime-fidelity.md`), `addshape` called with an image argument, turtle `onclick` and `onkey` handlers, a `processing` sketch with `setup`, `draw` and mouse handlers, a printed string containing an emoji under Python 2 semantics, and basic `sense_hat` calls (`SenseHat()`, `clear()`, `get_temperature_from_pressure()` and an LED matrix call).
+2. WHEN the engine comparison is run, THE Verify_Script SHALL run every Fidelity_Fixture under the Stock_Engine and under the Fork_Engine in a real browser and SHALL record one Observed_Result for each fixture and engine pair.
+3. THE Engine_Table SHALL list, for every Fidelity_Fixture and engine pair, the Observed_Result with the error type and message when a failure occurred, the engine version and the date of the run.
+4. THE Engine_Choice SHALL follow the Engine_Table, and `docs/runtime-fidelity.md` SHALL state for each Fidelity_Fixture which engine the Runner uses and cite the Engine_Table row that supports the choice.
+5. IF the Fork_Engine fails a Fidelity_Fixture that the Stock_Engine runs, THEN THE Engine_Choice SHALL keep the Stock_Engine for the construct in that fixture or SHALL record the regression in `docs/runtime-fidelity.md` with the reason the Fork_Engine is still used.
+6. WHERE the Fork_Engine is adopted for any construct, THE repository SHALL vendor the Fork_Engine files under `app/public/vendor/` with its licence text, its source repository and its source revision recorded in `THIRD_PARTY_NOTICES.md` in the same form as for the Stock_Engine.
+7. WHERE the Fork_Engine is adopted for any construct, THE Runner SHALL keep multi-file imports between Lesson files, `open()` of Lesson files, `input()` prompting, the Stop control, execution inside the sandboxed iframe, and the absence of third-party requests by default, each behaving as specified in Requirements 5 and 15.
+8. WHERE both engines are shipped, THE Runner SHALL select the engine per Lesson from the Engine_Choice and SHALL show the name and version of the selected engine in the Fidelity_Note.
+9. WHERE the Fork_Engine is adopted, THE Verify_Script SHALL run a fixture for each behaviour listed in criterion 7 under the Fork_Engine and SHALL report each as passed or failed.
+10. THE App SHALL describe the measured counts above (2 of 7 finished, and the five failures) only in documentation, as one outside check on seven lessons, and SHALL not present them as a rate for all lessons.
+
+### Requirement 17: Emulate the Sense HAT
+
+**User Story:** As a teacher with a lesson written for the Trinket Sense HAT emulator, I want the lesson to run with a visible LED matrix, so that I can see what the code does.
+
+#### Acceptance Criteria
+
+1. WHEN a Lesson imports `sense_hat` and the Engine_Choice for that Lesson provides the `sense_hat` module, THE Runner SHALL load the Sense_HAT_Emulator for the run.
+2. WHILE a Lesson that uses the Sense_HAT_Emulator is running or has run, THE Runner SHALL show an 8x8 LED matrix on the page next to the output pane, with each of the 64 cells showing its current colour.
+3. THE Sense_HAT_Emulator SHALL support `SenseHat()`, `clear()`, `set_pixel`, `get_pixel`, `set_pixels`, `get_pixels`, `show_message`, `show_letter`, `get_temperature`, `get_temperature_from_pressure`, `get_humidity` and `get_pressure`, and SHALL record the exact list in `docs/runtime-fidelity.md`.
+4. THE Sense_HAT_Emulator SHALL return the same fixed Emulated_Values for the same sensor call in every run.
+5. WHEN the Sense_HAT_Emulator returns a sensor reading or the LED matrix is shown, THE Runner SHALL label the reading and the matrix "emulated values" in text.
+6. WHEN a Lesson calls a Sense HAT function that the Sense_HAT_Emulator does not support, THE Runner SHALL name that function in the output pane and in the per-lesson fidelity report and SHALL not return an invented value.
+7. WHEN the fidelity report is shown for a Lesson that imports `sense_hat`, THE App SHALL list every unsupported Sense HAT call found in the Lesson source before the run and every unsupported call reached during the run.
+8. IF no engine in the Engine_Choice provides the `sense_hat` module, THEN THE App SHALL classify a Lesson that imports `sense_hat` as `cannot run here` and SHALL state that the emulator is not available, as already required by Requirement 6.11.
+9. THE Sense_HAT_Emulator SHALL render the LED matrix using text assignment and DOM property assignment and SHALL not use `innerHTML`.
+10. FOR ALL colour triples of three integers from 0 to 255 passed to `set_pixel`, `get_pixel` for the same cell SHALL return the same triple (round-trip property).
+
+### Requirement 18: Run or classify Processing sketches
+
+**User Story:** As a teacher with a Processing lesson, I want it to run, or to be told precisely why it cannot, so that I do not wait on a blank page.
+
+Measured background: one real lesson using the `processing` module failed on the Stock_Engine with `Processing module: Canvas element not specified`.
+
+#### Acceptance Criteria
+
+1. WHEN a Lesson imports `processing` and the Engine_Choice for that Lesson provides the `processing` module, THE Runner SHALL create the Processing_Canvas inside the Runner sandbox before the program starts and pass it to the module.
+2. WHEN a Processing sketch calls `size`, `frameRate`, `run`, or defines `setup`, `draw` and mouse handler functions, THE Runner SHALL run the sketch on the Processing_Canvas.
+3. WHEN the visitor activates the Stop control during a Processing sketch, THE Runner SHALL stop the draw loop within 2 seconds.
+4. IF the Processing_Canvas cannot be provided in the sandbox, THEN THE App SHALL classify a Lesson that imports `processing` as `cannot run here` and SHALL show a message naming the `processing` module and stating the cause measured in the Engine_Table.
+5. IF no engine in the Engine_Choice provides the `processing` module, THEN THE App SHALL classify a Lesson that imports `processing` as `cannot run here` and SHALL name the module in the message.
+6. THE Engine_Table SHALL contain the Observed_Result of the `processing` Fidelity_Fixture under each engine.
+
+### Requirement 19: Offer archived image assets on opt-in
+
+**User Story:** As a teacher whose lesson used uploaded images, I want to see which images have an archived copy and choose to load them, so that I decide when my browser contacts the Internet Archive.
+
+Measured background: a real lesson registered turtle shapes from 21 PNG assets, and another used 3 PNG assets. Some of these assets are captured by the Wayback Machine at their original asset URL, and an image element can load such a capture cross-origin without CORS headers.
+
+#### Acceptance Criteria
+
+1. THE Extractor SHALL return for each entry of `assets` the asset name and the asset `url` as written in the capture, and SHALL not fetch any asset.
+2. WHEN a Lesson has Asset_References, THE App SHALL show for each Asset_Reference its name and whether an Archived_Asset_Copy is available, using one of the texts "archived copy available", "no archived copy found" or "availability unknown".
+3. THE App SHALL determine availability only from data already in the Capture_Index and SHALL not request any asset URL or Wayback URL to determine availability unless Archived_Image_Mode is on.
+4. THE Runner SHALL start with Archived_Image_Mode off.
+5. WHEN the visitor activates the control labelled "load archived images from web.archive.org", THE Runner SHALL turn Archived_Image_Mode on for the current Lesson.
+6. WHILE Archived_Image_Mode is on, THE Runner SHALL map each asset name used by the Lesson to `https://web.archive.org/web/<timestamp>im_/<asset-url>` and SHALL load it as an image.
+7. WHILE Archived_Image_Mode is off, THE Runner SHALL send no request to `web.archive.org` or to any asset URL, and SHALL run the Lesson with the asset unavailable.
+8. WHILE Archived_Image_Mode is on, IF an image fails to load, THEN THE Runner SHALL name the asset in the output pane and SHALL continue the program.
+9. THE Replacement_URL SHALL record whether Archived_Image_Mode was chosen, and WHEN the Runner opens a Replacement_URL that records the choice, THE Runner SHALL show the mode as on, show the control to turn it off, and not load any image before the Runner has shown that state.
+10. WHERE Archived_Image_Mode is on, THE Runner page SHALL allow `img-src` for `web.archive.org` only, and SHALL allow no other new image source.
+11. IF the Content Security Policy cannot be limited to `web.archive.org` for Archived_Image_Mode alone, THEN THE App SHALL state the trade-off in `docs/runtime-fidelity.md` and in the control's description text.
+12. WHEN Archived_Image_Mode is on, THE Fragment_Codec output for the Lesson, including the asset URLs and the mode flag, SHALL be checked against the Fragment_Limit as stated in Requirement 7.8.
+13. IF the asset URLs make the encoded fragment exceed the Fragment_Limit, THEN THE App SHALL report the encoded length and the Fragment_Limit and SHALL offer the Replacement_URL without asset URLs and with the mode off.
+14. WHEN the Fidelity_Note lists assets, THE Fidelity_Note SHALL state whether Archived_Image_Mode is on, and SHALL keep the statement from Requirement 6.10 that assets hosted by Trinket are not recovered.
+15. FOR ALL Lessons with Asset_References, encoding then decoding the Lesson with the Fragment_Codec SHALL return the same asset names and asset URLs and the same mode flag (round-trip property).
+16. This requirement replaces the Extractor name-only behaviour of Requirement 4.12 and the no-request statement of Requirement 6.10 only as stated in criteria 1 and 7. All other parts of Requirements 4.12 and 6.10 remain in force.
+
+### Requirement 20: Predict the fidelity class and check it against the browser
+
+**User Story:** As a teacher, I want the predicted fidelity before I run a lesson to match what really happens, so that I can trust the label.
+
+#### Acceptance Criteria
+
+1. WHEN a Lesson is extracted, THE Fidelity_Classifier SHALL assign exactly one Fidelity_Class to the Lesson.
+2. WHEN the Engine_Choice runs the Lesson with no unsupported construct and no assets, THE Fidelity_Classifier SHALL assign `runs`.
+3. WHEN the Lesson has assets, or uses an emulated module (`sense_hat`), or contains a construct recorded in `docs/runtime-fidelity.md` as running with a difference, THE Fidelity_Classifier SHALL assign `runs with notes` and SHALL list each note.
+4. WHEN the Lesson imports a module or uses a construct that no engine in the Engine_Choice runs, THE Fidelity_Classifier SHALL assign `cannot run here` and SHALL name the module or construct.
+5. WHEN the Lesson contains a non-ASCII string literal and the selected engine is recorded in the Engine_Table as rejecting it, THE Fidelity_Classifier SHALL assign `cannot run here` and SHALL name the construct.
+6. WHEN the Lesson language is `python3`, THE Fidelity_Classifier SHALL assign at most `runs with notes` and the note SHALL state that fidelity is unknown, as required by Requirement 6.3.
+7. THE repository SHALL contain a test that, for every Fidelity_Fixture, compares the Fidelity_Class predicted by the Fidelity_Classifier with the Observed_Result recorded by the Verify_Script, and fails when they disagree.
+8. THE agreement test SHALL treat a predicted `runs` or `runs with notes` as agreeing only with an Observed_Result of finished normally, and a predicted `cannot run here` as agreeing only with an Observed_Result of finished with a failure.
+9. IF the Observed_Result for a Fidelity_Fixture is not available, THEN THE agreement test SHALL fail for that fixture and not skip it.
+10. FOR ALL arbitrary Lesson source strings, THE Fidelity_Classifier SHALL return exactly one Fidelity_Class and SHALL not throw an error.
+11. FOR ALL Lessons, THE Fidelity_Classifier SHALL return the same Fidelity_Class and notes when called twice with the same input (idempotence property).
+
+### Requirement 21: Report verification results honestly
+
+**User Story:** As a judge or maintainer, I want the browser verification to report exactly what ran and what failed, so that no claim of recovery rests on anything unrun.
+
+#### Acceptance Criteria
+
+1. THE Verify_Script SHALL cover each Fidelity_Fixture from Requirement 16 in a real browser.
+2. WHEN the Verify_Script finishes, THE Verify_Script SHALL print and write a report that lists, for each fixture and engine, the Observed_Result, the error type and message for each failure, and the Fidelity_Class predicted by the Fidelity_Classifier.
+3. THE Verify_Script report SHALL include the count of fixtures that finished normally, the count that finished with a failure and the count that did not finish, and the three counts SHALL sum to the number of fixtures run.
+4. IF a Fidelity_Fixture fails to run, THEN THE Verify_Script SHALL include it in the report with its failure and SHALL continue with the remaining fixtures.
+5. IF any Fidelity_Fixture is not run, THEN THE Verify_Script SHALL list it as not run and SHALL exit with a non-zero status.
+6. WHEN a Lesson is classified `cannot run here`, THE App SHALL show the Fidelity_Class, the named cause, and the extracted files as read-only text, and SHALL not use the words "recovered", "revived" or "restored" for that Lesson's run.
+7. THE App SHALL not state or imply that any Lesson runs correctly on the basis of a Fidelity_Fixture result, and SHALL state that fixture results describe the fixtures only.
+8. THE Verify_Script report SHALL not contain code or text from any real Trinket lesson.
 
 ## Non-Goals
 

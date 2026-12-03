@@ -41,3 +41,17 @@
 2026-12-03T04:16:36.064Z guard-trinket-capture PreToolUse allowed tool=fs_write path=tests/e2e/verify-app.ts
 2026-12-03T04:16:40.659Z guard-trinket-capture PreToolUse allowed tool=str_replace path=package.json
 2026-12-03T04:25:02.217Z typecheck-on-stop Stop typecheck: PASS
+2026-12-03T04:31:52.240Z guard-trinket-capture PreToolUse allowed tool=str_replace path=.kiro/specs/embed-resurrection/requirements.md
+2026-12-03T04:32:28.052Z guard-trinket-capture PreToolUse allowed tool=str_replace path=.kiro/specs/embed-resurrection/requirements.md
+2026-12-03T04:35:49.019Z guard-trinket-capture PreToolUse allowed tool=str_replace path=.kiro/specs/embed-resurrection/design.md
+2026-12-03T04:36:02.995Z guard-trinket-capture PreToolUse allowed tool=str_replace path=.kiro/specs/embed-resurrection/design.md
+2026-12-03T04:36:07.173Z guard-trinket-capture PreToolUse allowed tool=str_replace path=.kiro/specs/embed-resurrection/design.md
+2026-12-03T04:36:22.072Z guard-trinket-capture PreToolUse allowed tool=str_replace path=.kiro/specs/embed-resurrection/design.md
+2026-12-03T04:36:42.165Z guard-trinket-capture PreToolUse allowed tool=str_replace path=.kiro/specs/embed-resurrection/design.md
+2026-12-03T04:36:51.352Z guard-trinket-capture PreToolUse allowed tool=str_replace path=.kiro/specs/embed-resurrection/design.md
+2026-12-03T04:37:06.601Z guard-trinket-capture PreToolUse allowed tool=str_replace path=.kiro/specs/embed-resurrection/design.md
+2026-12-03T04:37:18.786Z guard-trinket-capture PreToolUse allowed tool=str_replace path=.kiro/specs/embed-resurrection/design.md
+2026-12-03T04:37:30.883Z guard-trinket-capture PreToolUse allowed tool=str_replace path=.kiro/specs/embed-resurrection/design.md
+2026-12-03T04:39:04.531Z guard-trinket-capture PreToolUse allowed tool=str_replace path=.kiro/specs/embed-resurrection/tasks.md
+2026-12-03T04:39:10.879Z guard-trinket-capture PreToolUse allowed tool=str_replace path=.kiro/specs/embed-resurrection/tasks.md
+2026-12-03T04:39:54.131Z typecheck-on-stop Stop typecheck: PASS
