@@ -32,7 +32,7 @@ export interface Scheduler {
 export interface ControllerOptions {
   frame: FrameHandle;
   scheduler?: Scheduler;
-  onState(state: RunnerState, detail?: string): void;
+  onState(state: RunnerState, detail?: string, outcome?: string): void;
 }
 
 export interface RunnerController {
@@ -145,7 +145,8 @@ export function createRunnerController(opts: ControllerOptions): RunnerControlle
       } else if (status.state !== "ready") {
         running = false;
       }
-      onState(status.state, status.detail);
+      if (status.outcome !== undefined) onState(status.state, status.detail, status.outcome);
+      else onState(status.state, status.detail);
     },
 
     isRunning() {

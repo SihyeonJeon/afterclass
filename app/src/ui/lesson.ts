@@ -633,7 +633,13 @@ export function createLessonWorkspace(options: LessonWorkspaceOptions): LessonWo
         const runnerStatus = el(doc, "p", "hint");
         runnerStatus.setAttribute("role", "status");
         if (placed !== undefined) resultBox.append(runnerStatus);
-        else resultBox.append(runnerMount, runnerStatus);
+        else {
+          resultBox.append(runnerMount, runnerStatus);
+          // Bring the new runner into view. The runner's editor used to do this as a side effect (scrollIntoView on
+          // its first tab scrolled this page too); that side effect is gone, so the panel does it on purpose.
+          const reduce = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+          runnerMount.scrollIntoView?.({ behavior: reduce ? "auto" : "smooth", block: "nearest" });
+        }
         runnerHost?.destroy();
         runnerHost = createRunnerHost({
           container: runnerMount,

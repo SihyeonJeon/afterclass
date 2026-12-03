@@ -423,5 +423,8 @@ details.odds h2 { margin-top: 1.25rem; font-size: 1.2rem; }
 .engine-status { font-weight: 700; min-height: 1.55em; }
 .engine-status[data-state="error"] { color: var(--danger); }
 .engine-status[data-state="finished"] { color: var(--haunt-glow); }
-.engine-slot iframe { min-height: 40rem; }
+.engine-outcome { margin: 0.25rem 0 0.5rem; min-height: 4.6em; max-height: 6.2em; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--font-mono, monospace); font-size: 0.9rem; }
+.engine-outcome[data-state="error"] { color: var(--danger); }
+.engine-slot { margin: 0.5rem 0 0; }
+.engine-slot iframe { min-height: 0; height: 20rem; }
 @media (min-width: 56rem) { .engine-column h4 { min-height: 2.6em; } }

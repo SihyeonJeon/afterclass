@@ -128,6 +128,7 @@ export function createEditor(options: EditorOptions = {}): Editor {
   tabList.setAttribute('aria-label', 'Lesson files');
   // Phone width: the tab list scrolls horizontally instead of wrapping or overflowing.
   tabList.style.display = 'flex';
+  tabList.style.position = 'relative'; // the tabs' offsetLeft is measured from the strip
   tabList.style.overflowX = 'auto';
   tabList.style.flexWrap = 'nowrap';
   tabList.style.maxWidth = '100%';
@@ -315,9 +316,12 @@ export function createEditor(options: EditorOptions = {}): Editor {
     const active = views[selected];
     if (active) {
       if (focusTab) active.tab.focus();
-      if (typeof active.tab.scrollIntoView === 'function') {
-        active.tab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-      }
+      // Move only the tab strip. scrollIntoView() on the tab also scrolls the page that holds this frame,
+      // which cancelled the host's own scroll to the two-engines view.
+      const left = active.tab.offsetLeft;
+      const right = left + active.tab.offsetWidth;
+      if (left < tabList.scrollLeft) tabList.scrollLeft = left;
+      else if (right > tabList.scrollLeft + tabList.clientWidth) tabList.scrollLeft = right - tabList.clientWidth;
       syncView(active);
     }
   }
@@ -372,7 +376,10 @@ export function createEditor(options: EditorOptions = {}): Editor {
       v.markedLine = target;
       v.status.textContent = `Line ${target} of ${v.name} is flagged.`;
       const { start, end } = lineRange(text, target);
-      v.area.focus();
+      // A frame that no one has pressed in (the page started the run) can't take focus: the browser logs a
+      // permissions-policy violation. The line is still flagged and selected; focus moves only after a press.
+      const pressed = (globalThis.navigator as Navigator | undefined)?.userActivation?.hasBeenActive;
+      if (pressed !== false) v.area.focus();
       v.area.setSelectionRange(start, end);
       // Scroll the line into view (fixed line height, so this is arithmetic).
       const em = parseFloat(getComputedStyle(v.area).fontSize) || 16;

@@ -6,10 +6,12 @@ Source and issues: https://github.com/SihyeonJeon/afterclass (MIT).
 
 Trinket (trinket.io) shut down on 31 August 2026. Lesson pages, course sites and open textbooks still
 contain `<iframe>` embeds like `https://trinket.io/embed/python/007ce36640`, and those are dead. **{{PRODUCT_NAME}} is a
-static web page for teachers and authors of lesson pages.** Paste a dead embed address, a bare Trinket ID, or a whole page
-of HTML or Markdown. For each embed it says whether the Internet Archive's Wayback Machine kept a capture. For a
-capture it reads the lesson, runs it in your browser (Python and web page lessons) and gives you a replacement to
-paste where the iframe was. The lesson is stored in the link itself: no account, and no server holds it.
+static web page for teachers and authors of lesson pages.** One press on the first screen ("Bring back a real
+worksheet") shows 14 dead embeds of a public worksheet coming back, with the first lesson running, and says how each came
+back in two stages: a capture was found, and the lesson ran again. For your own embeds, paste a dead embed address, a bare
+Trinket ID, or a whole page of HTML or Markdown. For each embed the page says whether the Internet Archive's Wayback
+Machine kept a capture. For a capture it reads the lesson, runs it in your browser (Python and web page lessons) and
+gives you a replacement to paste where the iframe was. The lesson is stored in the link itself: no account, and no server holds it.
 
 For each embed the page reports what it found for that embed: recoverable, not captured, or lookup unavailable.
 
@@ -25,8 +27,9 @@ For each embed the page reports what it found for that embed: recoverable, not c
    page shows the replacement block and the worksheet with its dead iframes replaced. Press a frame to open another
    lesson. **Tilt the board** opens the orientation lesson, runs it and moves Yaw to 90 and then 200, so a lit pixel
    moves round the edge (emulated values). **Run on both engines** runs lesson `89715091e4` on stock Skulpt 1.2.0 and
-   on Trinket's fork side by side: it stops with `TypeError: a float is required` on stock and finishes on the fork,
-   the engine the page chose. The worksheet's text isn't in this repository. Only the 14 addresses and the
+   on Trinket's fork side by side. One line under each engine's status gives the outcome: `Error: TypeError: a float is
+   required (main.py, line 7)` on stock and `Printed: 24` on the fork, the engine the page chose. Both panes fit in a
+   1440x810 window and stack at 390 px. The worksheet's text isn't in this repository. Only the 14 addresses and the
    attribution are (`core/src/worksheet-sample.ts`).
 2. If the proxy or the archive doesn't answer for the first lesson, the page says so, runs the bundled demonstration
    (a lesson written for this project, labelled as such) and offers **Try the real worksheet again**. **Watch the
@@ -78,7 +81,7 @@ can repeat it. Each outside observation names its scope. None of them is a rate 
   page showed the bundled demonstration and named it. One run on one machine against live services. The same script
   also measures where the result sits after the press: at 1440x810 the LED matrix (223 by 223 px) is fully inside the
   viewport with the joystick below it, at 390x844 the matrix is inside the viewport and comes ahead of the code, the
-  strip of the two stages is in view at both sizes, and lit pixels appeared within 2 seconds of the press.
+  strip of the two stages is in view at both sizes, and lit pixels appeared within 2 seconds of the press. For the two-engine view it reads the outcome line under each engine's status (`Error: TypeError: a float is required (main.py, line 7)` on stock, `Printed: 24` on the fork), checks that both whole panes are inside a 1440x810 window and stacked with those lines on top at 390x844, and checks that the console shows no permissions-policy message.
 - **The deployed proxy, one run (`npm run verify:deployed`, 3 December 2026).** The script builds the app with the
   proxy address of `core/src/product.ts`, draws 14 `python` entries from the shipped index with a fixed seed, pastes
   them, presses "Recover all" in headless Chromium and counts. Result: 14 read, 0 failed, 96 seconds. The only
@@ -100,6 +103,12 @@ can repeat it. Each outside observation names its scope. None of them is a rate 
   and 9 of those 41 had a usable capture (HTTP 200 with the lesson object). The 41 aren't a random sample.
   Unknown: how many of the 4,536 public GitHub files containing `trinket.io/embed/python` (search of 3 December
   2026) point to distinct embeds, and how many of those are captured.
+- **The published page, one outside run.** One load at 1440x810 in headless Chromium: one press brought 14 of 14 frames
+  back in 27 seconds with the first lesson running, "Tilt the board" moved the lit pixel at Yaw 90 and 200, and "Run on
+  both engines" showed "error" under Skulpt 1.2.0 and "finished" under Trinket's fork. The run showed one console
+  message, a permissions-policy violation for focus without a press. The stock engine's runner caused it: after an
+  error it focused the flagged line. It now moves focus only after a press in its frame. That run was on the build
+  before this change. One run, one machine; no script here repeats it.
 - **The published site, one run, headless Chromium, taken by the maintainer.** A document with 14 embeds from a public
   worksheet was pasted into the page at the published address. It showed 14 rows, and "Recover all" ended with "14 read,
   0 failed" 31 seconds after the page loaded (the Worker had these captures cached). One of the lessons was opened and
@@ -155,7 +164,7 @@ can repeat it. Each outside observation names its scope. None of them is a rate 
 
 ## How to use it
 
-1. Paste your embeds and choose "Look for these embeds". Each embed gets one status: recoverable, not captured, or
+1. Choose "Paste your own embeds", paste your embeds and choose "Look for these embeds". Each embed gets one status: recoverable, not captured, or
    lookup unavailable.
 2. For a recoverable embed choose "Recover this lesson". The published site asks its fetch proxy for the capture and
    reads the lesson from it. When the proxy fails for that lesson, the page says so and shows the manual step: open the

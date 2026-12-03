@@ -52,6 +52,8 @@ export interface RunnerStatus {
   state: RunnerState;
   /** Short plain text, for example the error line. Optional. */
   detail?: string;
+  /** With "finished" and "error": what the program printed, or the error line. Text only, cut to 500 characters. */
+  outcome?: string;
 }
 
 function isRecord(v: unknown): v is Record<string, unknown> {
@@ -100,15 +102,19 @@ export function parseRunnerStatus(data: unknown): RunnerStatus | null {
       state: state as RunnerState,
     };
     if (detail !== undefined) out.detail = detail.slice(0, 500);
+    const outcome = data["outcome"];
+    if (outcome !== undefined && typeof outcome !== "string") return null;
+    if (outcome !== undefined) out.outcome = outcome.slice(0, 500);
     return out;
   } catch {
     return null;
   }
 }
 
-export function makeStatus(state: RunnerState, detail?: string): RunnerStatus {
+export function makeStatus(state: RunnerState, detail?: string, outcome?: string): RunnerStatus {
   const s: RunnerStatus = { protocol: PROTOCOL, version: PROTOCOL_VERSION, type: "status", state };
   if (detail !== undefined) s.detail = detail;
+  if (outcome !== undefined) s.outcome = outcome;
   return s;
 }
 

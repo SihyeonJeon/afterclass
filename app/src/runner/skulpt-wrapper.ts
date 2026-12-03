@@ -69,8 +69,11 @@ export interface RunnerEnv {
   errorNote?: (error: RunError) => string | undefined;
   /** Shows an in-page prompt, resolves with the entered text. Rejects on cancel. */
   promptForInput(promptText: string): Promise<string>;
-  /** Called with a short description when the run state changes. Optional. */
-  onState?(state: "running" | "finished" | "stopped" | "error"): void;
+  /**
+   * Called when the run state changes. Optional. `outcome` comes with "finished" (what the program printed)
+   * and "error" (the error type, message and place), cut to OUTCOME_CHARS.
+   */
+  onState?(state: "running" | "finished" | "stopped" | "error", outcome?: string): void;
 }
 
 // ---------------------------------------------------------------------------
@@ -276,6 +279,24 @@ export function assetAddress(have: unknown): string {
   return typeof src === "string" && src !== "" ? src : "data:,";
 }
 
+/** Longest outcome line handed to onState. */
+export const OUTCOME_CHARS = 400;
+
+/** The text the program has printed in the current run (program output only, no notes), cut to OUTCOME_CHARS. */
+let printedText = "";
+
+function cutOutcome(text: string): string {
+  const t = text.trim();
+  return t.length > OUTCOME_CHARS ? `${t.slice(0, OUTCOME_CHARS - 1)}…` : t;
+}
+
+/** One line for an error: "TypeError: message (main.py, line 3)". */
+export function errorOutcome(e: RunError): string {
+  const head = e.message !== "" ? `${e.type}: ${e.message}` : e.type;
+  const where = e.file !== null ? ` (${e.file}${e.line !== null ? `, line ${e.line}` : ""})` : "";
+  return cutOutcome(`${head}${where}`);
+}
+
 /** Plain-text rendering of a RunError for the output pane. */
 export function formatRunError(e: RunError): string {
   const where =
@@ -351,6 +372,7 @@ export async function runProgram(
 
   const main = files.find((f) => normalizeReadPath(f.name) === normalizeReadPath(mainFile));
   runEnv.output.clear();
+  printedText = "";
   const notes = runEnv.startNotes?.();
   if (notes !== undefined && notes !== "") runEnv.output.append(notes);
   if (!main) {
@@ -372,7 +394,10 @@ export async function runProgram(
 
   try {
     sk.configure({
-      output: (text: string) => runEnv.output.append(text),
+      output: (text: string) => {
+        if (printedText.length <= OUTCOME_CHARS) printedText += text;
+        runEnv.output.append(text);
+      },
       read: (path: string) => readFileOrThrow(path, files, sk.builtinFiles?.files),
       inputfun: (promptText: unknown) => {
         if (stopRequested) return Promise.reject(new RunStopped());
@@ -429,7 +454,7 @@ export async function runProgram(
     );
     // A Processing sketch ends through its own exit(); if that was the Stop control, say so.
     if (stopRequested) throw new RunStopped();
-    runEnv.onState?.("finished");
+    runEnv.onState?.("finished", cutOutcome(printedText));
     return { status: "ok" };
   } catch (thrown) {
     if (thrown instanceof RunStopped || stopRequested) {
@@ -447,7 +472,7 @@ export async function runProgram(
       // a note must never hide the error itself
     }
     runEnv.output.append(formatRunError(error));
-    runEnv.onState?.("error");
+    runEnv.onState?.("error", errorOutcome(error));
     return { status: "error", error };
   } finally {
     running = false;

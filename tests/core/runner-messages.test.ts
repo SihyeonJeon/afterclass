@@ -60,6 +60,13 @@ describe('parseRunnerStatus', () => {
     expect(parseRunnerStatus(makeStatus('error', 'a'.repeat(900)))?.detail).toHaveLength(500);
   });
 
+  it('carries an outcome line, cut to 500 characters, and rejects a non-text one', () => {
+    expect(parseRunnerStatus(makeStatus('finished', undefined, 'Hello'))?.outcome).toBe('Hello');
+    expect(parseRunnerStatus(makeStatus('error', undefined, 'x'.repeat(900)))?.outcome).toHaveLength(500);
+    expect(parseRunnerStatus(makeStatus('ready'))).not.toHaveProperty('outcome');
+    expect(parseRunnerStatus({ ...base, type: 'status', state: 'error', outcome: 7 })).toBeNull();
+  });
+
   it('rejects bad shapes', () => {
     expect(parseRunnerStatus({ ...base, type: 'status', state: 'exploded' })).toBeNull();
     expect(parseRunnerStatus({ ...base, type: 'status', state: 'ready', detail: 4 })).toBeNull();

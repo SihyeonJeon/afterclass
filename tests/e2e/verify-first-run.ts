@@ -34,6 +34,13 @@ const check = (ok: boolean, what: string): void => {
 };
 
 const WORD_LIMIT = 80;
+/** Console messages about the permissions policy (a frame asking for focus without a press), from every page checked. */
+const policyMessages: string[] = [];
+const watchConsole = (page: Page): void => {
+  page.on("console", (m) => {
+    if (/permissions policy/i.test(m.text())) policyMessages.push(m.text());
+  });
+};
 const SCREENS = process.argv.includes("--screens");
 const SCREENS_DIR = join(ROOT, "docs", "screens");
 const args = process.argv.slice(2);
@@ -225,27 +232,7 @@ async function checkRealWorksheet(page: Page, origin: string): Promise<void> {
   check((await page.locator("#first-run-credit").innerText()).includes("CC BY-SA 4.0"), "the attribution is shown");
 
   // Req 60.5: one real lesson of the sample stops on stock Skulpt and finishes on the fork. One press.
-  await page.locator("#engine-compare-start:not([disabled])").click();
-  const stock = page.locator('.engine-column[data-engine="stock"] .engine-status');
-  const fork = page.locator('.engine-column[data-engine="fork"] .engine-status');
-  await stock.getByText(/^(error|finished)/).waitFor({ timeout: 90_000 });
-  await fork.getByText(/^(error|finished)/).waitFor({ timeout: 90_000 });
-  await page.waitForTimeout(1200);
-  const stockText = await stock.innerText();
-  const forkText = await fork.innerText();
-  const stockOut = await page.frameLocator('.engine-column[data-engine="stock"] iframe').locator("#output").innerText();
-  const forkOut = await page.frameLocator('.engine-column[data-engine="fork"] iframe').locator("#output").innerText();
-  console.log(`Two engines, lesson 89715091e4: stock "${stockText}" with output "${stockOut.replace(/\s+/g, " ").trim()}"; fork "${forkText}" with output "${forkOut.replace(/\s+/g, " ").trim()}"`);
-  check(/^error/.test(stockText) && /TypeError/.test(stockOut), "on stock Skulpt 1.2.0 the lesson stops with a TypeError");
-  check(forkText === "finished" && !/Error/.test(forkOut), "on Trinket's fork the same lesson finishes without an error");
-  check((await inViewport(page, stock)).inside && (await inViewport(page, fork)).inside, "after the one press both engines' outcomes are in view, side by side");
-  const sb = await stock.boundingBox();
-  const fb = await fork.boundingBox();
-  check(sb !== null && fb !== null && fb.x > sb.x && Math.abs(fb.y - sb.y) < 4, "the two columns sit side by side");
-  if (SCREENS) {
-    mkdirSync(SCREENS_DIR, { recursive: true });
-    await page.screenshot({ path: join(SCREENS_DIR, "first-run-two-engines-1440x810.png") });
-  }
+  await checkTwoEngines(page, "1440x810", true);
 
   // Req 60.4: "Tilt the board" opens the orientation lesson, runs it and moves Yaw; the lit pixel moves.
   await page.locator("#tilt-start:not([disabled])").click();
@@ -283,6 +270,45 @@ async function checkRealWorksheet(page: Page, origin: string): Promise<void> {
   check(/emulated/.test(said) && yawBox.inside, "the page labels the values emulated and the Yaw field is in view");
 }
 
+
+/** Both engines on one lesson: outcome lines under each status, panes inside the viewport (side by side wide, stacked narrow). */
+async function checkTwoEngines(page: Page, label: string, wide: boolean): Promise<void> {
+  await page.locator("#engine-compare-start:not([disabled])").click();
+  const stock = page.locator('.engine-column[data-engine="stock"] .engine-status');
+  const fork = page.locator('.engine-column[data-engine="fork"] .engine-status');
+  await stock.getByText(/^(error|finished)/).waitFor({ timeout: 90_000 });
+  await fork.getByText(/^(error|finished)/).waitFor({ timeout: 90_000 });
+  await page.waitForTimeout(1500);
+  const stockText = await stock.innerText();
+  const forkText = await fork.innerText();
+  const stockLine = page.locator('.engine-column[data-engine="stock"] .engine-outcome');
+  const forkLine = page.locator('.engine-column[data-engine="fork"] .engine-outcome');
+  const stockOut = await stockLine.innerText();
+  const forkOut = await forkLine.innerText();
+  console.log(`${label} two engines, lesson 89715091e4: stock "${stockText}" line "${stockOut.replace(/\s+/g, " ").trim()}"; fork "${forkText}" line "${forkOut.replace(/\s+/g, " ").trim()}"`);
+  check(/^error/.test(stockText) && /^Error: .*TypeError/.test(stockOut), `${label}: on stock Skulpt 1.2.0 the line under the status holds the TypeError`);
+  check(forkText === "finished" && /^Printed: \S/.test(forkOut) && !/Error/.test(forkOut), `${label}: on Trinket's fork the line under the status holds what the lesson printed`);
+  const wording = checkWording(`${stockOut}\n${forkOut}`, { strict: true });
+  check(wording.length === 0, `${label}: the outcome lines follow the wording rules${wording.length > 0 ? ` (${wording.join("; ")})` : ""}`);
+  for (const kind of ["stock", "fork"] as const) {
+    const col = page.locator(`.engine-column[data-engine="${kind}"]`);
+    const st = await col.locator(".engine-status").boundingBox();
+    const ol = await col.locator(".engine-outcome").boundingBox();
+    const fr = await col.locator("iframe").boundingBox();
+    check(st !== null && ol !== null && fr !== null && ol.y >= st.y + st.height - 2 && ol.y + ol.height <= fr.y + 2, `${label}: ${kind} outcome line sits right under its status, above the pane`);
+    if (wide) check((await inViewport(page, col)).inside, `${label}: the whole ${kind} pane is inside the viewport (${(await inViewport(page, col)).box})`);
+    else if (kind === "stock") check((await inViewport(page, col.locator(".engine-outcome"))).inside, `${label}: the stock outcome line is inside the viewport without scrolling the panes`);
+  }
+  const sb = await stock.boundingBox();
+  const fb = await fork.boundingBox();
+  if (wide) check(sb !== null && fb !== null && fb.x > sb.x && Math.abs(fb.y - sb.y) < 4, `${label}: the two columns sit side by side`);
+  else check(sb !== null && fb !== null && fb.y > sb.y && Math.abs(fb.x - sb.x) < 4, `${label}: the two columns are stacked, stock first`);
+  if (SCREENS) {
+    mkdirSync(SCREENS_DIR, { recursive: true });
+    await page.screenshot({ path: join(SCREENS_DIR, `first-run-two-engines-${label}.png`) });
+  }
+}
+
 async function checkFallback(browser: import("@playwright/test").Browser, origin: string): Promise<void> {
   const context = await browser.newContext({ viewport: { width: 1440, height: 810 } });
   if (PROXY_URL !== undefined) await context.route(`${new URL(PROXY_URL).origin}/**`, (r) => r.abort("failed"));
@@ -308,14 +334,26 @@ async function main(): Promise<void> {
     for (const [w, h] of [[1440, 810], [390, 844]] as const) {
       const context = await browser.newContext({ viewport: { width: w, height: h } });
       const page = await context.newPage();
+      watchConsole(page);
       await measure(page, served.origin, `${legacy ? "before" : "after"} ${w}x${h}`);
       await context.close();
     }
     if (!legacy) {
       const context = await browser.newContext({ viewport: { width: 1440, height: 810 } });
-      await checkRealWorksheet(await context.newPage(), served.origin);
+      const wp = await context.newPage();
+      watchConsole(wp);
+      await checkRealWorksheet(wp, served.origin);
       await context.close();
+      const narrow = await browser.newContext({ viewport: { width: 390, height: 844 } });
+      const np = await narrow.newPage();
+      watchConsole(np);
+      await np.goto(`${served.origin}/`, { waitUntil: "load" });
+      await np.locator("#first-run-start").click();
+      await np.locator("#first-run-status").getByText(/embeds read from the archive/).waitFor({ timeout: 5 * 60_000 });
+      await checkTwoEngines(np, "390x844", false);
+      await narrow.close();
       await checkFallback(browser, served.origin);
+      check(policyMessages.length === 0, `no permissions-policy message in the console during the runs${policyMessages.length > 0 ? ` (${policyMessages[0]})` : ""}`);
     }
   } finally {
     await browser.close();

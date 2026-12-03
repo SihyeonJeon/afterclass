@@ -53,19 +53,27 @@ export function mountEngineCompare(options: EngineCompareOptions): EngineCompare
     status.setAttribute("role", "status");
     status.className = "engine-status";
     status.textContent = "Starting.";
+    // The outcome line sits right under the status: the error message, or what the program printed.
+    const outcome = doc.createElement("p");
+    outcome.className = "engine-outcome";
+    outcome.textContent = "Waiting for the result.";
     const slot = doc.createElement("div");
     slot.className = "runner-mount frame engine-slot";
     slot.dataset.state = "dead";
-    col.append(h, status, slot);
+    col.append(h, status, outcome, slot);
     columns.append(col);
     const host = createRunnerHost({
       container: slot,
       runnerUrl: `${options.runnerUrl}?engine=${kind}`,
       title: `Lesson ${options.lessonId} on ${ENGINE_LABEL[kind]}`,
-      onState: (state, detail) => {
+      onState: (state, detail, text) => {
         seen[kind] = { state, detail: detail ?? "" };
         status.dataset.state = state;
         status.textContent = `${state}${detail !== undefined && detail !== "" ? `: ${detail}` : ""}`;
+        outcome.dataset.state = state;
+        if (state === "finished") outcome.textContent = text !== undefined && text !== "" ? `Printed: ${text}` : "Printed nothing.";
+        else if (state === "error") outcome.textContent = text !== undefined && text !== "" ? `Error: ${text}` : "The run stopped with an error.";
+        else if (state === "running") outcome.textContent = "Running.";
         if (state === "loaded") {
           slot.dataset.state = "lit";
           host.run();

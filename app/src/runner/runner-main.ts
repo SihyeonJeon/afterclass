@@ -176,11 +176,11 @@ const senseView = createSenseHatView({
 // Messaging with the host page
 // ---------------------------------------------------------------------------
 
-function post(state: RunnerState, detail?: string): void {
+function post(state: RunnerState, detail?: string, outcome?: string): void {
   if (window.parent === window) return;
   // The host origin is unknown to an opaque-origin frame, so the target is "*".
   // Status messages carry no lesson content beyond a short error line.
-  window.parent.postMessage(makeStatus(state, detail), "*");
+  window.parent.postMessage(makeStatus(state, detail, outcome), "*");
 }
 
 function announce(text: string): void {
@@ -596,11 +596,11 @@ function initRuntime(): void {
     assets: (name) => assetLookup?.(name),
     startNotes: () => startNotesText,
     errorNote: (error) => imageFailureNote(imageMode, assetsUsedBy(lessonCode, assetRefs), error, failedImages),
-    onState(state) {
+    onState(state, outcome) {
       const text = STATE_TEXT[state] ?? state;
       setRunState(text);
       announce(text);
-      post(state);
+      post(state, undefined, outcome);
     },
   });
 }

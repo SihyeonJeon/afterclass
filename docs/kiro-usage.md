@@ -491,3 +491,33 @@ Nothing here says how many real lessons run. The measurements on real lessons ar
 `README.md` (seven lessons, 55 captures, one worksheet of 14, ten `html` captures), each with its scope, and the
 archived-image rule rests on one lesson with three assets. Everything else is measured on lessons written for this
 project.
+
+## The session that put each engine's outcome at the top of the two-engine view
+
+**The brief.** An outside run on the published page (one load, 1440x810, headless Chromium) brought 14 of 14 frames back
+in 27 s with the first lesson running, moved the lit pixel at Yaw 90 and 200, and showed "error" under Skulpt 1.2.0 and
+"finished" under the fork. Open: the reason for each outcome sat below the fold of each pane; one console message
+("Permissions policy violation: focus-without-user-activation"); the documents still led with the paste box in places; and
+`verify:published` was to run against the published build.
+
+**What changed.**
+
+- The runner's status message gained an optional `outcome` (text, cut to 500 characters): the error type, message and
+  place on `error`, what the program printed on `finished`. The comparison view shows it in a line right under each
+  status ("Error: TypeError: a float is required (main.py, line 7)", "Printed: 24") and the panes are 20 rem tall, so
+  both fit in 1440x810 and stack at 390 px. `verify:first-run` checks the line, its position above the pane, the
+  window fit at both sizes and the wording.
+- **The console message.** I reproduced it in the repository's Chromium by pressing, waiting for all 14 frames and
+  pressing "Run on both engines", and logged every `focus()` call with its stack. The caller was `markLine` in the
+  stock engine's runner, which focuses the flagged line after an error. A frame the visitor never pressed in can't take
+  focus, so the browser logged the violation. The call now happens only when the frame has had a press
+  (`navigator.userActivation`); the line is still flagged and selected. The check also found a second fault: the
+  editor's tab strip called `scrollIntoView` on the tab, which in Chromium scrolls the page that holds the frame and
+  cancelled the page's own scroll to the two-engine view, leaving the panes half below the window. The strip now
+  scrolls itself. `verify:first-run` fails on any permissions-policy message.
+- The README, the submission and this file now lead with the one press and name the two stages; the paste box is
+  described as one control further down. The screenshots under `docs/screens/` were regenerated; the first screen
+  there was already the one-press page.
+
+What stays unverified: the outside run was on the build before this change, so the fix is checked in the repository's
+Chromium only, not on the published page, until the change is committed and deployed.

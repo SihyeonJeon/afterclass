@@ -21,7 +21,8 @@ export interface RunnerHostOptions {
   title?: string;
   /** Relative URL of the runner page. Resolved against the document, so it works under a sub-path. */
   runnerUrl?: string;
-  onState(state: RunnerState, detail?: string): void;
+  /** `outcome` comes with "finished" and "error" from the Python runner: what was printed, or the error line. */
+  onState(state: RunnerState, detail?: string, outcome?: string): void;
 }
 
 export interface RunnerHost {
