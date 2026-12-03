@@ -603,7 +603,7 @@
     },
     {
       "engine": "fork",
-      "check": "an image that never answers is given up after its time (waited 45097 ms, between 44 and 52 s), the other 20 load, the program runs",
+      "check": "an image that never answers is given up after its time (waited 45094 ms, between 44 and 52 s), the other 20 load, the program runs",
       "passed": true,
       "detail": ""
     },

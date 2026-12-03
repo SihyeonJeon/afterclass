@@ -11,19 +11,21 @@ Scripts in `package.json` (package name `afterclass`):
 
 - `npm install`
 - `npm run dev`: Vite dev server
-- `npm run build`: typecheck + Vite build to `dist/`
+- `npm run build`: typecheck + Vite build to `dist/` (the published configuration: the proxy of `product.ts`)
+- `npm run build:manual`: the same with no proxy (`VITE_PROXY_URL=none`); the offline browser checks use it
 - `npm test`: Vitest, single run (includes fast-check properties)
 - `npm run typecheck`: `tsc --noEmit`
 - `npm run build:index`: build the capture index from the CDX API (slow, run by hand, output committed)
 - `npm run test:e2e`: the single Playwright check (builds first; slow, separate from `npm test`)
 - `npm run verify:runtime`, `npm run verify:app`: browser verification scripts
 - `npm run screens`: screenshots to `docs/screens/`
+- `npm run verify:deployed`: Recover all against the deployed proxy and the live archive (counts only)
 - `npm run build:docs`: write `README.md` from `docs/README.template.md`
 
 ## Capture retrieval: pluggable adapter
 Interface in core; the app picks an adapter at runtime.
-- **Proxy adapter (optional, not deployed for the entry):** a tiny fetch proxy for serverless deployment. It allows only URLs matching `https://web.archive.org/web/<14-digit-timestamp>id_/https://trinket.io/embed/...`. Reject everything else (other hosts, other path shapes, redirects off-host). Neither the CDX endpoint nor raw captures send CORS headers, so the browser cannot fetch them directly; the proxy adds them.
-- **Manual adapter:** the visitor opens the capture in a new tab, then pastes or drops the saved page source. The app must be fully usable with this adapter alone on static hosting. Treat it as the default path.
+- **Proxy adapter (deployed by the maintainer; the address is `PROXY_URL` in `core/src/product.ts`, and a build with `VITE_PROXY_URL=none` has no proxy):** a tiny fetch proxy for serverless deployment. It allows only URLs matching `https://web.archive.org/web/<14-digit-timestamp>id_/https://trinket.io/embed/...`. Reject everything else (other hosts, other path shapes, redirects off-host). Neither the CDX endpoint nor raw captures send CORS headers, so the browser cannot fetch them directly; the proxy adds them.
+- **Manual adapter:** the visitor opens the capture in a new tab, then pastes or drops the saved page source. The app must be fully usable with this adapter alone on static hosting. It is the fallback when the proxy fails for a lesson.
 
 ## Extraction safety
 - Parse the capture as text only. Never execute, `eval`, or inject archived HTML or scripts; never render it in the DOM or an iframe.

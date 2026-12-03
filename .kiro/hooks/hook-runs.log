@@ -584,3 +584,76 @@
 2026-12-03T12:37:37.074Z after-shell PostToolUse changed=2 removed=0 tests=none-related
 2026-12-03T12:37:57.730Z after-shell PostToolUse changed=3 removed=0 tests=none-related
 2026-12-03T12:38:18.050Z typecheck-on-stop Stop typecheck: PASS
+2026-12-03T12:39:18.313Z guard-staged pre-commit allowed staged=83
+2026-12-03T12:43:52.496Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T12:43:55.335Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T12:44:04.136Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T12:44:04.187Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T12:44:06.660Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T12:44:07.708Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T12:44:21.817Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T12:44:26.309Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T12:44:42.606Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T12:44:56.014Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T12:45:15.618Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T12:45:39.969Z after-shell PostToolUse changed=4 removed=0 tests=none-related
+2026-12-03T12:46:02.837Z after-shell PostToolUse FAIL changed=5 removed=0 files=core/src/product.ts,tests/core/proxy-config.test.ts ran=tests/core tests=2 failed | 443 passed (445)
+2026-12-03T12:46:13.374Z after-shell PostToolUse FAIL changed=2 removed=0 files=core/src/proxy-config.ts ran=tests/core/proxy-config.test.ts tests=2 failed | 23 passed (25)
+2026-12-03T12:46:31.377Z after-shell PostToolUse changed=2 removed=0 tests=none-related
+2026-12-03T12:46:45.833Z after-shell PostToolUse FAIL changed=4 removed=0 files=tests/proxy/readme-numbers.test.ts ran=tests/proxy/readme-numbers.test.ts tests=1 failed | 3 passed (4)
+2026-12-03T12:46:54.524Z after-shell PostToolUse FAIL changed=2 removed=0 files=tests/proxy/readme-numbers.test.ts ran=tests/proxy/readme-numbers.test.ts tests=1 failed | 3 passed (4)
+2026-12-03T12:47:01.533Z after-shell PostToolUse pass changed=2 removed=0 files=tests/proxy/readme-numbers.test.ts ran=tests/proxy/readme-numbers.test.ts tests=4 passed (4)
+2026-12-03T12:47:07.610Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T12:47:32.756Z after-shell PostToolUse changed=8 removed=0 tests=no-automatic-target files=tests/e2e/verify-deployed-proxy.ts
+2026-12-03T12:49:24.341Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T12:49:34.148Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T12:49:41.462Z after-shell PostToolUse changed=2 removed=0 tests=none-related
+2026-12-03T12:49:49.085Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T12:49:55.970Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T12:50:03.369Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T12:50:21.658Z after-shell PostToolUse pass changed=2 removed=0 files=app/src/ui/paste.ts ran=tests/app tests=351 passed (351)
+2026-12-03T12:50:38.051Z after-shell PostToolUse pass changed=4 removed=0 files=app/src/ui/paste.ts ran=tests/app tests=351 passed (351)
+2026-12-03T12:50:48.183Z after-shell PostToolUse pass changed=2 removed=0 files=tests/app/paste-note.test.ts ran=tests/app/paste-note.test.ts tests=3 passed (3)
+2026-12-03T12:50:51.913Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T12:50:57.012Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T12:51:27.206Z after-shell PostToolUse pass changed=4 removed=0 files=core/src/proxy-config.ts ran=tests/core/proxy-config.test.ts tests=25 passed (25)
+2026-12-03T12:51:49.658Z after-shell PostToolUse changed=2 removed=0 tests=none-related
+2026-12-03T12:51:58.217Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T12:52:02.818Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T12:52:44.076Z after-shell PostToolUse changed=3 removed=0 tests=none-related
+2026-12-03T12:52:54.245Z after-shell PostToolUse changed=3 removed=0 tests=none-related
+2026-12-03T12:53:17.521Z after-shell PostToolUse changed=2 removed=0 tests=none-related
+2026-12-03T12:53:28.153Z after-shell PostToolUse changed=3 removed=0 tests=none-related
+2026-12-03T12:53:34.967Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T12:53:40.800Z after-shell PostToolUse changed=2 removed=0 tests=none-related
+2026-12-03T12:54:06.953Z after-shell PostToolUse FAIL changed=2 removed=0 files=tests/app/proxy-docs.test.ts ran=tests/app/proxy-docs.test.ts tests=1 failed | 7 passed (8)
+2026-12-03T12:54:22.628Z after-shell PostToolUse FAIL changed=3 removed=0 files=core/src/proxy-config.ts,tests/core/proxy-config.test.ts ran=tests/core/proxy-config.test.ts tests=1 failed | 25 passed (26)
+2026-12-03T12:54:33.451Z after-shell PostToolUse pass changed=5 removed=0 files=tests/core/proxy-config.test.ts ran=tests/core/proxy-config.test.ts tests=26 passed (26)
+2026-12-03T12:54:46.449Z after-shell PostToolUse changed=4 removed=0 tests=no-automatic-target files=tests/e2e/verify-deployed-proxy.ts,tests/e2e/verify-worksheet.ts
+2026-12-03T12:55:16.182Z after-shell PostToolUse changed=2 removed=0 tests=none-related
+2026-12-03T12:55:21.161Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T12:55:27.978Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T12:56:31.034Z guard-trinket-capture PreToolUse allowed tool=fs_write path=docs/kiro-usage.md
+2026-12-03T12:56:39.621Z after-shell PostToolUse changed=2 removed=0 tests=none-related
+2026-12-03T12:56:47.643Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T12:56:54.681Z after-shell PostToolUse changed=4 removed=0 tests=none-related
+2026-12-03T12:56:59.639Z after-shell PostToolUse changed=4 removed=0 tests=none-related
+2026-12-03T12:57:08.880Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T12:57:16.415Z after-shell PostToolUse pass changed=3 removed=0 files=tests/core/proxy-config.test.ts ran=tests/core/proxy-config.test.ts tests=26 passed (26)
+2026-12-03T12:57:20.933Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T12:57:28.783Z after-shell PostToolUse changed=3 removed=0 tests=none-related
+2026-12-03T12:57:34.136Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T13:01:43.077Z after-shell PostToolUse pass changed=13 removed=0 files=core/src/proxy-config.ts ran=tests/core/proxy-config.test.ts tests=26 passed (26)
+2026-12-03T13:04:17.089Z after-shell PostToolUse changed=2 removed=0 tests=none-related
+2026-12-03T13:04:21.061Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T13:05:26.065Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T13:05:34.645Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T13:05:42.386Z after-shell PostToolUse changed=4 removed=0 tests=none-related
+2026-12-03T13:06:11.939Z after-shell PostToolUse changed=2 removed=0 tests=none-related
+2026-12-03T13:06:16.491Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T13:06:26.283Z after-shell PostToolUse changed=3 removed=0 tests=none-related
+2026-12-03T13:07:00.614Z after-shell PostToolUse changed=3 removed=0 tests=none-related
+2026-12-03T13:07:08.724Z after-shell PostToolUse changed=2 removed=0 tests=none-related
+2026-12-03T13:07:11.871Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T13:07:25.326Z after-shell PostToolUse changed=2 removed=0 tests=none-related
+2026-12-03T13:07:45.566Z typecheck-on-stop Stop typecheck: PASS

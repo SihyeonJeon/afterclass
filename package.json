@@ -11,23 +11,25 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build && tsx scripts/build-standalone.ts",
+    "build:manual": "VITE_PROXY_URL=none npm run build",
     "test": "vitest --run",
     "typecheck": "tsc --noEmit",
-    "verify:runtime": "npm run build && tsx tests/e2e/verify-app.ts --runtime",
-    "verify:app": "npm run build && tsx tests/e2e/verify-app.ts",
+    "verify:runtime": "npm run build:manual && tsx tests/e2e/verify-app.ts --runtime",
+    "verify:app": "npm run build:manual && tsx tests/e2e/verify-app.ts",
     "build:index": "tsx scripts/build-index.ts",
-    "test:e2e": "npm run build && playwright test --config tests/e2e/playwright.config.ts",
+    "test:e2e": "npm run build:manual && playwright test --config tests/e2e/playwright.config.ts",
     "proxy:local": "tsx proxy/src/local.ts",
     "proxy:deploy": "npx --yes wrangler deploy --config proxy/wrangler.toml",
-    "screens": "npm run build && tsx tests/e2e/screenshots.ts",
+    "screens": "npm run build:manual && tsx tests/e2e/screenshots.ts",
     "build:docs": "tsx scripts/build-docs.ts",
     "audit:lesson": "tsx tests/e2e/audit-lesson.ts",
     "check:judge-path": "tsx tests/e2e/judge-path.ts",
     "prepare": "tsx scripts/install-git-hook.ts",
-    "verify:types": "npm run build && tsx tests/e2e/verify-types.ts",
-    "verify:board": "npm run build && tsx tests/e2e/verify-board.ts",
+    "verify:types": "npm run build:manual && tsx tests/e2e/verify-types.ts",
+    "verify:board": "npm run build:manual && tsx tests/e2e/verify-board.ts",
     "verify:worksheet": "tsx tests/e2e/verify-worksheet.ts",
-    "verify:inputs": "npm run build && tsx tests/e2e/verify-app.ts --manual"
+    "verify:deployed": "tsx tests/e2e/verify-deployed-proxy.ts",
+    "verify:inputs": "npm run build:manual && tsx tests/e2e/verify-app.ts --manual"
   },
   "dependencies": {
     "fflate": "^0.8.2"

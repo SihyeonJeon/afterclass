@@ -12,7 +12,7 @@ Trinket (trinket.io), a browser coding platform used in classrooms for 13 years,
 - Measured: of 60 embed IDs sampled from public GitHub files, the archive answered for 41, and 9 of those 41 had a usable capture (HTTP 200, lesson object present). Most dead embeds cannot be recovered. The product must say so plainly for each one. Never call the 41 "a random sample".
 
 ## What we build
-Afterclass: a static web app that resurrects dead Trinket embeds. It is submitted on the manual path (open the capture, copy the source, paste it); the fetch proxy stays in the repo as an optional component that is not deployed, and nothing may suggest it is running.
+Afterclass: a static web app that resurrects dead Trinket embeds. The maintainer deployed the fetch proxy in `proxy/` as a Cloudflare Worker; its address is `PROXY_URL` in `core/src/product.ts`, the published site uses it to retrieve captures, and the manual path (open the capture, copy the source, paste it) is the fallback and stays complete. The documents state what the proxy does and keeps from its source, and keep what was observed on the deployed Worker apart from what the source shows.
 
 1. Visitor pastes a dead embed URL, a bare trinket ID, or a chunk of page HTML/Markdown with several embeds.
 2. For each embed, the app checks a prebuilt index of Wayback captures (ID, type, newest pre-shutdown capture timestamp, exact original URL, HTTP status; locations only). For an embed not in the index it asks `archive.org/wayback/available` (the one third-party request the main page makes). It shows exactly one status: **recoverable**, **not captured**, or **lookup unavailable**.

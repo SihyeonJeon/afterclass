@@ -72,6 +72,13 @@ describe("resolveProxyUrl", () => {
     expect(resolveProxyUrl({}, "https://c.example/")).toBe("https://c.example/");
     expect(resolveProxyUrl({ VITE_PROXY_URL: "https://v.example/" }, "https://c.example/")).toBe("https://v.example/");
   });
+  it("`none` builds with no proxy even when the constant is set, and the workflow check refuses it", () => {
+    expect(resolveProxyUrl({ VITE_PROXY_URL: "none" }, "https://c.example/")).toBeUndefined();
+    expect(resolveProxyUrl({ VITE_PROXY_URL: " none " }, "https://c.example/")).toBeUndefined();
+    expect(() => resolveProxyUrl({ VITE_PROXY_URL: "None" }, undefined)).toThrow(/VITE_PROXY_URL/);
+    expect(checkProxyUrl("none", "https://c.example/").ok).toBe(false);
+    expect(checkProxyUrl("none", undefined).line).toMatch(/`none`/);
+  });
   it("throws with the name of the source for a bad value", () => {
     expect(() => resolveProxyUrl({ VITE_PROXY_URL: "http://p.example/" }, undefined)).toThrow(/VITE_PROXY_URL/);
     expect(() => resolveProxyUrl({}, "https://p.example/?a=1")).toThrow(/product\.ts/);
@@ -80,20 +87,25 @@ describe("resolveProxyUrl", () => {
 
 describe("the workflow check (Req 52.1, 52.2)", () => {
   it("passes an empty value as the manual path and a good one with its origin", () => {
-    expect(checkProxyUrl("")).toMatchObject({ ok: true });
-    expect(checkProxyUrl(undefined).line).toMatch(/manual step only/);
+    expect(checkProxyUrl("", undefined)).toMatchObject({ ok: true });
+    expect(checkProxyUrl(undefined, undefined).line).toMatch(/manual step only/);
     expect(checkProxyUrl("https://p.example/x", "https://p.example/x").line).toContain("https://p.example");
   });
   it("fails when the variable and the constant the documents follow disagree", () => {
     expect(checkProxyUrl("https://p.example/", undefined).ok).toBe(false);
-    expect(checkProxyUrl("https://p.example/", "https://q.example/").line).toMatch(/differs from PROXY_URL in core\/src\/product\.ts/);
+    expect(checkProxyUrl("https://p.example/", "https://q.example/").line).toMatch(/^VITE_PROXY_URL differs from PROXY_URL in core\/src\/product\.ts/);
     expect(checkProxyUrl("", "https://q.example/").ok).toBe(true);
+    // An empty variable passes and the line names the address the build will use (Req 58.1).
+    expect(checkProxyUrl("", "https://q.example/x").line).toBe("VITE_PROXY_URL is empty: the build uses https://q.example from PROXY_URL in core/src/product.ts.");
+    expect(checkProxyUrl(undefined, "https://q.example/").line).toContain("https://q.example");
+    // The same address with and without the trailing slash is the same address.
+    expect(checkProxyUrl("https://q.example/", "https://q.example").ok).toBe(true);
   });
   it("fails a bad value with one message, and refuses local http", () => {
     for (const v of ["http://127.0.0.1:8787/", "https://u:p@p.example/", "https://p.example/?k=1"]) {
       const r = checkProxyUrl(v);
       expect(r.ok).toBe(false);
-      expect(r.line).toMatch(/^PROXY_URL is not usable: /);
+      expect(r.line).toMatch(/^VITE_PROXY_URL is not usable: /);
       expect(r.line).not.toContain(":p@");
     }
   });

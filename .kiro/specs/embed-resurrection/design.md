@@ -906,6 +906,14 @@ For any string, `validateProxyUrl` accepts exactly the `https` URLs without cred
 
 **Validates: Requirements 52.2**
 
+## Revision: the deployed proxy (Requirement 58)
+
+`PROXY_URL` in `core/src/product.ts` is the deployed Worker address. `resolveProxyUrl` already takes the build variable first and the constant second, so a build with the variable empty uses the constant; `scripts/check-proxy-url.ts` is changed to say so (`checkProxyUrl(raw, constant)` returns the line "VITE_PROXY_URL is empty: the build uses <origin> from core/src/product.ts" in that case, and still fails when a non-empty variable differs from a set constant). The workflow passes `vars.VITE_PROXY_URL` to both steps. `resolveProxyUrl` returns `undefined` for the build value `none` (a build with no proxy while the constant is set); `checkProxyUrl` refuses it. `proxyBlocks(url)` keeps its two states; the text of the set state says deployed, used by the published site, manual step as fallback. The statement of what the Worker does stays in `proxy/README.md` as prose; `tests/proxy/readme-numbers.test.ts` reads the numbers in it against `PROXY_RATE_LIMIT`, `PROXY_CACHE_SECONDS`, `PROXY_MAX_BODY_BYTES`, `PROXY_MAX_UPSTREAM_IN_FLIGHT` and `PROXY_MAX_REDIRECTS`.
+
+What the code shows about visitors: `worker.ts` passes `CF-Connecting-IP` to the in-memory limiter as the bucket key; the limiter holds `{start, count}` per key in a `Map` and drops expired keys when the map passes 10,000 entries; nothing writes the key to storage and neither file logs. The cache key is the capture URL. The `User-Agent` sent to the archive names the project and `CONTACT_URL` and holds nothing of the caller. The code can't speak for Cloudflare's platform logs or analytics. The deployed Worker answers `Access-Control-Allow-Origin: *`, so `ALLOW_ORIGIN` isn't set on it (an observation of the response, 3 December 2026, not something the source shows).
+
+`scripts/build-docs.ts` also writes `<!-- live-url -->` blocks in `docs/submission.md` (`liveUrlLine` already exists for the README). `tests/e2e/verify-deployed-proxy.ts` builds with the constant, serves `dist/` with the real index, draws 14 `python` entries from it with a seeded generator, pastes their original addresses, presses "Recover all" and records `page.on("request")` for every request outside the page's origin and its response status; then it sends two direct requests (an address outside the archive, an `im_` address). Output is counts and statuses.
+
 ## Error Handling
 
 All `core/` functions use the result-type pattern above (`{ok: true, ...} | {ok: false, error}`) instead of throwing, so every call site in `app/`, `proxy/`, and `scripts/` is required by the type system to handle both branches. The only place exceptions are caught rather than avoided by design is at the outermost boundary of each environment:

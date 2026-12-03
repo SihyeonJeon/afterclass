@@ -1,5 +1,6 @@
 /**
  * Writes README.md from docs/README.template.md: `npm run build:docs`.
+ * The `<!-- live-url -->` block of docs/submission.md is written from LIVE_URL too.
  * Placeholders: {{PRODUCT_NAME}}, {{LIVE_URL_LINE}}, {{INDEX_TOTALS}}, {{CAPTURE_CUTOFF}}, {{ENGINE_TABLE}}.
  * The name and the live address come from core/src/product.ts (the one place they are set); the index
  * totals come from app/public/index/manifest.json and the engine table from docs/engine-table.json,
@@ -46,6 +47,16 @@ export function liveUrlLine(url: string | undefined): string {
   return url === undefined || url === ""
     ? "<!-- live-url -->Live site: not published yet (set `LIVE_URL` in `core/src/product.ts`).<!-- /live-url -->"
     : `<!-- live-url -->Live site: ${url}<!-- /live-url -->`;
+}
+
+/** The live address as text for `docs/submission.md`: the address, or the placeholder that names where to set it. */
+export function liveUrlText(url: string | undefined): string {
+  return url === undefined || url === "" ? "not published yet (set `LIVE_URL` in `core/src/product.ts`, then run `npm run build:docs`)" : url;
+}
+
+/** Replaces the body of the `<!-- live-url -->` marked block of `text` (Req 58.8). */
+export function writeLiveUrlBlock(text: string, url: string | undefined): string {
+  return text.replace(/(<!-- live-url -->)[\s\S]*?(<!-- \/live-url -->)/g, `$1${liveUrlText(url)}$2`);
 }
 
 export function indexTotals(manifest: { entryCount: number; totalsByType?: Record<string, number> }): string {
@@ -101,7 +112,7 @@ if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(resolve(p
   for (const file of PROXY_DOCS) {
     const path = join(REPO_ROOT, file);
     const before = readFileSync(path, "utf8");
-    const after = writeProxyBlocks(before, proxyUrl);
+    const after = writeLiveUrlBlock(writeProxyBlocks(before, proxyUrl), LIVE_URL);
     if (after !== before) writeFileSync(path, after, "utf8");
     console.log(`${after !== before ? "Wrote" : "Unchanged:"} ${file}`);
   }

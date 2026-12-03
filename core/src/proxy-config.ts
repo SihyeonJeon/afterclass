@@ -42,9 +42,17 @@ export function validateProxyUrl(raw: string | undefined, options: { strictHttps
   };
 }
 
+/** The build value that means "no proxy, whatever the constant says". */
+export const NO_PROXY = "none";
+
 /** The configured address: the build variable, else the constant in `product.ts`. Throws on a bad value. */
-export function resolveProxyUrl(env: { VITE_PROXY_URL?: string | undefined }, constant: string | undefined = PRODUCT_PROXY_URL): string | undefined {
+export function resolveProxyUrl(env: { VITE_PROXY_URL?: string | undefined }, ...rest: [constant?: string | undefined]): string | undefined {
+  // An explicit `undefined` means "no constant" (a test, or a build with none); leaving the argument out means the one in product.ts.
+  const constant = rest.length > 0 ? rest[0] : PRODUCT_PROXY_URL;
   const fromEnv = typeof env.VITE_PROXY_URL === "string" && env.VITE_PROXY_URL.trim() !== "" ? env.VITE_PROXY_URL : undefined;
+  // `none` builds with no proxy even when the constant is set: the manual-step-only build, for the browser checks that need it.
+  // The workflow check refuses it, so the published site can't be built this way by accident.
+  if (fromEnv?.trim() === NO_PROXY) return undefined;
   const checked = validateProxyUrl(fromEnv ?? constant);
   if (!checked.ok) throw new Error(`Bad proxy address (${fromEnv !== undefined ? "VITE_PROXY_URL" : "PROXY_URL in core/src/product.ts"}): ${checked.message}`);
   return checked.url;
@@ -77,11 +85,11 @@ export function proxyBlocks(proxyUrl: string | undefined): Record<ProxyBlockName
   }
   const origin = proxyOrigin(proxyUrl);
   return {
-    readme: `\`proxy/\` holds the fetch proxy. This build is configured with a proxy at \`${origin}\` and asks it for captures; when it fails for a lesson, that lesson falls back to the manual step. \`proxy/README.md\` describes the proxy, its limits and how to deploy or remove it.`,
-    submission: `This build is configured with the fetch proxy at ${origin}. A lesson that the proxy can't deliver falls back to the manual step, and the manual step stays available for every lesson.`,
-    usage: `The fetch proxy is deployed at ${origin} and this build uses it; the manual step is the fallback.`,
-    adapter: `| Proxy (deployed) | \`app/src/adapters/proxy.ts\` | Fetches the capture through the fetch proxy at ${origin}. A failure switches that lesson to the Manual adapter and says so. |`,
-    "proxy-readme": `The published Afterclass site is built with the proxy at \`${origin}\`. The manual step is the fallback and stays available.`,
+    readme: `\`proxy/\` holds the fetch proxy, a Cloudflare Worker. **It is deployed at \`${origin}\` and the published site uses it:** the page asks it for the capture of a lesson, and "Recover all" works through a whole worksheet that way. When it fails for a lesson, that lesson falls back to the manual step, which stays available for every lesson. \`proxy/README.md\` says what the Worker fetches, its limit, what it caches and keeps, and how to deploy your own.`,
+    submission: `The fetch proxy in \`proxy/\` is deployed at ${origin} and the published site uses it, so a recoverable lesson needs no copying by hand when the proxy answers. A lesson the proxy can't deliver falls back to the manual step, and the manual step stays available for every lesson.`,
+    usage: `The fetch proxy is deployed at ${origin} and the published site uses it; the manual step is the fallback.`,
+    adapter: `| Proxy (deployed) | \`app/src/adapters/proxy.ts\` | Fetches the capture through the fetch proxy at ${origin}, which the published build is configured with. A failure switches that lesson to the Manual adapter and says so. |`,
+    "proxy-readme": `The published Afterclass site is built with the proxy at \`${origin}\` and uses it. The manual step is the fallback and stays available for every lesson.`,
   };
 }
 

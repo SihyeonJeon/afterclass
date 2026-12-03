@@ -3,14 +3,17 @@
 A small proxy that fetches **one kind of URL**: an Internet Archive capture of a Trinket embed page,
 `https://web.archive.org/web/<14 digits>id_/https://trinket.io/embed/...`. It adds the CORS headers
 the archive does not send, so the app can retrieve a capture without the visitor saving the page by
-hand. **The app does not need it.** Without a proxy the app uses the manual path (open the capture,
-paste or drop the page source) and every feature works.
+hand. The app works without it: with no proxy address, or when the proxy fails for a lesson, the app uses the
+manual path (open the capture, paste or drop the page source), and every feature except "Recover all" still works.
 
 <!-- proxy:proxy-readme -->
-No proxy is deployed for the published Afterclass site, and the site doesn't use one. Nothing in `app/` calls the proxy unless a proxy address is set at build time.
+The published Afterclass site is built with the proxy at `https://afterclass-proxy.ops-a0b.workers.dev` and uses it. The manual step is the fallback and stays available for every lesson.
 <!-- /proxy:proxy-readme -->
 
 ## What it does and refuses
+
+This section and the next are written from `proxy/src/handler.ts`, `proxy/src/worker.ts`, `proxy/wrangler.toml`
+and `core/src/wayback-url.ts`. Nothing below was measured on the deployed Worker unless it says "observed".
 
 | Request | Answer |
 | --- | --- |
@@ -31,7 +34,7 @@ Other properties:
   nothing from the caller: no body, no cookies, no `Authorization`. Redirects are followed by hand, at
   most 3 times, and only to URLs the validator also accepts.
 - **Politeness, as numbers** (constants in `proxy/src/handler.ts` and `core/src/backoff.ts`, checked by
-  `tests/proxy/reach.test.ts`). A client gets at most 30 accepted requests per minute. At most 2 requests to the
+  `tests/proxy/reach.test.ts`). A client gets at most 30 accepted requests per minute (`PROXY_RATE_LIMIT`). At most 2 requests to the
   archive are in flight per instance. One accepted request makes at most 3 attempts upstream (the first and 2
   retries after 502, 503 or 504, with 500 ms then 1 s waits), so one client can cause at most 90 upstream attempts
   per minute in the worst case, and only 30 when the archive answers. A cached capture makes none. The in-memory
@@ -47,6 +50,26 @@ Other properties:
   set, a request whose `Origin` header names another site gets 403 before anything is fetched. This keeps other
   sites from using the proxy through their visitors' browsers. It is not authentication: a request without an
   `Origin` header (curl) is not affected, so the rate limit is what bounds it.
+
+## What it keeps about visitors
+
+From the source:
+
+- **No storage and no log in the code.** Neither `handler.ts` nor `worker.ts` writes to a database, a key-value
+  store, a file or a log, and neither reads a cookie or sets one.
+- **One thing about the caller is read: the address.** `worker.ts` passes the `CF-Connecting-IP` header to the rate
+  limiter as the bucket name. The limiter keeps `{window start, count}` per address in a `Map` in the Worker
+  instance's memory. An entry is dropped when its minute is over and the map holds more than 10,000 entries, or when
+  the instance is recycled. A request with no such header shares one bucket.
+- **The cache key is the capture address**, not anything about the caller. The cached value is the capture text.
+- **What goes to the archive** is a fixed `User-Agent` (project name, version and `CONTACT_URL` if set) and
+  `Accept`. Nothing from the visitor is forwarded.
+- **What the code can't speak for.** Cloudflare runs the Worker and sees every request: its own logs, analytics and
+  network error reports are outside this code. The responses carry a `report-to` header from Cloudflare (observed
+  on 3 December 2026). Anyone who needs a statement about those should read Cloudflare's terms, not this file.
+- **Observed on 3 December 2026:** the deployed Worker answers with `Access-Control-Allow-Origin: *`, so it was
+  deployed without `ALLOW_ORIGIN`. Any site's page may call it from a browser. The per-address limit is what bounds
+  a caller, and a script with no `Origin` header is bounded by it in both cases.
 
 The logic is in `proxy/src/handler.ts` and takes `fetch`, the cache and the limiter as arguments, so the
 tests in `tests/proxy/` run it without a platform.
@@ -72,7 +95,9 @@ To point the app at it: `VITE_PROXY_URL=http://127.0.0.1:8787/ npm run dev`. The
 
 You need a Cloudflare account (the free plan is enough for light use). The repository holds no account
 identifier and no secret: `wrangler login` or the environment variable `CLOUDFLARE_API_TOKEN` names the account.
-**These steps have not been run from this repository.**
+The maintainer runs a Worker at the address in `core/src/product.ts`. This repository doesn't record which of these
+steps were used for it (see the observation above about `ALLOW_ORIGIN`), and a run of them from a clean clone on
+someone else's account hasn't been done.
 
 1. Clone the repository and run `npm ci` (the Worker imports `core/` and `fflate`).
 2. `npx wrangler login`
@@ -86,13 +111,23 @@ identifier and no secret: `wrangler login` or the environment variable `CLOUDFLA
    without `ALLOW_ORIGIN` any site may call the proxy. Wrangler prints the Worker address, for example
    `https://afterclass-proxy.<your-subdomain>.workers.dev`.
 4. Check it with the `curl` lines above and that address: a capture should answer 200 and an off-list address 403.
-5. In the GitHub repository open Settings, Secrets and variables, Actions, Variables, and add `PROXY_URL` with the
-   Worker address. The workflow passes it to the build as `VITE_PROXY_URL` and stops with a message when the value
+5. In the GitHub repository open Settings, Secrets and variables, Actions, Variables, and add `VITE_PROXY_URL` with the
+   Worker address. The workflow passes it to the build under the same name and stops with a message when the value
    is not an `https` address, or has credentials, a query or a fragment.
-6. Set `PROXY_URL` in `core/src/product.ts` to the same address and run `npm run build:docs`, so that the documents
+6. Set `PROXY_URL` (the constant) in `core/src/product.ts` to the same address and run `npm run build:docs`, so that the documents
    say a proxy is configured. The documents follow that constant (`core/src/proxy-config.ts`), and the workflow stops
    when the variable and the constant differ.
 7. Optional: in the Cloudflare dashboard add a rate limiting rule for the Worker route.
 
-To undo it: delete the repository variable, set the constant back to `undefined`, run `npm run build:docs`, and
+An empty `VITE_PROXY_URL` passes the workflow check and the build then uses the constant. To undo it: delete the
+repository variable, set the constant back to `undefined`, run `npm run build:docs`, and
 `npx wrangler delete --config proxy/wrangler.toml`. A build with no proxy address uses the manual step only.
+
+## Checking the deployed Worker from this repository
+
+`npm run verify:deployed` builds the app with the address in `core/src/product.ts`, pastes 14 embeds drawn from the
+shipped index with a fixed seed, presses "Recover all" in headless Chromium, and prints how many were read, how
+many failed, the time taken, and every request the page made outside its own origin with its status. It also sends
+the Worker an address outside the archive and an archived-image address and prints the statuses. It prints counts
+and statuses only and keeps no lesson text. It uses the live Worker and the live archive, so its numbers vary with
+the archive's load; the README says what one run showed.

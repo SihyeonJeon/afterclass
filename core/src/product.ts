@@ -17,9 +17,9 @@ export const PRODUCT_TAGLINE = "Trinket lessons that carry on after the service 
 export const LIVE_URL: string | undefined = undefined;
 
 /**
- * The address of the deployed fetch proxy, or `undefined` while none is deployed. This is the one
- * constant the documents follow (`core/src/proxy-config.ts`). A build can also take the address from
- * the variable `VITE_PROXY_URL`; the variable wins. Set it here after the Worker is deployed, then run
- * `npm run build:docs`.
+ * The address of the deployed fetch proxy (the maintainer's Cloudflare Worker), or `undefined` for a
+ * build with no proxy. This is the one constant the documents follow (`core/src/proxy-config.ts`). A
+ * build can also take the address from the variable `VITE_PROXY_URL`; the variable wins, and the
+ * workflow stops when it differs from this constant. After a change here, run `npm run build:docs`.
  */
-export const PROXY_URL: string | undefined = undefined;
+export const PROXY_URL: string | undefined = "https://afterclass-proxy.ops-a0b.workers.dev";

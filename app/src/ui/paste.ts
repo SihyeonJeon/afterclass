@@ -4,6 +4,8 @@
  * is built with createElement so a DOM stub or jsdom can drive it.
  */
 
+import { PROXY_URL } from "../config";
+
 /**
  * Sample input. Two of the IDs are real embeds that are in the shipped index (locations only,
  * no lesson text is stored); the third, deadbeef01, is made up and is not in the index, so it
@@ -19,6 +21,19 @@ export const SAMPLE_TEXT = [
 /** Said beside the paste box (Req 25.7). It is the page's only third-party request. */
 export const LIVE_CHECK_NOTE =
   "Embeds are looked up in an index shipped with this page. For an embed that isn't in it, this page asks archive.org (https://archive.org/wayback/available) whether it has a capture. That request is the only third-party request this page makes. It sends the embed address and no cookies.";
+
+/**
+ * The note for a build with a fetch proxy address (Req 58.11): the same sentence, limited to the time before
+ * a lesson is recovered, and one more that says where a recovered lesson's capture is asked for.
+ */
+export function liveCheckNote(proxyUrl: string | undefined): string {
+  if (proxyUrl === undefined) return LIVE_CHECK_NOTE;
+  const origin = new URL(proxyUrl).origin;
+  return (
+    LIVE_CHECK_NOTE.replace("is the only third-party request this page makes.", "is the only third-party request this page makes before you recover a lesson.") +
+    ` To read a lesson's capture, this page asks the fetch proxy at ${origin}, which fetches it from the Internet Archive. The proxy receives the capture address and, as any server does, your IP address. If it fails, you can bring the capture by hand.`
+  );
+}
 
 export interface PasteOptions {
   /** Called with the current text when the visitor asks to look for embeds. */
@@ -52,7 +67,7 @@ export function mountPaste(root: HTMLElement, options: PasteOptions): PasteHandl
   const liveNote = doc.createElement("p");
   liveNote.className = "hint";
   liveNote.id = "live-check-note";
-  liveNote.textContent = LIVE_CHECK_NOTE;
+  liveNote.textContent = liveCheckNote(PROXY_URL);
 
   const input = doc.createElement("textarea");
   input.id = "paste-input";

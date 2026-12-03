@@ -16,9 +16,9 @@ plain text. An adapter never throws for an expected failure and never executes o
 
 | Adapter | File | What it does |
 | --- | --- | --- |
-| Manual (default) | `app/src/adapters/manual.ts` | The visitor opens the capture link, copies the page source and pastes or drops it (5 MB limit). Works on static hosting with nothing else. |
+| Manual (always available) | `app/src/adapters/manual.ts` | The visitor opens the capture link, copies the page source and pastes or drops it (5 MB limit). Works on static hosting with nothing else. |
 <!-- proxy:adapter -->
-| Proxy (optional, not deployed) | `app/src/adapters/proxy.ts` | Would fetch the capture through the fetch proxy in `proxy/`. Active only in a build with `VITE_PROXY_URL` (or `PROXY_URL` in `core/src/product.ts`) set; this build has none. A failure switches that lesson to the Manual adapter and says so. |
+| Proxy (deployed) | `app/src/adapters/proxy.ts` | Fetches the capture through the fetch proxy at https://afterclass-proxy.ops-a0b.workers.dev, which the published build is configured with. A failure switches that lesson to the Manual adapter and says so. |
 <!-- /proxy:adapter -->
 | Bundled | `app/src/adapters/demo.ts` | Reads `demo/capture.html`, shipped with the page, for the demonstration only. No archive request. |
 

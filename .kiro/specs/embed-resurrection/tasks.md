@@ -811,6 +811,26 @@ Conventions for every task:
 
 - [x] 73. Final checkpoint for tasks 68 to 72: `npm test`, `npm run typecheck`, `npm run build`, `npm run verify:runtime`, `npm run verify:app`, `npm run verify:types`, `npm run test:e2e`, `npm run screens`, each after the last edit
 
+- [x] 74. The deployed proxy (Requirement 58)
+  - [x] 74.1 Workflow and `check-proxy-url.ts` read `VITE_PROXY_URL`; the line says what the build uses; tests
+    - _Requirements: 58.1, 52.1_
+  - [x] 74.2 `PROXY_URL` set in `core/src/product.ts`; `proxyBlocks` text for the set state; `npm run build:docs`
+    - _Requirements: 58.2, 58.3_
+  - [x] 74.3 `proxy/README.md`: what the Worker does and keeps; test of its numbers against the constants
+    - _Requirements: 58.4, 58.5_
+  - [x] 74.4 `tests/e2e/verify-deployed-proxy.ts` and `npm run verify:deployed`; run it
+    - _Requirements: 58.7_
+  - [x] 74.7 `liveCheckNote(proxyUrl)` in `app/src/ui/paste.ts`; test of both states
+    - _Requirements: 58.10_
+  - [x] 74.8 `VITE_PROXY_URL=none` for a manual-only build; the browser checks that need that build use it
+    - _Requirements: 58.11_
+  - [x] 74.5 `live-url` block in `docs/submission.md`; test; no commit identifiers or session counts test
+    - _Requirements: 58.8, 58.9_
+  - [x] 74.6 Read README, submission and kiro-usage as a judge; outside observation text; `docs/kiro-usage.md` for this session; `structure.md`
+    - _Requirements: 58.6, 58.9, 58.12_
+
+- [x] 75. Final checkpoint for task 74: `npm test`, `npm run typecheck`, `npm run build`, `npm run verify:app`, `npm run verify:worksheet`, `npm run verify:deployed`, `npm run test:e2e`, each after the last edit
+
 ## Notes
 
 - Tasks marked with `*` are optional and can be skipped for a faster MVP. Task 6.5 (length measurement) and task 10.2 (fixture scan) are not optional because the requirements name them.

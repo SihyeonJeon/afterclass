@@ -69,7 +69,7 @@ scripts/               Node build scripts
   config.ts            contact URL (env or gitignored file), User-Agent
   build-standalone.ts  after vite build: writes dist/standalone/template.html (the runner, both engines and one lesson placeholder in one file)
   standalone-parts.ts  the page policy and the fork script list, importable by tests
-  check-proxy-url.ts   workflow check of the PROXY_URL variable (https, no credentials, agrees with product.ts)
+  check-proxy-url.ts   workflow check of the VITE_PROXY_URL variable (https, no credentials, agrees with product.ts; empty means the constant)
   build-index.ts       CDX crawl -> app/public/index/ (manifest + shards)
   ia-client.ts         polite client: User-Agent, 2 concurrent, backoff, disk cache
   .cache/              gitignored response cache
@@ -93,6 +93,7 @@ tests/
                        audit-lesson.ts (evidence for the fidelity auditor agent), judge-path.ts (for the release checker agent),
                        verify-board.ts (board beside the code at 1280x800 and 390x844, Sense HAT controls; npm run verify:board),
                        verify-worksheet.ts (Recover all through proxy/src/local.ts with a fixture archive; npm run verify:worksheet),
+                       verify-deployed-proxy.ts (Recover all against the deployed Worker and the live archive, 14 indexed embeds, counts only; npm run verify:deployed),
                        screenshots.ts (docs/screens/), serve-dist.ts, verify-app.ts (paste -> recover -> run -> replacement link; --manual: every input kind, wrong inputs, keys per platform, the bookmark),
                        verify-app.ts --runtime (engine table, Runner rows, regression checks)
 docs/                  html-lessons.md (the html runner and its security position), submission.md (Devpost text), kiro-usage.md (how Kiro was used), kiro/ (real outputs of the agents and the MCP session), README.template.md, screens/, encoding scheme, adapter contract, index format, index-build totals, fidelity notes

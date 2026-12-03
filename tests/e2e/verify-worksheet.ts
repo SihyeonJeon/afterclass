@@ -1,12 +1,12 @@
 /**
  * Checks "Recover all" and the worksheet block (Req 56) in a real browser: `npm run verify:worksheet`.
  *
- * 1. The build with no proxy address (the submitted build): the count is shown, "Recover all" does not exist.
+ * 1. The build with no proxy address (VITE_PROXY_URL=none, since core/src/product.ts now holds one): the count is shown, "Recover all" does not exist.
  * 2. A build with VITE_PROXY_URL pointing at `proxy/src/local.ts` (the real handler), whose upstream
  *    `fetch` is replaced by the fixture captures, so nothing reaches the archive. It pastes a Markdown
  *    worksheet with iframes, and checks one request at a time, the pause, the block, the rewritten
  *    document, a failure, and Cancel.
- * Rebuilds the no-proxy build at the end, so dist/ is the submitted build again.
+ * Rebuilds the no-proxy build at the end, so dist/ is the manual-only build the other checks use.
  */
 
 import { execSync } from "node:child_process";
@@ -45,7 +45,7 @@ async function main(): Promise<void> {
   const browser = await chromium.launch();
   try {
     // 1. No proxy address.
-    build("");
+    build("none");
     let served = await serveDist({ indexDir: join(ROOT, "tests", "fixtures", "index") });
     let page = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
     await page.goto(`${served.origin}/`);
@@ -138,7 +138,7 @@ async function main(): Promise<void> {
     }
   } finally {
     await browser.close();
-    build(""); // dist/ is the submitted build again
+    build("none"); // dist/ is the manual-only build again (what the other browser checks use)
   }
   if (failures.length > 0) {
     console.error(`\n${failures.length} check(s) failed:\n- ${failures.join("\n- ")}`);

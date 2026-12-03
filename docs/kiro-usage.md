@@ -1,37 +1,38 @@
 # How Kiro was used to build Afterclass
 
 This is written for the hackathon judges. It says what was done with Kiro, what the repository shows about it,
-and what didn't work. Each number names the file it comes from. Where a fact comes only from the record of the
-sessions I was given, and not from a file in this repository, the text says so.
+and what didn't work. Each number names the command or file it comes from. Where a fact comes only from the record
+of the sessions I was given, and not from a file in this repository, the text says so. It has no session count and no
+commit list on purpose: both change with every session, and `git log` is the record.
 
 ## The short version
 
 - The whole repository was written by Kiro's agent through the Kiro CLI: steering, spec, code, tests, hooks and
-  docs. The session record says fifteen sessions including this one (two of them resumed after an outside
-  interruption), each started from a written brief, with nothing hand edited. Kiro didn't commit. Commits were made after each session's results were re-run (`npm test`, typecheck,
-  build). Git has 11 commits for that day (`git log`, 12:22 to 16:33 JST). Sessions and commits don't match one to one.
+  docs. Every session started from a written brief, with nothing hand edited. Some sessions were killed from outside
+  and resumed. Kiro didn't commit. The maintainer committed after re-running the results (`npm test`, typecheck, build).
 - Steering first (`product.md`, `tech.md`, `structure.md`), then the spec in spec mode (requirements, then design with
   correctness properties, then tasks). Later groups of requirements were added to the same spec before each
   implementation.
 - After each session the build was checked outside the repository against real Wayback captures that aren't in the
   tree. The next brief gave Kiro the observed result without lesson text. This is where most of the real defects came
   from, and none of them were found by the test suites.
-- Hooks, two custom agents and one MCP server exist. The agents and the MCP server were added and run in the last
-  session (the one that wrote this file); their real output is in `docs/kiro/`.
+- Hooks, two custom agents and one MCP server exist. Their real output is in `docs/kiro/` and `.kiro/hooks/hook-runs.log`.
 
 ## What the repository shows, in numbers
 
-| What | Number | Where |
+Each row can be recomputed with the command in the last column, run from the repository root.
+
+| What | Number | Command |
 | --- | --- | --- |
-| Spec requirements | 39 | `.kiro/specs/embed-resurrection/requirements.md` (15 in the first commit `69315a4`) |
-| Correctness properties in the design | 25 | `design.md` ("Property 1" to "Property 25") |
-| Tasks (checkboxes, all ticked) | 190 | `tasks.md` (top-level tasks 1 to 49) |
-| Commits that changed the spec | 10 of 11 | `git log -- .kiro/specs` |
-| Tests | 604 in 54 files | `npm test`, last run in this session |
-| Browser assertions on the built app | 317 | `npm run verify:app` |
-| Browser regression checks per engine and for images | 51 | `npm run verify:runtime`, `docs/runtime-fidelity.md` |
-| Fidelity fixtures | 10 (20 engine runs) | `docs/runtime-fidelity.md`, `docs/engine-table.json` |
-| Hook log lines | 82 | `.kiro/hooks/hook-runs.log` |
+| Spec requirements | 58 | `grep -c '^### Requirement' .kiro/specs/embed-resurrection/requirements.md` |
+| Correctness properties in the design | 32 | `grep -c '^### Property' .kiro/specs/embed-resurrection/design.md` |
+| Numbered sub-tasks in the task list | 239 | `grep -c '^\s*- \[.\] [0-9]*\.[0-9]* ' .kiro/specs/embed-resurrection/tasks.md` |
+| Tests | 941 in 76 files | `npm test` |
+| Browser assertions on the built app | 445 | `npm run verify:app` |
+| Browser checks of html lessons and files-only types | 142 | `npm run verify:types` |
+| Browser checks of the board and Sense HAT controls | 41 | `npm run verify:board` |
+| Browser checks of Recover all (local proxy, fixture archive) | 17 | `npm run verify:worksheet` |
+| Fidelity fixtures | 16 (32 engine runs) | `npm run verify:runtime`, `docs/engine-table.json` |
 
 ## How the conversation with Kiro was structured
 
@@ -40,82 +41,64 @@ sessions I was given, and not from a file in this repository, the text says so.
    (60 sampled, 41 answered, 9 usable). `tech.md` holds the stack, the capture adapter design, extraction safety and the
    Internet Archive politeness rules. `structure.md` holds the folder layout and the dependency direction.
 2. **Spec.** `requirements.md` (user stories and numbered acceptance criteria), `design.md` (components, correctness
-   properties), `tasks.md` (tasks that point at requirement numbers). The first commit holds all three
-   (`69315a4`: 1,199 lines in the spec folder). Runtime fidelity was added to the spec in its own commit (`b50b9ec`,
-   requirements 16 to 21) before any of its code (`d2f5b25`, `010adcf`).
+   properties), `tasks.md` (tasks that point at requirement numbers). Runtime fidelity was added to the spec in its own
+   commit, with its requirements, before any of its code.
 3. **Briefs.** Each session started from a written brief. After the first sessions the brief included an observed
    result from the outside check, for example "the first extractor read 0 of 7 real captures".
 4. **Verification between sessions.** The tests Kiro wrote were re-run, then the build was tried on real captures
    outside the tree.
 
-### Episodes, with their numbers
+### Episodes
 
 - **The extractor read the wrong page shape.** The first extractor passed its tests and read 0 of 7 real captures
   (`docs/pbt-findings.md`: five returned `malformed-json`, two `invalid-shape`). The page shape had been guessed, and
   every generator was built from the same guess. The session record gives 48 passing tests at that point; no file in
-  the repository holds that count. The fix is in `d94f54f` (spec: 78 lines changed).
+  the repository holds that count. The fix changed the extractor, the generators, two properties and the spec together.
 - **Engine choice by measurement.** The same seven real `python` lessons were run through the built Runner after
   each of four builds (`docs/runtime-fidelity.md`, "The same seven lessons, four times"). The count that finished
-  moved 2, 4, 5, 6:
-
-  | Build | Finished of 7 | What changed |
-  | --- | --- | --- |
-  | first runner (stock Skulpt 1.2.0) | 2 | two turtle lessons |
-  | engine choice and Sense HAT emulator | 4 | both Sense HAT lessons |
-  | `python` defaults to Trinket's fork | 5 | the turtle lesson that uses colour integers from 0 to 255 |
-  | archived images with measured limits (build ab5882a) | 6 | the Processing sketch: 3 of 3 images loaded from the latest capture, the sketch ran and drew its background |
-
-  The seventh stops on its own circular import (a sibling module imports `main` and a name is used before it is
-  defined). With archived image mode on, its 21 images got no image capture from the archive on any attempt. It is one
-  convenience sample of seven lessons of type `python`, not a rate. The checks of the middle builds aren't recorded in
-  files, because lesson text must not be kept here; the counts come from the briefs and the session record.
-- **A random sample from the index (build a41aa12).** After the seven-lesson history, 55 captures were drawn at random
-  from the shipped index (40 `python`, 15 `python3`), fetched one at a time and run for 15 seconds with archived images
-  off, outside the repository. All 55 held a lesson. `python`: 19 finished, 8 were still running, 4 were classed
-  "cannot run here", 6 stopped with a syntax error and 3 with a `NameError`. `python3`: 5 finished, 4 "cannot run
-  here", 4 syntax errors, 1 `NameError`, 1 `NotImplementedError`. Causes found: Python 2 print statements and
-  `raw_input` (the Runner chose the language flags differently from Trinket's `wrapper.js`), `code` not entity-decoded
-  (a wrong statement in the brief, see `docs/pbt-findings.md`), an unbounded output pane (1,047,606 characters in 15
-  seconds), and three lessons too long for a link. The fixes were written in one session from a brief that gave the
-  causes, so the session record, not a file, holds the order of the work.
-- **The same 55 captures on build fa036f3.** Run again outside the repository with the same method. `python`: 25
-  finished (19 before), 9 still running (8), 4 "cannot run here" (4), 0 syntax errors (6), 2 `NameError`s (3).
-  `python3` didn't change on any row (5 finished, 4 "cannot run here", 4 syntax errors, 1 `NameError`, 1
-  `NotImplementedError`). Seven lessons changed: six now finish and one now starts and was still running at 15
-  seconds. The two remaining `python` `NameError`s are undefined names in the lessons. Of the four `python3` syntax
-  errors, three lessons begin with a bare web address on line 1 and one has an unfinished assignment. The original
-  seven lessons are unchanged. One random sample, measured twice, on one machine. "Finished" means the program ended
-  without an error within 15 seconds, not that its output matches Trinket's (`docs/runtime-fidelity.md`).
-- **HTML lessons (spec first, no spec-task sub-agent).** Requirements 48 to 51, the design and tasks 61 to 67 were
-  written before the code, and the code was written in the session itself. Two things in the spec changed after the
-  browser check ran. A frame made from `srcdoc`, `data:` or `blob:` inherits the policy of the page that holds it, so
-  the lesson frame had to be a real page (measured before the spec was written, and kept as requirement 49.4). The
-  draft of requirement 49.6 said that a script setting its own frame's address could not be stopped. The first run of
-  `npm run verify:types` found that the request wasn't made, because the page that holds the frame sets
-  `frame-src 'self'`. A control (the same frame held by a page with no `frame-src`) made the request. The
-  requirement, the design and `docs/html-lessons.md` were changed to say so. This is measured in one browser.
+  moved 2, 4, 5, 6: two turtle lessons on the first runner (stock Skulpt 1.2.0); both Sense HAT lessons after the
+  engine choice and the emulator; the turtle lesson that uses colour integers from 0 to 255 after `python` defaulted
+  to Trinket's fork; the Processing sketch after archived images got measured limits (3 of 3 images loaded from the
+  latest capture). The seventh stops on its own circular import. It is one convenience sample of seven lessons, not a
+  rate, and the checks of the middle builds aren't recorded in files, because lesson text must not be kept here.
+- **A random sample from the index, measured twice.** 55 captures were drawn at random from the shipped index (40
+  `python`, 15 `python3`), fetched one at a time and run for 15 seconds with archived images off, outside the repository.
+  The first run found Python 2 print statements and `raw_input` (the Runner chose the language flags differently from
+  Trinket's `wrapper.js`), `code` not entity-decoded (a wrong statement in the brief, see `docs/pbt-findings.md`), an
+  unbounded output pane (1,047,606 characters in 15 seconds) and three lessons too long for a link. After the fixes,
+  `python` went from 19 to 25 finished and from 6 syntax errors to none; `python3` didn't change. The numbers and their
+  scope are in `README.md`, "Outside observations".
+- **HTML lessons (spec first, no spec-task sub-agent).** The requirements, the design and the tasks were written before
+  the code, and the code was written in the session itself. Two things in the spec changed after the browser check ran.
+  A frame made from `srcdoc`, `data:` or `blob:` inherits the policy of the page that holds it, so the lesson frame had
+  to be a real page (measured before the spec was written, and kept as requirement 49.4). The draft of requirement 49.6
+  said that a script setting its own frame's address could not be stopped. The first run of `npm run verify:types` found
+  that the request wasn't made, because the page that holds the frame sets `frame-src 'self'`. A control (the same
+  frame held by a page with no `frame-src`) made the request. The requirement, the design and `docs/html-lessons.md`
+  were changed to say so. This is measured in one browser.
 - **The 100-character asset limit.** The codec dropped every asset address longer than 100 characters, and every real
-  address is 133 characters, so no image was ever requested (`docs/fragment-encoding.md`, build f087503 note).
+  address is 133 characters, so no image was ever requested (`docs/fragment-encoding.md`).
 - **24-character IDs.** The index build showed 6,021 distinct 24-character IDs that the parser could not read. After
   the fix the index went from 9,478 to 15,499 entries (`docs/index-build.md`, "Totals").
-- **Archived images (an earlier session).** An outside check of build c5f3112 found that the archive's nearest capture of an
-  asset can be an HTTP 500 page, so the first rule ("nearest to the lesson") was wrong. The runner now tries the latest
-  capture, then the lesson's date, then the shutdown date, and it loads every asset in the list
-  (`docs/runtime-fidelity.md`, "Which archived copy of an image is used").
-
-- **Archived image limits (this session).** An outside check of build 0add28f, with a real Processing lesson of three
-  assets, saw the request for each image end in `net::ERR_ABORTED` after the archive had redirected to a good capture.
-  The first build gave up on any attempt after 8 s. A probe page written for this (`tests/e2e/archive-timing.ts`)
-  loaded 27 public images through the archive at 1, 3 and 6 at a time: 2.5 to 16.9 s each, with no clear rise from 1 to
-  6. Abandoning at 8 s reproduced the abort. The page can't see whether data is arriving (Resource Timing reports 0 and
-  `fetch` is refused), so the limits became fixed: 30 s per attempt, 45 s per asset. After the first 3 assets fail on
-  every attempt, the Runner now asks before trying the rest. The numbers are in `docs/runtime-fidelity.md`,
-  "Measured archive times". The probe's own first run used invented file names, so most of its requests went to
-  captures that don't exist; the second run used images found with the availability API.
-- **A wording pass with a test (this session).** The rules for the text a judge reads (contractions, no negated contrasts,
-  caps on qualifiers) are enforced by `tests/app/wording.test.ts` over the documents and the interface strings. Making
-  it pass changed the interface strings and the documents that broke a rule, and the test expectations that quoted
-  them. No fact or number changed.
+- **Archived images.** An outside check found that the archive's nearest capture of an asset can be an HTTP 500 page,
+  so the first rule ("nearest to the lesson") was wrong. The runner now tries the latest capture, then the lesson's
+  date, then the shutdown date. A later check saw each image request end in `net::ERR_ABORTED` after the archive had
+  redirected to a good capture, because the first build gave up on any attempt after 8 s. A probe page
+  (`tests/e2e/archive-timing.ts`) loaded 27 public images through the archive at 1, 3 and 6 at a time: 2.5 to 16.9 s
+  each, with no clear rise from 1 to 6. The limits became fixed: 30 s per attempt, 45 s per asset, and the Runner asks
+  before trying the rest after the first 3 assets fail on every attempt (`docs/runtime-fidelity.md`, "Measured archive
+  times"). The probe's first run used invented file names, so most of its requests went to captures that don't exist.
+- **A wording pass with a test.** The rules for the text a judge reads (contractions, no negated contrasts, caps on
+  qualifiers) are enforced by `tests/app/wording.test.ts` over the documents and the interface strings. No fact or
+  number changed when the documents were brought into line.
+- **A proxy address, the Sense HAT, the board and the worksheet.** Spec first (requirements 52 to 57). The tests caught
+  a stale sentence about the proxy's state in the limits list of `docs/submission.md`, written before an address existed, a missing name
+  in the emulator's table (`tests/core/sense-hat-api.test.ts` reads every public name of the fork's `SenseHat` and
+  `SenseStick` out of `skulpt-stdlib.js`), and one gap in the proxy: with `ALLOW_ORIGIN` set, another site's browser
+  could still make it fetch. The browser found what the tests missed: the Sense HAT fixtures passed under `runProgram`
+  but printed tuples in the Runner, because the language rules for `python` make `print(a, b)` a tuple; a sentence
+  ending right after an address with a query lost its full stop in the rewritten document; and the orientation
+  fields wrapped badly in a screenshot.
 
 ### Where Kiro corrected the brief
 
@@ -125,79 +108,100 @@ sessions I was given, and not from a file in this repository, the text says so.
 - The brief for the language rules said Trinket's default for type `python` was Python 2. Kiro read Trinket's
   `wrapper.js` (trinket-oss revision `1426558f263eafb2a796a00c084d28c0a59f7fd4`, lines 344 to 425) and found the
   default is the Python 3 settings with the print function off. `core/src/language-rules.ts` copies the file's values
-  (`docs/runtime-fidelity.md`, "Language rules for type `python`"; requirement 44.1). This is the third place where
-  the brief was wrong and the source settled it. The other two are the circular import above and the entity-escaping
-  of `code` in "What didn't work".
-- It tightened the lesson-object scan beyond what was asked: only an occurrence of `trinketObject` followed by `=`
-  counts (`core/src/extract.ts`).
-- It reported its own guess about the capture keys before it was caught (`docs/pbt-findings.md`: the guessed keys "had
-  been flagged as guesses").
-
-## A proxy address, the Sense HAT, the board and the worksheet (the latest session)
-
-The brief came with an outside check of commit fa036f3 (a real worksheet of 14 distinct embeds, all in the index, all
-brought through a local proxy; 9 finished, 2 are endless display loops, 3 stopped on a missing `get_orientation`;
-3.7 to 8.4 s per embed). Those figures come from that check, not from a script in this repository, and the live
-archive part wasn't repeated here. The work followed the spec: requirements 52 to 57, design sections, properties
-30 to 32 and tasks 68 to 73 were written before the code of each part, and each task was ticked when its tests passed.
-
-What the spec and its tests caught:
-
-- `tests/app/proxy-docs.test.ts` scans the documents for a statement about the proxy outside the marked blocks. It found
-  one that was already there, in the limits list of `docs/submission.md`, which would have gone stale the day an address is set. The sentence now exists only inside a block that
-  `npm run build:docs` writes from `core/src/proxy-config.ts`.
-- `tests/core/sense-hat-api.test.ts` reads every public name of the fork's `SenseHat` and `SenseStick` out of
-  `skulpt-stdlib.js` and fails when the emulator's table lacks one. The same read showed that `motion` can't work in the
-  fork either, because `MotionSensor` is never defined there.
-- `tests/core/rewrite.property.test.ts` holds Properties 30 and 31 (a rewrite touches only the replaced ranges, and is
-  idempotent). Two deliberate breaks of `rewriteDocument` made 5 and 3 of its tests fail, so the properties do bite.
-- The proxy tests (`tests/proxy/reach.test.ts`) turned "only the pages and images this app asks for" into 17 cases and
-  found one gap: with `ALLOW_ORIGIN` set, another site's browser could still make the proxy fetch. A request whose
-  `Origin` differs now gets 403 before anything is fetched. `local.ts` also dropped every request header, so the
-  check wouldn't have worked on the local server; a test over real HTTP covers that.
-
-What the tests missed, and the browser found (`npm run verify:board`, `npm run verify:worksheet`):
-
-- The Sense HAT fixtures passed under `runProgram` with its default settings. In the Runner the joystick lesson printed
-  tuples, because the language rules for type `python` make `print(a, b)` a tuple (the third correction below). The
-  fixtures now print one string each, and the test passes the same rules the Runner passes.
-- A pasted sentence that ends right after an address with a query ("...?toggleCode=true.") lost its full stop in the
-  rewritten document, because the reference pattern takes it as part of the query. The property test's filler text had no
-  full stops. `findEmbedAddresses` now trims trailing `.,;:!`, and an example test covers it.
-- The orientation fields wrapped badly in the first screenshot (the third field fell under the others). Only looking
-  at `docs/screens/sense-hat-1280x800.png` showed it.
-- First pause of 1.5 s between requests was chosen by feel. At 1.5 s a worksheet of cached answers could make 40 requests
-  a minute against the proxy's limit of 30, so the pause is 2 s and a test compares it with `PROXY_RATE_LIMIT`.
-
-Where Kiro corrected the brief, or the brief and the source disagreed:
-
-- The brief said the proxy should fetch only "the embed pages and archived images this app asks for". The app never asks
-  the proxy for an image: the Runner loads archived images with `<img>` after the visitor opts in. The proxy fetches
-  embed captures only and refuses an image address (tests/proxy/reach.test.ts, requirement 53.1).
-- The brief said the matrix sits below the code and the output at 1280x800 on fa036f3. The repository's head is 8399537, one
-  commit later. A one-off measurement of 8399537 in a temporary worktree (a script that wasn't kept) put the matrix
-  below the output and mostly below the 800 px line, so the observation holds. After the change
-  `npm run verify:board` puts the matrix, the Processing canvas and the turtle canvas inside the first screen and beside
-  the code (41 checks).
+  (requirement 44.1).
+- The brief said the proxy should fetch the embed pages and archived images the app asks for. The app never asks the
+  proxy for an image: the Runner loads archived images with `<img>` after the visitor opts in. The proxy fetches embed
+  captures only and refuses an image address (`tests/proxy/reach.test.ts`, requirement 53.1).
 - The brief asked for the colour sensor "if present in the fork". It is (`ColourSensor` in `hat.py`), and the fork's
   emulator gets every sensor value from sliders on Trinket's own page, all starting at zero. This emulator's values are
   fixed or follow three orientation fields, and the page labels them as emulated.
-- "Empty or unset must build exactly as today": checked as far as it can be. Two builds, one with `VITE_PROXY_URL` unset
-  and one with it empty, give the same hash over every file of `dist/`, and the page's `connect-src` has no proxy
-  origin. A comparison with the build of an older commit isn't possible byte for byte, because the code changed.
-- The one-fact rule for the documents has a gap that the brief didn't mention: a maintainer could set the repository
-  variable and forget the constant the documents follow. `scripts/check-proxy-url.ts` fails the workflow when the two
-  differ.
+- It tightened the lesson-object scan beyond what was asked: only an occurrence of `trinketObject` followed by `=`
+  counts (`core/src/extract.ts`).
+- It reported its own guess about the capture keys before it was caught (`docs/pbt-findings.md`).
 
-Checks of this session (each run after the last edit that could affect it): `npm test` 929 tests in 74 files;
-`npm run typecheck`; `npm run build`; `npm run verify:runtime` (32 fixture runs, all of them ran to an end);
-`npm run verify:app` 445 assertions; `npm run verify:types` 142 checks; `npm run test:e2e`;
-`npm run verify:board` 41 checks; `npm run verify:worksheet` 17 checks; `npm run screens`.
+## The session that set the deployed proxy address
 
-Still unverified: the Worker was never deployed or run on Cloudflare (`proxy/README.md` says so); nothing was run
-against the live archive, so the 3.7 to 8.4 s per embed and the 14-embed worksheet are the outside check's numbers; a
-real worksheet wasn't rewritten end to end; and a failure at the archive is reported as "The proxy could not be
-reached", which is the app's existing wording for any proxy answer other than 200, 403, 404 or 405.
+The brief said the maintainer had deployed the Worker (address, variable name `VITE_PROXY_URL`, an outside check of 14
+embeds from a public worksheet) and asked for: the variable name in the workflow and its check, the address in
+`core/src/product.ts`, regenerated documents, a statement of what the Worker does and keeps, the outside check
+as a labelled observation, a judge's read of three documents, and this section. The work followed the spec:
+requirement 58, a design section and tasks 74 and 75 were written before the code, and requirement 52.1 was amended.
+No spec-task sub-agent was used.
+
+What the spec and the tests caught:
+
+- **A default parameter hid the state under test.** `checkProxyUrl(value, undefined)` and `resolveProxyUrl(env,
+  undefined)` fell back to the constant in `product.ts`, because an explicit `undefined` triggers a default value. Their
+  tests had meant "no constant". It stayed hidden while the constant was `undefined`. Setting it made two tests fail
+  (`tests/core/proxy-config.test.ts`), and both functions now tell "argument left out" from "argument is undefined".
+- **The empty-variable message had become false.** The brief said to keep the empty-value behaviour. An empty variable
+  still passes, but `scripts/check-proxy-url.ts` used to say "the build uses the manual step only", and with the constant
+  set the build uses the constant. The line now names the address the build will use.
+- **No way to build without the proxy.** With the constant set, an empty variable no longer means "no proxy", and four
+  browser checks need that build (the "no proxy address" part of `verify:worksheet`, the manual path of `verify:app`
+  and the Playwright check). The build value `none` now means it, `npm run build:manual` uses it, and the workflow check
+  refuses it so the published site can't be built that way by accident (requirement 58.11).
+- **A sentence in the interface had become false.** The note beside the paste box said the live check was the only
+  third-party request the page makes. In the published build the page also asks the Worker. The brief didn't mention
+  it. The note now names the Worker's origin and says what it receives (requirement 58.10, `tests/app/paste-note.test.ts`).
+- **A test now ties the Worker's README to its source.** `tests/proxy/readme-numbers.test.ts` compares the numbers in
+  `proxy/README.md` (30 requests a minute, 2 in flight, 3 attempts, 3 redirects, a day of cache, 2 MB) with the exported
+  constants, and scans `handler.ts` and `worker.ts` for console, storage and cookie calls.
+- **A test for the stale-text rule.** `tests/app/proxy-docs.test.ts` now fails when `README.md`, `docs/submission.md` or
+  this file holds a commit identifier or a count of sessions or commits, when the live address in `docs/submission.md`
+  differs from `LIVE_URL`, or when the index total in it differs from the manifest. Writing the new text of this file
+  made the commit-identifier rule fail on the old text, which is how the old text was found.
+
+Where Kiro corrected the brief, or the source and the brief disagreed:
+
+- **"Says it stores nothing about visitors if the source shows that".** The source doesn't show nothing. `worker.ts`
+  hands the `CF-Connecting-IP` header to the rate limiter, which keeps the address in a `Map` in the instance's memory
+  with a window start and a count. No code stores or logs it, and the cache key is the capture address. Cloudflare's
+  own logs are outside the code, and one of its response headers (`report-to`) was visible on 3 December 2026.
+  `proxy/README.md` says all three.
+- **`ALLOW_ORIGIN`.** The Worker README advises setting it. The deployed Worker answers `Access-Control-Allow-Origin: *`,
+  which means it isn't set. That is an observation of a response header, not something the source shows, and the
+  documents say so with the date.
+- **The two numbers for "about 75 s".** `npm run verify:deployed` read a different 14 embeds (a seeded draw from the
+  index) in 96 s. The two runs differ in worksheet, time and archive load, and a third run, a few minutes after the
+  second, took 27 s because the Worker answered all 14 from its cache. None contradicts another, and the README keeps
+  the outside check and the script in separate lists.
+- **A claim I could not reproduce.** The outside check's Runner results (10 of 14 finished, 4 loops, no error stop,
+  matrix in one screen at 1280x800) need that worksheet. Its lessons aren't stored here, so only the proxy half
+  (reads, failures, origins, 403) has a script. The Runner half stays an outside observation.
+- **Commit identifiers and counts in the judge documents.** The old texts named builds by commit and counted sessions.
+  They were removed, with the measurement text reworded to "before" and "after" the fixes.
+
+What I ran, and what the numbers were, is in the next list. Each command ran after the last edit that could affect it
+(`npm run build:docs` before them):
+
+- `npm test`: 941 tests in 76 files, `npm run typecheck`, `npm run build` (the published configuration) and
+  `npm run build:manual`: all passed.
+- `npm run verify:app` 445 assertions; `npm run verify:inputs` 91; `npm run verify:types` 142 checks;
+  `npm run verify:board` 41; `npm run verify:worksheet` 17; `npm run verify:runtime` (the engine table was rewritten
+  with one changed millisecond figure in a timing row, and all 51 regression checks passed); `npm run test:e2e` 1 test;
+  `npm run check:judge-path` (the demonstration at two sizes, no request outside the server). The browser checks ran on
+  `npm run build:manual`, which is the build they were written for.
+- `npm run verify:deployed` twice: 14 of 14 read, 0 failed, 96 s with cache misses, then 27 s with 14 cache hits; both
+  times the only outside origin was the Worker, and the two direct requests answered 403.
+- `scripts/check-proxy-url.ts` by hand with an empty value, the address with and without a trailing slash, another
+  address, `none` and a local `http` address: exits 0, 0, 0, 1, 1, 1.
+- Not run: `npm run screens` (the changed paste-box note shows only in a build with a proxy, and the screens use the
+  manual build), the release-checker agent, the Pages workflow.
+
+Still unverified:
+
+- **The Pages workflow.** `.github/workflows/pages.yml` wasn't run. The check script behind it was run by tests and
+  by hand with the values `""`, the address, a different address and `none`.
+- **`LIVE_URL` is still `undefined`.** No published address was given, so the README and `docs/submission.md` say the
+  site isn't published yet. Setting it and running `npm run build:docs` is the whole change.
+- **The Runner on the deployed address.** `npm run verify:deployed` doesn't run lessons. The outside check's 10 of 14
+  is for the build before this change.
+- **The 429 answer, the Worker's cache hits and its behaviour under load** on the deployed Worker. The 30 a minute limit
+  is read from source and tested on the handler, and the limiter is per instance.
+- **What Cloudflare keeps.** Outside the code.
+- **Whether the steps in `proxy/README.md` reproduce the deployed Worker.** They weren't run from a clean clone.
+- **A phone, other browsers and screen readers.** Nothing here was run on them.
 
 ## The most impressive generation
 
@@ -205,53 +209,44 @@ The part I would point to is the link between measurement and code. The engine t
 written by `npm run verify:runtime` from real browser runs. `tests/core/engine-choice.test.ts` and
 `tests/core/fidelity-agreement.test.ts` read that table, so the classifier's predictions (`runs here`, `runs with
 notes`, `cannot run here`) and the Runner's engine choice fail the unit tests when the browser measurement disagrees.
-Both tests did fail in this session when I changed the Runner and re-measured (the first build wrote an extra line
-to the program output, and the `processing-loadimage` row changed). That is a judgement, not a measured claim.
+Both tests failed once when the Runner changed and the table was re-measured (the first build wrote an extra line to
+the program output, and the `processing-loadimage` row changed). That is a judgement, not a measured claim.
 
 ## Hooks
 
-Five checks in `.kiro/hooks/repo-hooks.json` and `.git/hooks/pre-commit`, described in `docs/kiro-hooks.md`. Counts from
-`.kiro/hooks/hook-runs.log` (163 lines when this was written; the log grows with every write and shell command):
+Four hooks in `.kiro/hooks/repo-hooks.json` and a git pre-commit check, described in `docs/kiro-hooks.md`. The log
+`.kiro/hooks/hook-runs.log` is tracked as evidence and grows with every write and shell command; count it with
+`awk '{print $2, $4}' .kiro/hooks/hook-runs.log | sort | uniq -c`.
 
-| Hook | Trigger | Lines | Outcomes |
-| --- | --- | --- | --- |
-| `guard-trinket-capture` | before a write tool, and after a shell command that wrote a capture | 78 | 76 allowed, 1 blocked (the setup probe), 1 `flagged-after-shell` (this session's probe) |
-| `test-core-on-save` | after a save in `core/src` or `tests/core` | 13 | 11 pass, 2 FAIL |
-| `typecheck-on-stop` | when the agent stops | 9 | 9 `typecheck: PASS` |
-| `after-shell` | after a shell command (new) | 62 | 15 test passes, 3 FAIL, 1 baseline, the rest saw no watched change |
-| `guard-staged` | git pre-commit (new) | 1 | 1 refused (the probe file) |
+| Hook | Trigger | What it does |
+| --- | --- | --- |
+| `guard-trinket-capture` | before a write tool | blocks a write that looks like a real capture |
+| `test-core-on-save` | after a save in `core/src` or `tests/core` | runs the matching tests |
+| `typecheck-on-stop` | when the agent stops | prints `typecheck: PASS` or the error count |
+| `after-shell` | after a shell command | compares the tree with its last look, flags a capture-like file, runs the related tests |
+| `guard-staged` | git pre-commit | refuses a staged capture-like file |
 
 What they did for the process:
 
-- The guard backs the steering rule that no real lesson may enter the repository. Its one block was a deliberate probe
-  in the setup session (`should-be-blocked.html`, line 5 of the log), so the log shows the guard works, not that it
-  caught an accident.
-- The two FAIL lines are a test written and run in the same save: `fixture-marker.test.ts` (1 of 10 tests failed,
-  03:48Z) and `engine-choice.test.ts` (5 of 10 failed, 06:08Z). The hook prints the failure to the agent right after
-  the save. The log doesn't show what the agent did next.
-- The Stop hook gave 7 lines in 15 sessions, so it didn't run at the end of every session.
-  `docs/kiro-hooks.md` records that it didn't fire on a turn that used no tool.
-- **In the session that wrote this file the hooks had almost nothing to act on.** The log gained one line: the guard
-  allowed the one `fs_write` (this file, 08:26Z). That session made its other edits through shell commands and Python
-  scripts, which the guard doesn't inspect and which aren't "saves" for `test-core-on-save`, so those two hooks had no
-  trigger. The core and test files of that session were checked by running `npm test` by hand.
-- **The next session added hooks for that gap** (`docs/kiro-hooks.md`, "Later observations"). `after-shell` runs after
-  each shell command, compares the working tree with its last look, flags an unmarked real-looking capture in any
-  changed file, and runs the related tests. `guard-staged` is a git pre-commit check that `npm run prepare` installs.
-  What the log shows from that session: a baseline line; passes that named the files and tests (for example
-  `core/src/handoff.ts` then `tests/core`, 244 passed); three FAIL lines for shell edits that broke tests
-  (`app/src/adapters/manual.ts`, then `app/src/main.ts` and the next edit while it still failed), each reported right
-  after the command and fixed in the following steps;
-  one `flagged-after-shell` line for a probe capture written by a shell command; one `guard-staged` refusal of the same
-  file. The first pass line had `tests=no summary` because Vitest wrote colour codes into the pipe, which was fixed
-  in the same session. The session also ran `git commit` only inside a temporary repository, and the Stop hook wasn't
-  exercised beyond counting its lines.
+- The guard backs the steering rule that no real lesson may enter the repository. Its one block in the log was a
+  deliberate probe in the setup session, so the log shows the guard works, not that it caught an accident.
+- Two `test-core-on-save` failures are tests written and run in the same save (`fixture-marker.test.ts`, 1 of 10 failed;
+  `engine-choice.test.ts`, 5 of 10 failed). The hook printed the failure to the agent right after the save.
+- The Stop hook didn't fire on a turn that used no tool (`docs/kiro-hooks.md`).
+- In an earlier session the hooks had almost nothing to act on: its edits went through shell commands and Python scripts,
+  which the guard doesn't inspect and which aren't "saves". `after-shell` and `guard-staged` were added for that gap.
+  The log from the session that added them shows a baseline line, passes that named the files and tests, three
+  failures for shell edits that broke tests (each fixed in the following steps), one `flagged-after-shell` for a probe
+  capture written by a shell command, and one `guard-staged` refusal of the same file. The first pass line had
+  `tests=no summary` because Vitest wrote colour codes into the pipe, which was fixed in the same session.
+- In this session the shell-aware hook ran after most commands. Its log lines are in the file; I haven't summarised
+  them, so they are evidence for a reader to open, not a claim.
 
 ## Spec-driven work compared with a direct brief
 
-The repository has both. Spec sessions: the first two task groups (`8d3a56d` tasks 1 to 9, `268a4fb` tasks 10 to 14),
-the runtime-fidelity work (`b50b9ec`, `d2f5b25`, `010adcf`), requirements 32 to 36 in the session before this one, and requirements 37 to 39 in this one. Direct-brief
-sessions: the capture-shape fix (`d94f54f`) and the hooks (`8e59cc0`). I cannot tell the other sessions apart from git.
+The repository has both. Spec sessions: the first two task groups, the runtime-fidelity work, the html lessons, the
+proxy and worksheet group, and this session's requirement 58. Direct-brief sessions: the capture-shape fix and the
+hooks. I can't tell every other session apart from git.
 
 What I can say from the files:
 
@@ -260,13 +255,14 @@ What I can say from the files:
   brief's wording in its message and nothing else to follow.
 - **A spec doesn't fix a wrong assumption.** The extractor was fully specified and still read 0 of 7 real captures,
   because the spec contained the guessed page shape. What fixed it was the outside check, not the spec. After the fix
-  the spec had to be corrected too (`d94f54f` changed 67 lines of `design.md` and 29 of `requirements.md`).
-- **Direct briefs were faster for one defect.** `d94f54f` is 11 files. The cost was that the spec was then out of date
-  until the same commit rewrote it.
-- **Spec-first made the later groups safer.** Requirements 16 to 21 existed before the code, and the measurement
-  tables were written against them. I wrote requirements 32 to 36, and later 37 to 39, before the code. The browser checks I added
-  mirror their numbered criteria, and a requirement that I changed after a failing check (the summary line goes to the
-  images section, not to the program's output) was changed in the spec first.
+  the spec had to be corrected too.
+- **Direct briefs were faster for one defect.** The extractor fix touched 11 files. The cost was that the spec was out
+  of date until the same commit rewrote it.
+- **Spec-first made the later groups safer.** The requirements for runtime fidelity existed before the code, and the
+  measurement tables were written against them. A requirement changed after a failing check (the summary line goes to
+  the images section, not to the program's output) was changed in the spec first. In this session the spec gained two
+  criteria after the first code run (58.10 for the paste-box note, 58.11 for `none`), each from a failure the code
+  showed. That is the same pattern.
 
 I didn't time the sessions, so this doesn't claim that one approach was quicker overall.
 
@@ -281,32 +277,31 @@ The file that made the most difference, in my reading, is the "Fidelity (don't o
 
 `structure.md` kept `core/` free of DOM and network code, so the parser, the codec and the identity check
 have property tests. `tech.md` fixed the extraction rules (never execute or render archived content) and the
-Internet Archive politeness rules, which the build script follows (`docs/index-build.md`).
-
-In this session the steering files were updated for the layout (`structure.md`) and for wording (`product.md`, `tech.md`).
+Internet Archive politeness rules, which the build script follows (`docs/index-build.md`). Steering files are updated
+when the layout or the rules change; this session changed the line in `structure.md` about the check script's variable.
 
 ## Custom agents and MCP, as far as they got
 
-Added only because each does a job that was otherwise done by hand and each leaves a report. All were run in the
-session that wrote this file. Outputs are unedited except for removed terminal colour codes.
+Added only because each does a job that was otherwise done by hand and each leaves a report. Outputs are unedited
+except for removed terminal colour codes.
 
 | Piece | File | What it does | Real output |
 | --- | --- | --- | --- |
 | Fidelity auditor | `.kiro/agents/fidelity-auditor.json` | Takes a fixture name, a capture page or a `.py` file. Runs `npm run audit:lesson`, which predicts the class and runs the lesson under both engines in headless Chromium, then compares with `docs/runtime-fidelity.md` and writes a fixed-format verdict. Read-only. | `docs/kiro/fidelity-audit-turtle-color-form.md`, `docs/kiro/fidelity-audit-python3-lesson.md` |
-| Release checker | `.kiro/agents/release-checker.json` | Copies the working tree to a temporary folder, runs `npm ci`, typecheck, tests, build, then `npm run check:judge-path` (opens the demonstration at 1280x800 and 390x844). Deletes the copy. | `docs/kiro/release-check.md` (66 s, 7 steps, passed) |
+| Release checker | `.kiro/agents/release-checker.json` | Copies the working tree to a temporary folder, runs `npm ci`, typecheck, tests, build, then `npm run check:judge-path` (opens the demonstration at 1280x800 and 390x844). Deletes the copy. | `docs/kiro/release-check.md` |
 | Playwright MCP server | `.kiro/settings/mcp.json` | `@playwright/mcp@0.0.86`, headless system Chrome, only `http://127.0.0.1:4173` allowed. Used from a Kiro CLI session to open the built page, press "Watch a demonstration" and read the frame. | `docs/kiro/mcp-session.md`, `docs/kiro/mcp-demo-frame-390x844.png` |
 
 What they showed:
 
-- Auditor run 1 (`turtle-color-form`, 28 s): verdict "agrees". Stock engine fails with `ValueError: bad color sequence`,
-  the fork finishes, matching the recorded rows. Run 2 (the python3 capture): "agrees" by the rule (class `runs with
-  notes`, finished on stock), and it states that python3 fidelity is unknown and that the fork's `SyntaxError` looks like
-  the recorded f-string row but that it didn't confirm the match.
+- Auditor run 1 (`turtle-color-form`): verdict "agrees". Stock engine fails with `ValueError: bad color sequence`, the
+  fork finishes, matching the recorded rows. Run 2 (the python3 capture): "agrees" by the rule (class `runs with
+  notes`, finished on stock), and it states that python3 fidelity is unknown and that the fork's `SyntaxError` looks
+  like the recorded f-string row but that it didn't confirm the match.
 - The agents are thin. The checks come from scripts I wrote (`tests/e2e/audit-lesson.ts`, `tests/e2e/judge-path.ts`);
   the agent adds the comparison with the docs and the report format. In run 2 the agent said `dist/` was missing and
   rebuilt it, although it existed (its file search ignores git-ignored files).
-- The release checker passed all seven steps on the working tree, including 529 tests in 53 files. It didn't check
-  real captures, other browsers or the deployed site, and says so.
+- The release checker passed all seven steps on the working tree of its day. It didn't check real captures, other
+  browsers or the deployed site, and says so. It was run before this session and wasn't run again in it.
 - The MCP session read `data-state` of the frame as `lit`, the "No signal" text as hidden, and the frame top 0.23 px
   above the viewport top. That is a real reading of the built page. The MCP `--allowed-origins` option isn't a security
   boundary (its own help says so); the server only ran against localhost here.
@@ -315,25 +310,24 @@ Not done: no second MCP server. Nothing else in this repository needed one.
 
 ## What didn't work
 
-- The spec task-execution sub-agent refused to start three times in one session (`child is not ready`) (session
-  record). Later sessions, including this one, implemented the tasks in the session itself.
-- Two sessions were killed from outside while running and were resumed with `--resume` (session record).
+- The spec task-execution sub-agent refused to start repeatedly (`child is not ready`) (session
+  record). Later sessions, including the latest, implemented the tasks in the session itself.
+- Some sessions were killed from outside while running and were resumed with `--resume` (session record).
 - The Stop hook didn't fire on a turn that used no tool (`docs/kiro-hooks.md`).
-- In the session before the last, most edits went through the shell, so the save and guard hooks had no trigger. The last session added `after-shell` and a pre-commit check for that (see "Hooks").
-- The tests Kiro wrote could not find defects whose cause was a wrong assumption about real data (the page shape, the
+- The tests Kiro wrote couldn't find defects whose cause was a wrong assumption about real data (the page shape, the
   100-character limit, the 24-character IDs). Each was found by running the build against real captures.
 - The brief said that single-file `code` is plain text that must not be entity-decoded. That was wrong: `code` is
   entity-escaped in both variants (62 real captures: 58 arrays, 4 single files, two of them with `&#39;` where Python
   needs quotes). I built the requirement, the code, the generators and a property on the brief's statement, so all of
-  them agreed with it. A wider sample found it, and `docs/pbt-findings.md` has the account. It is the second wrong
-  assumption about real data, and this time the assumption came from the brief.
+  them agreed with it. A wider sample found it, and `docs/pbt-findings.md` has the account.
 
 ## Limits of what is claimed
 
 <!-- proxy:usage -->
-The fetch proxy is in the repository and was run locally; it isn't deployed, and the submitted build has no proxy address.
+The fetch proxy is deployed at https://afterclass-proxy.ops-a0b.workers.dev and the published site uses it; the manual step is the fallback.
 <!-- /proxy:usage -->
 
-Nothing here says how many real lessons run. The only measurements on real lessons are the seven in
-`docs/runtime-fidelity.md`, and the archived-image rule rests on one lesson with three assets. Everything else is
-measured on lessons written for this project.
+Nothing here says how many real lessons run. The measurements on real lessons are the outside observations in
+`README.md` (seven lessons, 55 captures, one worksheet of 14, ten `html` captures), each with its scope, and the
+archived-image rule rests on one lesson with three assets. Everything else is measured on lessons written for this
+project.
