@@ -10,6 +10,7 @@ const read = (p: string): string => readFileSync(join(root, p), 'utf8');
 /** The documents a judge reads (Req 38.1). */
 const DOCUMENTS = [
   'README.md',
+  'proxy/README.md',
   ...readdirSync(join(root, 'docs')).filter((f) => f.endsWith('.md')).map((f) => `docs/${f}`),
   ...readdirSync(join(root, '.kiro/steering')).filter((f) => f.endsWith('.md')).map((f) => `.kiro/steering/${f}`),
 ];

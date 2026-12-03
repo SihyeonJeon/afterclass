@@ -473,7 +473,7 @@ Runner pick it. Written by `npm run verify:runtime`.
 | 21 assets: the program starts only after every image has settled, and finishes | fork | passed |
 | 21 assets: it took a few seconds, not one request after the other (21 x 250 ms in series would be 5.25 s) | fork | passed |
 | runner page: no Content Security Policy violation for a turtle lesson with archived images | fork | passed |
-| an image that never answers is given up after its time (waited 45094 ms, between 44 and 52 s), the other 20 load, the program runs | fork | passed |
+| an image that never answers is given up after its time (waited 45089 ms, between 44 and 52 s), the other 20 load, the program runs | fork | passed |
 | an image that never answers is named as not loaded in the asset list, the summary line and the output | fork | passed |
 | 21 assets that all fail: after 3 assets the question names the rest and no request is made for a new asset while it is open | fork | passed |
 | 21 assets that all fail, skip: no request for the skipped assets, the program starts, and they are reported as skipped | fork | passed |

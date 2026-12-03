@@ -80,7 +80,7 @@ proxy/                 Optional serverless fetch proxy (not deployed; the app wo
   src/allow.ts         URL allow-list (shared logic imports from core/wayback-url)
 tests/
   core/                Vitest + fast-check properties and unit tests
-  app/                 Vitest tests of the UI and the Runner modules; wording.test.ts enforces the wording rules (wording-rules.ts) on the documents and the UI strings
+  app/                 Vitest tests of the UI and the Runner modules; wording.test.ts enforces the wording rules (wording-rules.ts) on the documents (proxy/README.md included) and the UI strings
   proxy/               allow-list tests
   scripts/             ia-client retry/concurrency tests (mocked network)
   fixtures/            original lessons, wrapped in trinketObject page shape (types.ts: html shapes and the six files-only types)
@@ -94,6 +94,7 @@ tests/
                        verify-board.ts (board beside the code at 1280x800 and 390x844, Sense HAT controls; npm run verify:board),
                        verify-worksheet.ts (Recover all through proxy/src/local.ts with a fixture archive; npm run verify:worksheet),
                        verify-deployed-proxy.ts (Recover all against the deployed Worker and the live archive, 14 indexed embeds, counts only; npm run verify:deployed),
+                       verify-published.ts (opens the published address: loads, names the proxy, no outside request, no console error; npm run verify:published),
                        screenshots.ts (docs/screens/), serve-dist.ts, verify-app.ts (paste -> recover -> run -> replacement link; --manual: every input kind, wrong inputs, keys per platform, the bookmark),
                        verify-app.ts --runtime (engine table, Runner rows, regression checks)
 docs/                  html-lessons.md (the html runner and its security position), submission.md (Devpost text), kiro-usage.md (how Kiro was used), kiro/ (real outputs of the agents and the MCP session), README.template.md, screens/, encoding scheme, adapter contract, index format, index-build totals, fidelity notes

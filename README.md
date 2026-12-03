@@ -1,6 +1,8 @@
 # Afterclass
 
-<!-- live-url -->Live site: not published yet (set `LIVE_URL` in `core/src/product.ts`).<!-- /live-url -->
+<!-- live-url -->Live site: https://sihyeonjeon.github.io/afterclass/<!-- /live-url -->
+
+Source and issues: https://github.com/SihyeonJeon/afterclass (MIT).
 
 Trinket (trinket.io) shut down on 31 August 2026. Lesson pages, course sites and open textbooks still
 contain `<iframe>` embeds like `https://trinket.io/embed/python/007ce36640`, and those are dead. **Afterclass is a
@@ -93,12 +95,23 @@ can repeat it. Each outside observation names its scope. None of them is a rate 
   answered from the Worker's one-day cache (14 hits, 27 seconds), so the time depends on the cache and on the
   archive's speed.
 
+- **The published site, one load (`npm run verify:published`, 3 December 2026).** The script opens the address in
+  `LIVE_URL` in headless Chromium and checks that the page answers 200, that the note beside the paste box names the
+  proxy of `core/src/product.ts` (so the published build has it configured), that the first load makes no request
+  outside the site's origin, and that the console shows no error. It pastes nothing and recovers nothing.
+
 ### Outside observations
 
 - **Recovery odds (one sample).** Of 60 embed IDs sampled from public GitHub files, the archive answered for 41,
   and 9 of those 41 had a usable capture (HTTP 200 with the lesson object). The 41 aren't a random sample.
   Unknown: how many of the 4,536 public GitHub files containing `trinket.io/embed/python` (search of 3 December
   2026) point to distinct embeds, and how many of those are captured.
+- **The published site, one run, headless Chromium, taken by the maintainer.** A document with 14 embeds from a public
+  worksheet was pasted into the page at the published address. It showed 14 rows, and "Recover all" ended with "14 read,
+  0 failed" 31 seconds after the page loaded (the Worker had these captures cached). One of the lessons was opened and
+  ran. The only answers from outside the site's origin were 15 from the Worker, all 200, and the console showed no
+  error. Scope: one run, one browser, one worksheet, and one lesson opened; the other 13 weren't run. The worksheet's
+  text isn't stored here, so no script here repeats it.
 - **One public worksheet, 14 embeds, one run in Chromium.** A Markdown document of 14 embeds from a public worksheet
   (CC BY-SA 4.0) was pasted into the build with the deployed proxy address. "Recover all" read 14 of 14 with 0 failed
   in about 75 seconds. The only responses from outside the page's origin were 14 answers from the Worker, all 200.
@@ -106,7 +119,7 @@ can repeat it. Each outside observation names its scope. None of them is a rate 
   stopped with an error. On the build before the Sense HAT work the same worksheet gave 9 finished, 2 loops and 3
   stopped on `get_orientation`. At 1280x800 the code, Run and Stop and the LED matrix were in one screen. A request
   to the Worker for an address outside the archive answered 403. This was taken by the maintainer on the build before
-  this documentation and address change, and the Runner part wasn't repeated on this one. The worksheet's text isn't
+  the published address existed, and the Runner part wasn't repeated on this one. The worksheet's text isn't
   stored here. "Finished" means the program ended without an error; it doesn't mean the output matches what Trinket
   showed.
 - **Seven real lessons, four builds.** Seven real recovered `python` lessons were run through the built Runner in
@@ -213,6 +226,7 @@ npm run verify:app     # the built app in a browser
 npm run verify:types   # html lessons (requests, opt-ins) and the six files-only types in a browser
 npm run verify:worksheet # Recover all through a local proxy with fixture captures
 npm run verify:deployed  # Recover all against the deployed proxy and the live archive (14 indexed embeds)
+npm run verify:published # opens the published address: loads, names the proxy, no outside request, no console error
 npm run test:e2e       # the single Playwright check (needs: npx playwright install chromium)
 npm run screens        # regenerate docs/screens/
 npm run build:docs     # regenerate this README from docs/README.template.md

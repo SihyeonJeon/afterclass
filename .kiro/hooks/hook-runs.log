@@ -657,3 +657,36 @@
 2026-12-03T13:07:11.871Z after-shell PostToolUse changed=1 removed=0 tests=none-related
 2026-12-03T13:07:25.326Z after-shell PostToolUse changed=2 removed=0 tests=none-related
 2026-12-03T13:07:45.566Z typecheck-on-stop Stop typecheck: PASS
+2026-12-03T13:08:41.232Z guard-staged pre-commit allowed staged=29
+2026-12-03T13:23:54.334Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T13:23:57.408Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T13:24:04.409Z after-shell PostToolUse pass changed=2 removed=0 files=tests/app/zz.test.ts ran=tests/app/zz.test.ts tests=1 passed (1)
+2026-12-03T13:24:04.657Z after-shell PostToolUse changed=1 removed=1 tests=none-related
+2026-12-03T13:24:08.793Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T13:24:21.257Z after-shell PostToolUse pass changed=6 removed=0 files=core/src/product.ts,tests/app/wording.test.ts ran=tests/app/wording.test.ts,tests/core tests=536 passed (536)
+2026-12-03T13:24:33.498Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T13:24:39.355Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T13:24:43.734Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T13:24:48.232Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T13:24:56.619Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T13:26:13.319Z after-shell PostToolUse changed=21 removed=0 tests=none-related
+2026-12-03T13:26:21.245Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T13:26:24.481Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T13:26:32.538Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T13:26:39.431Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T13:27:14.773Z after-shell PostToolUse changed=4 removed=0 tests=none-related
+2026-12-03T13:27:20.513Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T13:27:56.850Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T13:28:19.629Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T13:28:22.970Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T13:28:42.247Z after-shell PostToolUse changed=3 removed=0 tests=no-automatic-target files=tests/e2e/verify-published.ts
+2026-12-03T13:28:44.553Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T13:29:28.354Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T13:29:36.911Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T13:29:41.220Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T13:29:53.481Z after-shell PostToolUse changed=2 removed=0 tests=none-related
+2026-12-03T13:30:07.510Z after-shell PostToolUse changed=2 removed=0 tests=none-related
+2026-12-03T13:30:56.977Z after-shell PostToolUse pass changed=5 removed=0 files=core/src/product.ts ran=tests/core tests=446 passed (446)
+2026-12-03T13:38:17.044Z after-shell PostToolUse changed=12 removed=0 tests=none-related
+2026-12-03T13:38:42.937Z after-shell PostToolUse changed=2 removed=3 tests=none-related
+2026-12-03T13:39:00.059Z typecheck-on-stop Stop typecheck: PASS

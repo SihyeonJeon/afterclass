@@ -2,7 +2,7 @@
 
 A small proxy that fetches **one kind of URL**: an Internet Archive capture of a Trinket embed page,
 `https://web.archive.org/web/<14 digits>id_/https://trinket.io/embed/...`. It adds the CORS headers
-the archive does not send, so the app can retrieve a capture without the visitor saving the page by
+the archive omits, so the app can retrieve a capture without the visitor saving the page by
 hand. The app works without it: with no proxy address, or when the proxy fails for a lesson, the app uses the
 manual path (open the capture, paste or drop the page source), and every feature except "Recover all" still works.
 
@@ -21,8 +21,8 @@ and `core/src/wayback-url.ts`. Nothing below was measured on the deployed Worker
 | any other method except `OPTIONS` | 405 |
 | `OPTIONS` | 204 with CORS headers |
 | missing `url` | 400 |
-| `url` the validator rejects (an archived image address `im_`, other host, other path shape, `http`, userinfo, port, dot segments, a timestamp that is not 14 digits, no `id_`, inner host not `trinket.io`) | 403, no request is made |
-| a browser request whose `Origin` is not `ALLOW_ORIGIN` (when that is set) | 403, no request is made |
+| `url` the validator rejects (an archived image address `im_`, other host, other path shape, `http`, userinfo, port, dot segments, a timestamp of another length, no `id_`, inner host not `trinket.io`) | 403, no request is made |
+| a browser request whose `Origin` differs from `ALLOW_ORIGIN` (when that is set) | 403, no request is made |
 | more than 30 requests per minute from one client | 429 with `Retry-After: 60` |
 | the archive answers 404 | 404 |
 | the archive answers 5xx after the retries, is unreachable, or redirects somewhere the validator rejects | 502 |
@@ -39,17 +39,17 @@ Other properties:
   retries after 502, 503 or 504, with 500 ms then 1 s waits), so one client can cause at most 90 upstream attempts
   per minute in the worst case, and only 30 when the archive answers. A cached capture makes none. The in-memory
   limit and the in-flight cap are per instance and the cache is per data centre, so the totals across all
-  instances are not bounded by this code. For a hard limit add a Cloudflare rate limiting rule. The `User-Agent` is
+  instances have no bound in this code. For a hard limit add a Cloudflare rate limiting rule. The `User-Agent` is
   `afterclass/0.1.0 (open-source recovery of archived Trinket embeds; +<CONTACT_URL>)`; the contact part appears
   only when `CONTACT_URL` is set.
-- **What it does not fetch.** Archived images. The Runner loads them with `<img>` straight from the archive after the
+- **What it refuses to fetch.** Archived images. The Runner loads them with `<img>` straight from the archive after the
   visitor turns them on, so the proxy refuses an `im_` address like any other.
-- **Cache.** A 200 is cached for a day (`caches.default` on Workers, memory locally). Archived pages do not change.
+- **Cache.** A 200 is cached for a day (`caches.default` on Workers, memory locally). Archived pages stay the same.
   Errors are never cached. Bodies are decoded (gzip) and capped at 2 MB after decoding.
 - **CORS and `ALLOW_ORIGIN`.** `Access-Control-Allow-Origin: *` unless `ALLOW_ORIGIN` names one site. When it is
   set, a request whose `Origin` header names another site gets 403 before anything is fetched. This keeps other
-  sites from using the proxy through their visitors' browsers. It is not authentication: a request without an
-  `Origin` header (curl) is not affected, so the rate limit is what bounds it.
+  sites from using the proxy through their visitors' browsers. It gives no authentication: a request without an
+  `Origin` header (curl) passes, so the rate limit is what bounds it.
 
 ## What it keeps about visitors
 
@@ -63,9 +63,9 @@ From the source:
   the instance is recycled. A request with no such header shares one bucket.
 - **The cache key is the capture address**, not anything about the caller. The cached value is the capture text.
 - **What goes to the archive** is a fixed `User-Agent` (project name, version and `CONTACT_URL` if set) and
-  `Accept`. Nothing from the visitor is forwarded.
+  `Accept`. The visitor's data stays out of that request.
 - **What the code can't speak for.** Cloudflare runs the Worker and sees every request: its own logs, analytics and
-  network error reports are outside this code. The responses carry a `report-to` header from Cloudflare (observed
+  network error reports are outside this code. The responses include a `report-to` header from Cloudflare (observed
   on 3 December 2026). Anyone who needs a statement about those should read Cloudflare's terms, not this file.
 - **Observed on 3 December 2026:** the deployed Worker answers with `Access-Control-Allow-Origin: *`, so it was
   deployed without `ALLOW_ORIGIN`. Any site's page may call it from a browser. The per-address limit is what bounds
@@ -113,7 +113,7 @@ someone else's account hasn't been done.
 4. Check it with the `curl` lines above and that address: a capture should answer 200 and an off-list address 403.
 5. In the GitHub repository open Settings, Secrets and variables, Actions, Variables, and add `VITE_PROXY_URL` with the
    Worker address. The workflow passes it to the build under the same name and stops with a message when the value
-   is not an `https` address, or has credentials, a query or a fragment.
+   is a value other than an `https` address, or has credentials, a query or a fragment.
 6. Set `PROXY_URL` (the constant) in `core/src/product.ts` to the same address and run `npm run build:docs`, so that the documents
    say a proxy is configured. The documents follow that constant (`core/src/proxy-config.ts`), and the workflow stops
    when the variable and the constant differ.

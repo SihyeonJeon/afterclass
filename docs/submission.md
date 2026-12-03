@@ -1,5 +1,7 @@
 # Afterclass: text for the Devpost form
 
+Source code (MIT): https://github.com/SihyeonJeon/afterclass
+
 Each section below is ready to paste. Facts and numbers come from files in this repository; the file is named where a judge can check it.
 
 ## 1. Name, category and tagline
@@ -55,7 +57,8 @@ Reproduced here:
 Outside observations:
 
 - Of 60 embed IDs sampled from public GitHub files, the archive answered for 41, and 9 of those 41 had a usable capture (HTTP 200 with the lesson object). The 41 aren't a random sample. How many of the 4,536 files point to distinct embeds, and how many of those are captured, is unknown.
-- One public worksheet (CC BY-SA 4.0), 14 embeds, Chromium, one run, taken by the maintainer on the build before this documentation and address change: "Recover all" read 14 of 14 with 0 failed in about 75 seconds. The only responses from outside the page's origin were 14 answers from the Worker, all 200. In the Runner 10 of the 14 finished and 4 are display or sensor loops that keep running by design; none stopped with an error (before the Sense HAT work the same worksheet gave 9 finished, 2 loops and 3 stopped on `get_orientation`). At 1280x800 the code, Run and Stop and the LED matrix were in one screen. A request to the Worker for an address outside the archive answered 403. The Runner part wasn't repeated on the current build. "Finished" means the program ended without an error, not that its output matches Trinket's.
+- One public worksheet (CC BY-SA 4.0), 14 embeds, Chromium, one run, taken by the maintainer on the build before the published address existed: "Recover all" read 14 of 14 with 0 failed in about 75 seconds. The only responses from outside the page's origin were 14 answers from the Worker, all 200. In the Runner 10 of the 14 finished and 4 are display or sensor loops that keep running by design; none stopped with an error (before the Sense HAT work the same worksheet gave 9 finished, 2 loops and 3 stopped on `get_orientation`). At 1280x800 the code, Run and Stop and the LED matrix were in one screen. A request to the Worker for an address outside the archive answered 403. The Runner part wasn't repeated on the current build. "Finished" means the program ended without an error, not that its output matches Trinket's.
+- The published site, one run, headless Chromium, taken by the maintainer: a document with 14 embeds from a public worksheet gave 14 rows, and "Recover all" ended with "14 read, 0 failed" 31 seconds after the page load (the Worker had these captures cached). One lesson was opened and ran. The only answers from outside the site's origin were 15 from the Worker, all 200, and the console showed no error. Scope: one run, one worksheet, one lesson opened; the other 13 weren't run, and no script here repeats it. `npm run verify:published` is a smaller check that anyone can run: it loads the published address and confirms the proxy is configured, with no request outside the origin and no console error.
 - One recovered lesson ran on Skulpt 1.2.0 and printed exactly what CPython printed. That is one lesson.
 - Seven real recovered `python` lessons were run through the app four times, once per build. The count that finished moved 2, 4, 5, 6: two turtle lessons on the first runner; both Sense HAT lessons after the engine choice and the emulator; one more turtle lesson (colours as integers from 0 to 255) after `python` defaulted to Trinket's fork; and a Processing sketch after archived images got measured limits (3 of 3 images loaded from the latest capture). The seventh stops on its own circular import, and with archived image mode on its 21 images got no image capture from the archive on any attempt. This is one convenience sample of seven lessons and isn't a success rate.
 - A second, separate measurement drew 55 captures at random from the shipped index (40 `python`, 15 `python3`) and ran each in the built runner for 15 seconds with archived images off, on one machine, twice: before and after a set of fixes. All 55 held a lesson. `python`, before: 19 finished, 8 were still running at 15 seconds (sketches and loops), 4 were classed "cannot run here", 6 stopped with a syntax error (five of them Python 2 print statements) and 3 with a `NameError` (one `raw_input`). `python`, after: 25 finished, 9 still running, 4 "cannot run here", 0 syntax errors and 2 `NameError`s, which are undefined names in the lessons. `python3` didn't change: 5 finished, 4 "cannot run here", 4 syntax errors (three lessons that begin with a bare web address on line 1, one with an unfinished assignment, so invalid Python as archived), 1 `NameError`, 1 `NotImplementedError` for `base64`. Three of the 55 are too long for the 8,000-character link. "Finished" means the program ended without an error within 15 seconds. It doesn't mean its output matches what Trinket showed.
@@ -102,6 +105,30 @@ What it missed, and the extractor episode in full: the first extractor passed ev
 
 **Kiro powers.** Not used.
 
+### What was hard
+
+- **Tests that agreed with a wrong guess.** The extractor, its generators and its properties all assumed the same wrong page shape, so everything passed while 0 of 7 real captures could be read. The same happened with entity-escaped `code` and with 24-character IDs. Only runs on real data found them, so each session ended with an outside check.
+- **Saying "not recovered" for most embeds.** Of 60 sampled IDs, 9 had a usable capture. The page has three statuses and a note on what each does and doesn't mean, so an empty result never reads as a lesson.
+- **Running other people's Python in a browser.** The first engine failed lessons that Trinket's own fork runs. The choice of engine, the language flags and the Sense HAT emulator came from measuring fixtures on both.
+- **A proxy that holds no lesson and relays nothing else.** It fetches one URL shape, refuses the rest, and its README keeps what the source shows apart from what was seen on the deployed Worker.
+
+### What was learned
+
+- A written brief is also a source of error: three statements in briefs were wrong (the `code` encoding, the default Python flags, the proxy fetching images), and Kiro's reading of the source corrected two of them.
+- Hooks help most when they check what the agent did through the shell, not only through its edit tool.
+- Sentences in the interface go stale when the build changes: setting the proxy address made the live-check note false, and a test found it.
+- A spec fixes what to build, and measurement still decides what is true.
+
+### What is next
+
+These are intentions, not promises, and none is built:
+
+- Find how many of the 4,536 files point to distinct embeds, and how many of those are captured.
+- Check `python3` lessons against CPython output, lesson by lesson.
+- Run the page on phones, other browsers and screen readers.
+- Set `ALLOW_ORIGIN` on the Worker and add a Cloudflare rate limiting rule.
+- Read Chrome and Edge `.mhtml` saves, which leave the lesson out today.
+
 ## 4. Third-party code and data
 
 | Component | Version | Licence | Use |
@@ -122,7 +149,7 @@ No recovered lesson is in this repository. The index holds locations, the fixtur
 
 ## 5. Testing instructions for judges
 
-**Live site:** <!-- live-url -->not published yet (set `LIVE_URL` in `core/src/product.ts`, then run `npm run build:docs`)<!-- /live-url -->
+**Live site:** <!-- live-url -->https://sihyeonjeon.github.io/afterclass/<!-- /live-url -->
 
 No account, no install and no API key are needed. A modern desktop or phone browser is enough.
 
@@ -136,4 +163,4 @@ No account, no install and no API key are needed. A modern desktop or phone brow
 
 To see the other statuses, choose "Fill in real example addresses". It adds a second indexed ID (type `python3`; a recovered `python3` lesson gets the note that its fidelity is unknown) and one made-up ID (`deadbeef01`, which gets the "not captured" or "lookup unavailable" wording after the live check).
 
-**Automated checks (from a clone):** `npm ci`, `npm test`, `npm run build`, then `npm run verify:app`, `npm run verify:runtime`, `npm run verify:worksheet` and `npm run test:e2e` for the browser checks, and `npm run verify:deployed` for the live proxy.
+**Automated checks (from a clone):** `npm ci`, `npm test`, `npm run build`, then `npm run verify:app`, `npm run verify:runtime`, `npm run verify:worksheet` and `npm run test:e2e` for the browser checks, `npm run verify:deployed` for the live proxy and `npm run verify:published` for the published address.

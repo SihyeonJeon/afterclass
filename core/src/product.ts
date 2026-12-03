@@ -1,5 +1,5 @@
 /**
- * Product configuration. The name and the live address are not final: change them here and
+ * Product configuration. The name and the live address are set here and
  * nowhere else. The page title, the heading and the README are all written from these values
  * (`app/index.html` through the Vite plugin, `README.md` through `npm run build:docs`).
  */
@@ -11,10 +11,10 @@ export const PRODUCT_NAME = "Afterclass";
 export const PRODUCT_TAGLINE = "Trinket lessons that carry on after the service ended: dead embeds brought back from the Internet Archive, when it kept a copy.";
 
 /**
- * Where the site is published. `undefined` until the address is known; the README then says the
- * site is not published yet. Set it to the full address, for example `https://example.github.io/name/`.
+ * Where the site is published. The published address. `undefined` makes the README say the
+ * site is not published yet. Change it to the full address, for example `https://example.github.io/name/`.
  */
-export const LIVE_URL: string | undefined = undefined;
+export const LIVE_URL: string | undefined = "https://sihyeonjeon.github.io/afterclass/";
 
 /**
  * The address of the deployed fetch proxy (the maintainer's Cloudflare Worker), or `undefined` for a

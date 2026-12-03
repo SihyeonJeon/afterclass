@@ -27,7 +27,7 @@ Each row can be recomputed with the command in the last column, run from the rep
 | Spec requirements | 58 | `grep -c '^### Requirement' .kiro/specs/embed-resurrection/requirements.md` |
 | Correctness properties in the design | 32 | `grep -c '^### Property' .kiro/specs/embed-resurrection/design.md` |
 | Numbered sub-tasks in the task list | 239 | `grep -c '^\s*- \[.\] [0-9]*\.[0-9]* ' .kiro/specs/embed-resurrection/tasks.md` |
-| Tests | 941 in 76 files | `npm test` |
+| Tests | 942 in 76 files | `npm test` |
 | Browser assertions on the built app | 445 | `npm run verify:app` |
 | Browser checks of html lessons and files-only types | 142 | `npm run verify:types` |
 | Browser checks of the board and Sense HAT controls | 41 | `npm run verify:board` |
@@ -186,15 +186,14 @@ What I ran, and what the numbers were, is in the next list. Each command ran aft
   times the only outside origin was the Worker, and the two direct requests answered 403.
 - `scripts/check-proxy-url.ts` by hand with an empty value, the address with and without a trailing slash, another
   address, `none` and a local `http` address: exits 0, 0, 0, 1, 1, 1.
-- Not run: `npm run screens` (the changed paste-box note shows only in a build with a proxy, and the screens use the
-  manual build), the release-checker agent, the Pages workflow.
+- Not run in that session: `npm run screens`, the release-checker agent, the Pages workflow. The next session ran the first
+  two, and the Pages run was reported as succeeded.
 
 Still unverified:
 
 - **The Pages workflow.** `.github/workflows/pages.yml` wasn't run. The check script behind it was run by tests and
   by hand with the values `""`, the address, a different address and `none`.
-- **`LIVE_URL` is still `undefined`.** No published address was given, so the README and `docs/submission.md` say the
-  site isn't published yet. Setting it and running `npm run build:docs` is the whole change.
+- **`LIVE_URL` was `undefined` at the end of that session.** The next session set it (below).
 - **The Runner on the deployed address.** `npm run verify:deployed` doesn't run lessons. The outside check's 10 of 14
   is for the build before this change.
 - **The 429 answer, the Worker's cache hits and its behaviour under load** on the deployed Worker. The 30 a minute limit
@@ -202,6 +201,50 @@ Still unverified:
 - **What Cloudflare keeps.** Outside the code.
 - **Whether the steps in `proxy/README.md` reproduce the deployed Worker.** They weren't run from a clean clone.
 - **A phone, other browsers and screen readers.** Nothing here was run on them.
+
+## The session that set the live address
+
+The brief gave two facts: the repository is public and the Pages workflow succeeded on the head commit, and an outside
+check of the published site (14 embeds from a public worksheet, "14 read, 0 failed" 31 s after load, one lesson opened
+and run, 15 answers from outside the origin all 200 from the Worker, no console error). It asked for the live address in
+the documents with every link checked, the Worker README brought under the wording rules and test, `npm run screens`,
+the release-checker agent, a look at the screenshots through the MCP server, `verify:deployed`, a check of the
+published address, a read of three documents against the organizer's submission items, and this section. No
+spec-task sub-agent was used and Kiro committed nothing.
+
+What changed:
+
+- `LIVE_URL` is `https://sihyeonjeon.github.io/afterclass/`. `npm run build:docs` wrote the README and
+  `docs/submission.md`. Both now also name the repository (https://github.com/SihyeonJeon/afterclass).
+- **Links.** Every address in the README and `docs/submission.md` was requested with curl: the site, `runner.html`, the
+  repository, `archive.org/wayback/available` and the two example embed pages answered 200. The Worker's root answers
+  400, as the source says for a request with no `url`. Two entries are placeholders (`http://127.0.0.1:4173`, the
+  capture-URL template). The README has no relative links.
+- **`proxy/README.md`.** It had 9 uncontracted negatives and the word "carry". They were reworded, and the file is now in
+  the list of documents in `tests/app/wording.test.ts`. Before this it wasn't under the test. No fact in it changed.
+- **Screenshots.** `npm run screens` rewrote `docs/screens/`; eight images differ from the committed ones. I looked at
+  the first screen at 390 and 1280 px and at the worksheet screen through the Playwright MCP server (served from `dist/`
+  on 127.0.0.1:4173). I found no layout fault: the header and the empty frame are readable, the buttons sit below
+  the box, and the replacement boxes scroll inside themselves. I didn't open the other screens one by one.
+- **Release checker.** It ran in a clean copy: install, typecheck, 942 tests, build and the judge path at two sizes
+  all passed, with no request outside the server. It didn't check the live address, other browsers or the real archive,
+  and says so.
+- **`npm run verify:deployed`:** 14 of 14 read, 0 failed, 27 s, all 14 answered from the Worker's cache; the only outside
+  origin was the Worker; the two direct requests answered 403.
+- **New: `npm run verify:published`** (`tests/e2e/verify-published.ts`). It opens the published address and checks the
+  200, the title, the paste box, that the page names the Worker's address, no request outside the origin and no console
+  error. It passed. It recovers nothing and keeps no lesson text.
+- The documents label the outside check of the published site as an observation with its scope (one run, one worksheet,
+  one lesson opened). The submission text gained "What was hard", "What was learned" and "What is next" for the
+  organizer's items.
+
+Still unverified after this session:
+
+- The outside check's own numbers (14 rows, 31 s, one lesson run, 15 answers) come from the brief. Nothing here repeated
+  them except the proxy half through `verify:deployed`, on a different set of 14.
+- A phone, other browsers and screen readers.
+- The Runner on the published build with a real lesson.
+- Whether `proxy/README.md` reproduces the deployed Worker from a clean clone.
 
 ## The most impressive generation
 
