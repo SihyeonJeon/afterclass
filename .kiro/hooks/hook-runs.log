@@ -55,3 +55,4 @@
 2026-12-03T04:39:04.531Z guard-trinket-capture PreToolUse allowed tool=str_replace path=.kiro/specs/embed-resurrection/tasks.md
 2026-12-03T04:39:10.879Z guard-trinket-capture PreToolUse allowed tool=str_replace path=.kiro/specs/embed-resurrection/tasks.md
 2026-12-03T04:39:54.131Z typecheck-on-stop Stop typecheck: PASS
+2026-12-03T04:45:49.598Z guard-trinket-capture PreToolUse allowed tool=fs_write path=tests/e2e/engine-table.ts

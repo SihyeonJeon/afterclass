@@ -349,30 +349,30 @@ Conventions for every task:
 - [ ] 20. Final checkpoint
   - Ensure all tests pass, ask the user if questions arise.
 
-- [-] 21. Fidelity fixtures and the engine measurement harness (Requirements 16, 21)
-  - [ ] 21.1 Write the Fidelity_Fixtures under `tests/fixtures/runtime/`
+- [x] 21. Fidelity fixtures and the engine measurement harness (Requirements 16, 21)
+  - [x] 21.1 Write the Fidelity_Fixtures under `tests/fixtures/runtime/`
     - One original lesson per construct, each wrapped in the `trinketObject` page shape with `"__fixture": true` via `wrapLessonInCapturePage`: `turtle-color-form` (the colour argument form found by experiment; record the exact form in `docs/runtime-fidelity.md`), `addshape-image`, `turtle-handlers` (`onclick`, `onkey`), `processing-sketch` (`setup`, `draw`, mouse handler), `emoji-print` (printed emoji literal, Python 2 semantics), `sensehat-basic` (`SenseHat()`, `clear()`, `get_temperature_from_pressure()`, one LED matrix call)
     - No code from any real Trinket lesson. The existing fixture scan (task 10.2) must still pass
     - _Requirements: 16.1, 14.1, 14.5_
 
-  - [ ] 21.2 Create `core/src/engine-report.ts` (pure)
+  - [x] 21.2 Create `core/src/engine-report.ts` (pure)
     - Types: `EngineName`, `ObservedResult` (`finished normally` | `finished with a failure` with error type and message | `did not finish`), `EngineTableRow` (fixture, engine, engine version, result, run date), `EngineTableFacts` (which constructs and modules each engine is recorded as rejecting or running with a difference)
     - `buildVerifyReport(outcomes)` returning per-fixture/engine rows, the three counts, the list of fixtures not run; the three counts sum to the number of fixtures run. Also `renderEngineTableMarkdown(rows)` used to write the doc
     - No DOM, no network, no Node-only APIs
     - _Requirements: 16.3, 21.2, 21.3, 21.5_
 
-  - [ ]* 21.3 Write property test for report counts
+  - [x]* 21.3 Write property test for report counts
     - **Property 25: Verification report counts always sum to the total**
     - **Validates: Requirements 21.3**
     - File: `tests/core/engine-report.property.test.ts`
 
-  - [ ] 21.4 Create the measurement harness `tests/e2e/verify-app.ts` and its static harness page
+  - [x] 21.4 Create the measurement harness `tests/e2e/verify-app.ts` and its static harness page
     - Playwright script (run with `tsx`, wired to a `verify:runtime` npm script, separate from `npm test`) that loads each Fidelity_Fixture's extracted code into a minimal harness page under `tests/e2e/harness/` and runs it once per engine in a real browser, recording one Observed_Result per fixture and engine pair with the error type and message. A fixture that fails to run is recorded and the remaining fixtures continue
     - Stock_Engine is `app/public/vendor/skulpt/`. The candidate Fork_Engine (`trinketapp/skulpt-dist` 0.11.1.34 plus `processing.sk`) is staged in the gitignored `scripts/.cache/` for measurement only and is not committed before task 22.2 adopts it. Record its source revision
     - Writes `docs/engine-table.json` (typed rows from 21.2) and prints the report. Report contains no real lesson text
     - _Requirements: 16.2, 16.3, 21.1, 21.4_
 
-  - [ ] 21.5 Run the harness and write `docs/runtime-fidelity.md`
+  - [x] 21.5 Run the harness and write `docs/runtime-fidelity.md`
     - Run `npm run verify:runtime` once, generate the Engine_Table section from `docs/engine-table.json` (fixture, engine, version, Observed_Result with error type and message, run date)
     - Add the per-fixture Engine_Choice lines (filled in by task 22.1), the outside check on seven lessons stated as one outside check and not as a rate, and a note that fixture results describe the fixtures only
     - _Requirements: 16.3, 16.4, 16.10, 21.7_

@@ -28,6 +28,9 @@ import {
 } from "@playwright/test";
 import { RUNNER_STOP_TIMEOUT_MS } from "../../core/src/limits";
 import { FIXTURES, type Fixture } from "../fixtures/index";
+import { buildVerifyReport, renderVerifyReportText } from "../../core/src/engine-report";
+import { measureFixtureTable, measureVariants, writeDocTables, writeEngineTable } from "./engine-table";
+import { launch, serveHarness } from "./runtime-measure";
 
 const ROOT = resolve(fileURLToPath(new URL("../..", import.meta.url)));
 const DIST = join(ROOT, "dist");
@@ -642,7 +645,25 @@ async function main(): Promise<void> {
   process.exit(failed.length === 0 ? 0 : 1);
 }
 
-main().catch((e) => {
+/** `--runtime`: engine measurement over the Fidelity_Fixtures (npm run verify:runtime). */
+async function runtimeMain(): Promise<void> {
+  const { server, origin } = await serveHarness();
+  const browser = await launch();
+  try {
+    const outcomes = await measureFixtureTable(browser, origin, new Date().toISOString().slice(0, 10));
+    const variants = await measureVariants(browser, origin);
+    writeEngineTable(outcomes, { variants });
+    const report = buildVerifyReport(outcomes);
+    writeDocTables(report, variants);
+    console.log(renderVerifyReportText(report));
+    process.exitCode = report.notRun.length === 0 ? 0 : 1;
+  } finally {
+    await browser.close();
+    server.close();
+  }
+}
+
+(process.argv.includes("--runtime") ? runtimeMain() : main()).catch((e) => {
   console.error(e);
   process.exit(1);
 });

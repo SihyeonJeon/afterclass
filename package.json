@@ -13,6 +13,7 @@
     "build": "tsc --noEmit && vite build",
     "test": "vitest --run",
     "typecheck": "tsc --noEmit",
+    "verify:runtime": "tsx tests/e2e/verify-app.ts --runtime",
     "verify:app": "npm run build && tsx tests/e2e/verify-app.ts",
     "build:index": "tsx scripts/build-index.ts",
     "test:e2e": "playwright test --config tests/e2e/playwright.config.ts"
