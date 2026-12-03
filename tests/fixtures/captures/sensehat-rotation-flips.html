@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"></head><body>
+<!-- capture 20240301101010 https://trinket.io/embed/python/5e45e10004 -->
+<script>
+var before = 1;
+trinketObject = {"__fixture":true,"id":"5e45e100045e45e100045e45","code":"from sense_hat import SenseHat\n\nsense = SenseHat()\nsense.clear()\nsense.set_pixel(0, 0, 255, 0, 0)\nprint(&quot;rotation %s&quot; % sense.rotation)\nsense.set_rotation(90)\nprint(&quot;after set_rotation(90): %s %s&quot; % (sense.rotation, sense.get_pixel(0, 0)))\nsense.rotation = 0\nsense.flip_h()\nprint(&quot;flip_h: corner now at (7, 0): %s %s&quot; % (sense.get_pixel(7, 0), sense.get_pixel(0, 0)))\nsense.flip_v()\nprint(&quot;flip_v: corner now at (7, 7): %s&quot; % sense.get_pixel(7, 7))\nsense.set_rotation(180, False)\nprint(&quot;no redraw, (0, 0) now shows what was at (7, 7): %s&quot; % sense.get_pixel(0, 0))\ntry:\n    sense.set_rotation(45)\nexcept ValueError:\n    print(&quot;rotation has to be 0, 90, 180 or 270&quot;)\n","lang":"python","name":"Sense HAT: Turning and flipping the picture","description":null,"shortCode":"5e45e10004","lastUpdated":"2024-03-01T10:10:10.000Z","assets":[],"settings":{"testsEnabled":false,"nested":{"brace":"}","semi":";"}},"_owner":{"id":2,"name":"fixture author"},"hash":"fixture","snapshot":null,"metrics":{"runs":0}};
+draftObject   = undefined;
+somethingElse = null;
+</script>
+</body></html>

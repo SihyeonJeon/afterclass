@@ -19,6 +19,9 @@ import { renderBringBack } from './ui/bring-back';
 import { batchState, referenceKey } from './ui/batch-state';
 import { mountBatchSummary } from './ui/batch';
 import { createLessonWorkspace } from './ui/lesson';
+import { mountWorksheet, type Worksheet } from './ui/worksheet';
+import { proxyAdapterFromConfig } from './adapters/proxy';
+import { PROXY_URL } from './config';
 import { PARTIAL_INDEX_ADVICE, partialIndexSentence, renderResults, summarizeStatuses } from './ui/results';
 
 /** Called when the visitor picks a recoverable result. Set in boot() to the lesson workspace. */
@@ -66,6 +69,11 @@ function boot(): void {
     openLesson = (r, init) => workspace.select(r, init);
     resetLessons = () => workspace.reset();
   }
+
+  // A whole worksheet: the count always; "Recover all" only when this build has a proxy address.
+  const worksheetMount = document.getElementById('worksheet-mount');
+  const worksheet: Worksheet | null =
+    worksheetMount !== null ? mountWorksheet({ mount: worksheetMount, state: batchState, adapter: proxyAdapterFromConfig(PROXY_URL), baseUrl: document.baseURI }) : null;
 
   const summaryMount = document.getElementById('batch-summary-mount');
   if (summaryMount) mountBatchSummary({ mount: summaryMount, state: batchState });
@@ -133,6 +141,7 @@ function boot(): void {
     if (refs.length === 0) {
       resetLessons();
       batchState.reset([]);
+      worksheet?.update(text, []);
       resultsBody.replaceChildren();
       resultsMount!.hidden = false;
       emptyState!.hidden = false;
@@ -169,6 +178,7 @@ function boot(): void {
     currentResults = [...results];
     indexMissing = missing;
     renderCurrent();
+    worksheet?.update(text, results);
     message.textContent = summarizeStatuses(results);
     announce(message.textContent);
   }

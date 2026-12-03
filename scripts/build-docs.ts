@@ -11,6 +11,8 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
 import { LIVE_URL, PRODUCT_NAME } from "../core/src/product";
+import { resolveProxyUrl, writeProxyBlocks } from "../core/src/proxy-config";
+import { SENSE_HAT_API } from "../core/src/sense-hat-api";
 import { typeCounts } from "../core/src/type-support";
 import { REPO_ROOT } from "./config";
 
@@ -18,6 +20,26 @@ interface Row {
   fixture: string;
   engine: string;
   result: { kind: string; errorType?: string };
+}
+
+/** Documents that hold marked proxy blocks besides the README. */
+export const PROXY_DOCS = ["docs/submission.md", "docs/kiro-usage.md", "docs/adapter-contract.md", "proxy/README.md"];
+export const SENSE_DOC = "docs/runtime-fidelity.md";
+
+/** The Sense HAT name table of docs/runtime-fidelity.md, from `core/src/sense-hat-api.ts`. */
+export function senseHatApiTable(): string {
+  const lines = ["| Where | Supported by the emulator | Not supported (ends the run with an AttributeError that names it) |", "| --- | --- | --- |"];
+  for (const g of SENSE_HAT_API) {
+    const names = Object.entries(g.names);
+    const yes = names.filter(([, s]) => s === "supported").map(([n]) => `\`${n}\``).join(", ");
+    const no = names.filter(([, s]) => s !== "supported").map(([n]) => `\`${n}\``).join(", ");
+    lines.push(`| ${g.owner} | ${yes} | ${no === "" ? "none" : no} |`);
+  }
+  return lines.join("\n");
+}
+
+export function writeSenseHatTable(text: string): string {
+  return text.replace(/(<!-- sensehat:api -->)[\s\S]*?(<!-- \/sensehat:api -->)/, `$1\n${senseHatApiTable()}\n$2`);
 }
 
 export function liveUrlLine(url: string | undefined): string {
@@ -52,10 +74,11 @@ export function engineTable(rows: Row[]): string {
 export function renderReadme(
   template: string,
   data: { manifest: { entryCount: number; totalsByType?: Record<string, number>; captureCutoff?: string }; rows: Row[] },
+  proxyUrl: string | undefined = resolveProxyUrl({}),
 ): string {
   const cutoff = data.manifest.captureCutoff ?? "";
   const cutoffText = /^\d{14}$/.test(cutoff) ? `${cutoff.slice(0, 4)}-${cutoff.slice(4, 6)}-${cutoff.slice(6, 8)}` : "not recorded";
-  return template
+  return writeProxyBlocks(template, proxyUrl)
     .replaceAll("{{PRODUCT_NAME}}", PRODUCT_NAME)
     .replaceAll("{{LIVE_URL_LINE}}", liveUrlLine(LIVE_URL))
     .replaceAll("{{INDEX_TOTALS}}", indexTotals(data.manifest))
@@ -72,6 +95,19 @@ export function readReadmeInputs(root: string): { template: string; manifest: ne
 
 if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const { template, manifest, rows } = readReadmeInputs(REPO_ROOT);
-  writeFileSync(join(REPO_ROOT, "README.md"), renderReadme(template, { manifest, rows }), "utf8");
+  const proxyUrl = resolveProxyUrl({ VITE_PROXY_URL: process.env.VITE_PROXY_URL });
+  writeFileSync(join(REPO_ROOT, "README.md"), renderReadme(template, { manifest, rows }, proxyUrl), "utf8");
   console.log("Wrote README.md");
+  for (const file of PROXY_DOCS) {
+    const path = join(REPO_ROOT, file);
+    const before = readFileSync(path, "utf8");
+    const after = writeProxyBlocks(before, proxyUrl);
+    if (after !== before) writeFileSync(path, after, "utf8");
+    console.log(`${after !== before ? "Wrote" : "Unchanged:"} ${file}`);
+  }
+  const sensePath = join(REPO_ROOT, SENSE_DOC);
+  const senseBefore = readFileSync(sensePath, "utf8");
+  const senseAfter = writeSenseHatTable(senseBefore);
+  if (senseAfter !== senseBefore) writeFileSync(sensePath, senseAfter, "utf8");
+  console.log(`${senseAfter !== senseBefore ? "Wrote" : "Unchanged:"} ${SENSE_DOC}`);
 }

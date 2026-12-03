@@ -18,6 +18,12 @@ import { Gunzip } from "fflate";
 import { buildUserAgent } from "../../core/src/user-agent";
 import { checkAllowed } from "./allow";
 
+/**
+ * What this proxy fetches: raw captures of embed pages (`.../web/<14 digits>id_/https://trinket.io/embed/...`),
+ * nothing else. Archived images are not fetched here; the Runner loads them with `<img>` after the visitor
+ * opts in, so an `im_` address is refused like every other address (tests/proxy/reach.test.ts).
+ */
+
 /** Largest capture the proxy relays, in bytes. Real capture pages are about 10 to 30 kB. */
 export const PROXY_MAX_BODY_BYTES = 2 * 1024 * 1024;
 /** Requests per client per window. */
@@ -235,6 +241,13 @@ export function createHandler(deps: ProxyDeps): (request: Request) => Promise<Re
 
   return async function handle(request: Request): Promise<Response> {
     try {
+      // With ALLOW_ORIGIN set, a browser request from another site is refused before anything is
+      // fetched. This stops other sites from using the proxy through their visitors' browsers. It is
+      // not authentication: a request with no Origin header (curl) is not affected.
+      const caller = request.headers.get("origin");
+      if (origin !== "*" && caller !== null && caller !== origin) {
+        return text(origin, 403, "This proxy answers only the site it was set up for.");
+      }
       if (request.method === "OPTIONS") return reply(origin, 204, null);
       if (request.method !== "GET") return text(origin, 405, "Only GET and OPTIONS are accepted.", { Allow: "GET, OPTIONS" });
 

@@ -872,6 +872,40 @@ Reviewed all properties above for redundancy before finalizing:
 - Req 18.4 and 18.5 (classify `processing` as `cannot run here` when the canvas or the module is unavailable) were not given a standalone property: they are one more generator branch of the classifier rules property (Property 23) — "a construct/module no engine runs" already covers `processing` without a separate statement.
 - Requirement 20's criteria 7-9 (the fixed-fixture agreement test) were deliberately left out of the property list: they compare a pure function's output against externally measured, non-generated Observed_Result data for a small fixed fixture set, which is an agreement test over fixed data, not a property over generated input (see "Classifier rules and the classifier-vs-browser agreement test" above).
 
+## Revision: the proxy as a build input, Sense HAT coverage, the board, a whole worksheet (Requirements 52-57)
+
+### One fact about the proxy (Requirements 52, 53)
+`core/src/proxy-config.ts` (pure) has `validateProxyUrl(raw, {strictHttps})`, `resolveProxyUrl(env)` (the build variable `VITE_PROXY_URL`, else the constant `PROXY_URL` of `core/src/product.ts`) and `proxyBlocks(proxyUrl)`, the text of each marked block. `vite.config.ts` calls `resolveProxyUrl` and throws on a bad value, so `npm run build` fails; the workflow runs `scripts/check-proxy-url.ts` first with `strictHttps` so that a local `http` address cannot reach Pages. `app/src/config.ts` exports the same value. `scripts/build-docs.ts` writes the marked blocks `<!-- proxy:NAME -->...<!-- /proxy:NAME -->` in `README.md`, `docs/submission.md`, `docs/kiro-usage.md`, `docs/adapter-contract.md` and `proxy/README.md`; `tests/app/proxy-docs.test.ts` compares each block with `proxyBlocks(resolveProxyUrl({}))` and scans the rest of those files for "not deployed" statements.
+
+The proxy keeps one allow-list (`core/src/wayback-url.ts` `validate`). It accepts raw embed captures (`id_`) and nothing else; archived images are loaded by the Runner with `<img>` and never go through it. `ALLOW_ORIGIN` now also refuses a request whose `Origin` header differs (403, no upstream request); a request with no `Origin` passes. Rate behaviour toward the archive follows from the constants: 30 accepted requests per client per minute, 2 upstream requests in flight per instance, 3 attempts per accepted request at most, cache a day per data centre.
+
+The lesson panel already falls back to the manual step when the proxy adapter fails (`startProxy` in `app/src/ui/lesson.ts`); the new test drives `createLessonWorkspace` with an adapter that fails in each of the three ways and checks the visible text.
+
+### Sense HAT (Requirement 54)
+The fork's `sense_hat` is a Python package (`hat.py`, `stick.py`) over a JavaScript module fed by the Trinket page (`Sk.sense_hat`); it is read from `skulpt-stdlib.js` in this repository (`tests/core/sense-hat-api.test.ts` extracts the public names of `class SenseHat`). The Runner keeps its own shim (the fork's package needs the page's `Sk.sense_hat` store and jQuery elements). The shim's Python grows to the fork's surface, and the host (`createSenseHatHost`) holds an `ImuState` (pitch, roll, yaw in degrees, default 0), derives accelerometer and compass raw values from it and keeps a joystick queue. LED rotation and flips work on the matrix with the fork's pixel maps. `SENSE_HAT_API` is the table of names with `supported`, which the test compares with the fork's names and `docs/runtime-fidelity.md` prints. Joystick callbacks are dispatched by `host.press(direction)` through `Sk.misceval.callsimAsync` (the fork's way); `wait_for_event` polls with `time.sleep`. `motion` has no class in the fork (`MotionSensor` is undefined there) and `load_image` needs files: both stay unsupported and end the run with an `AttributeError` that names the call.
+
+### The board (Requirement 55)
+In `runner.html` the Sense HAT section moves into `.drawing-col`, which is the right column at 44 rem and wider and sticks to the top of the viewport; below 44 rem the column order in the document is the reading order. `tests/e2e/verify-board.ts` (`npm run verify:board`) measures `getBoundingClientRect` of each board at 1280x800 and 390x844, uses the orientation fields and the joystick, and writes the screenshots. `tests/e2e/verify-worksheet.ts` (`npm run verify:worksheet`) builds once with and once without a proxy address and runs Recover all through `proxy/src/local.ts` with the fixture captures behind it.
+
+### Whole worksheet (Requirement 56)
+`core/src/rewrite.ts` finds ranges in the pasted text with `findEmbedRanges(text)` (an `<iframe>` element whose `src` holds an embed address, else the address itself with the characters `parseReferences` accepts) and `rewriteDocument(text, replacements)` replaces the ranges whose reference has a replacement. `core/src/worksheet.ts` holds the pure queue state (`createQueue`, one in flight, `next`, `cancel`, pause constant `WORKSHEET_PAUSE_MS = 2000`) and `buildWorksheetBlock`. `app/src/ui/worksheet.ts` draws the count, Recover all, Cancel, per-lesson state and the final block; it uses the same adapter and lesson reading as the panel (`lesson.ts` exports `recoverOne`), and exists only when `PROXY_URL` is set.
+
+### Correctness properties added
+### Property 30: A rewrite touches only the replaced ranges
+For any text with embed ranges inserted at random places and any map, every byte outside the replaced ranges is unchanged and an empty map leaves the text equal.
+
+**Validates: Requirements 56.3, 56.4**
+
+### Property 31: A rewrite is idempotent
+For any text and map, rewriting the output with the same map gives the output, and the output holds no mapped embed address.
+
+**Validates: Requirements 56.3, 56.4**
+
+### Property 32: Proxy address validation
+For any string, `validateProxyUrl` accepts exactly the `https` URLs without credentials, query and fragment (and loopback `http` when not strict), and never throws; its error text never contains a password.
+
+**Validates: Requirements 52.2**
+
 ## Error Handling
 
 All `core/` functions use the result-type pattern above (`{ok: true, ...} | {ok: false, error}`) instead of throwing, so every call site in `app/`, `proxy/`, and `scripts/` is required by the type system to handle both branches. The only place exceptions are caught rather than avoided by design is at the outermost boundary of each environment:

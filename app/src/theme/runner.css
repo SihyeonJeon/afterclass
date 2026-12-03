@@ -25,7 +25,8 @@ h2 { font: 700 1.1rem/1.2 var(--font-body); margin: 1.25rem 0 0.5rem; }
 @media (min-width: 44rem) {
   #lesson { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   #lesson > section:first-child, #lesson > .output-row, #lesson > #assets-section { grid-column: 1; }
-  #lesson > .drawing-col { grid-column: 2; grid-row: 1 / span 3; }
+  /* The board (LED matrix, Processing canvas, turtle) sits beside the code and stays in view while the page scrolls. */
+  #lesson > .drawing-col { grid-column: 2; grid-row: 1 / span 3; position: sticky; top: 0.5rem; align-self: start; max-height: calc(100vh - 1rem); overflow: auto; }
   #lesson > #fidelity-section, #lesson > #provenance { grid-column: 1 / -1; }
 }
 
@@ -79,10 +80,20 @@ button:disabled { border-color: var(--border); color: var(--muted); cursor: not-
 
 .output-row { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-start; }
 .output-col { flex: 1 1 20rem; min-width: 0; }
-.side-col { flex: 0 1 18rem; }
 .note { color: var(--muted); font-size: 0.9rem; }
 .led-matrix { display: grid; grid-template-columns: repeat(8, 1.6rem); grid-template-rows: repeat(8, 1.6rem); gap: 2px; background: #333; padding: 2px; width: max-content; }
 .led { width: 1.6rem; height: 1.6rem; border-radius: 3px; }
+.sense-row { display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; align-items: flex-start; }
+.sense-controls { flex: 1 1 11rem; min-width: 0; }
+.imu-controls { border: 1px solid var(--border); border-radius: var(--radius); margin: 0 0 0.5rem; padding: 0.25rem 0.5rem 0.5rem; }
+.imu-controls legend { font-size: 0.9rem; color: var(--muted); padding: 0 0.25rem; }
+.imu-row { display: flex; align-items: center; gap: 0.5rem; margin: 0.2rem 0; }
+.imu-row label { min-width: 3rem; }
+.imu-controls input { font: inherit; width: 5rem; min-height: 2.25rem; }
+.stick { display: grid; grid-template-columns: repeat(3, 2.5rem); grid-template-areas: ". up ." "left middle right" ". down ."; gap: 0.25rem; width: max-content; }
+.stick button { padding: 0; min-height: 2.5rem; min-width: 2.5rem; }
+.stick [data-stick="up"] { grid-area: up; } .stick [data-stick="down"] { grid-area: down; }
+.stick [data-stick="left"] { grid-area: left; } .stick [data-stick="right"] { grid-area: right; } .stick [data-stick="middle"] { grid-area: middle; }
 .readings { padding-left: 1.2rem; margin: 0.5rem 0; }
 .processing { max-width: 100%; overflow: auto; border: 1px dashed var(--border); min-height: 2rem; }
 .processing:empty { display: none; }

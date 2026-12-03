@@ -1,0 +1,48 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { PROXY_URL } from '../../core/src/product';
+import { PROXY_BLOCK_NAMES, proxyBlocks, readProxyBlocks, resolveProxyUrl } from '../../core/src/proxy-config';
+import { PROXY_DOCS } from '../../scripts/build-docs';
+import { stripExempt } from './wording-rules';
+
+const root = new URL('../../', import.meta.url).pathname;
+const read = (f: string): string => readFileSync(`${root}${f}`, 'utf8');
+const FILES = ['README.md', ...PROXY_DOCS]; // the template holds empty markers; README.md is its output
+const fact = resolveProxyUrl({});
+
+describe('the documents follow one fact about the proxy (Req 52.4)', () => {
+  it('the fact is the constant when no variable is set', () => {
+    expect(fact).toBe(PROXY_URL);
+  });
+
+  it('every marked block holds the text for the current fact', () => {
+    const want = proxyBlocks(fact);
+    let seen = 0;
+    for (const f of FILES) {
+      const blocks = readProxyBlocks(read(f));
+      for (const name of PROXY_BLOCK_NAMES) {
+        for (const body of blocks[name] ?? []) {
+          seen += 1;
+          expect(body, `${f} block ${name}`).toBe(want[name]);
+        }
+      }
+    }
+    expect(seen).toBe(PROXY_BLOCK_NAMES.length);
+  });
+
+  it('no document says outside a marked block that the proxy is, or is not, deployed', () => {
+    const say = /(?:proxy[^.\n]{0,60}(?:is|isn't|is not|was|wasn't|was not)\s+(?:not\s+)?deployed|not deployed|isn't\s+deployed)/i;
+    for (const f of ['README.md', 'docs/README.template.md', 'docs/submission.md', 'docs/kiro-usage.md', 'docs/adapter-contract.md', 'docs/runtime-fidelity.md', 'docs/fidelity.md', 'docs/html-lessons.md', 'proxy/README.md']) {
+      const outside = read(f).replace(/<!-- proxy:([a-z-]+) -->[\s\S]*?<!-- \/proxy:\1 -->/g, ' ');
+      const lines = stripExempt(outside).split('\n').filter((l) => say.test(l));
+      expect(lines, `${f}`).toEqual([]);
+    }
+  });
+
+  it('every state keeps the manual path as the fallback', () => {
+    for (const url of [undefined, 'https://p.example/']) {
+      for (const text of Object.values(proxyBlocks(url))) expect(text.length).toBeGreaterThan(20);
+      expect(proxyBlocks(url).readme + proxyBlocks(url).submission).toMatch(/manual step/);
+    }
+  });
+});

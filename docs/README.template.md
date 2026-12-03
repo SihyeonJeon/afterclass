@@ -129,10 +129,14 @@ npm run build:index    # rebuild the capture index from the CDX API (slow; reads
 ```
 
 Rebuilding the index sends a `User-Agent` naming the project; set `CONTACT_URL` or `scripts/config.local.json`
-(gitignored) so it holds a contact address. `proxy/` holds an optional fetch proxy that would fetch captures for the visitor. **It isn't
-deployed and the published site doesn't use it.** `proxy/README.md` describes how to run it locally and how
-someone could deploy it; a build only talks to a proxy when `VITE_PROXY_URL` is set, and the Pages workflow does
-not set it. GitHub Pages deploys `dist/` from `main` (`.github/workflows/pages.yml`).
+(gitignored) so it holds a contact address.
+
+A pasted worksheet with several embeds shows a count. In a build that has a proxy address it also offers "Recover all", which works through the lessons one at a time (2 seconds apart, cancellable) and ends with one block: each original embed address with its replacement, and, for HTML or Markdown input, the pasted document with the dead iframes replaced. Without a proxy address each lesson uses its manual step.
+
+<!-- proxy:readme -->
+<!-- /proxy:readme -->
+
+A build takes the proxy address from `VITE_PROXY_URL` (the Pages workflow passes the repository variable `PROXY_URL` as that) or from `PROXY_URL` in `core/src/product.ts`. The workflow stops when the two disagree, so the documents and the page follow the same address. GitHub Pages deploys `dist/` from `main` (`.github/workflows/pages.yml`).
 The product name and live address are set in `core/src/product.ts`.
 
 ## Built with Kiro

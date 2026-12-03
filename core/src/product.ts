@@ -15,3 +15,11 @@ export const PRODUCT_TAGLINE = "Trinket lessons that carry on after the service 
  * site is not published yet. Set it to the full address, for example `https://example.github.io/name/`.
  */
 export const LIVE_URL: string | undefined = undefined;
+
+/**
+ * The address of the deployed fetch proxy, or `undefined` while none is deployed. This is the one
+ * constant the documents follow (`core/src/proxy-config.ts`). A build can also take the address from
+ * the variable `VITE_PROXY_URL`; the variable wins. Set it here after the Worker is deployed, then run
+ * `npm run build:docs`.
+ */
+export const PROXY_URL: string | undefined = undefined;

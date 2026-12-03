@@ -133,6 +133,72 @@ sessions I was given, and not from a file in this repository, the text says so.
 - It reported its own guess about the capture keys before it was caught (`docs/pbt-findings.md`: the guessed keys "had
   been flagged as guesses").
 
+## A proxy address, the Sense HAT, the board and the worksheet (the latest session)
+
+The brief came with an outside check of commit fa036f3 (a real worksheet of 14 distinct embeds, all in the index, all
+brought through a local proxy; 9 finished, 2 are endless display loops, 3 stopped on a missing `get_orientation`;
+3.7 to 8.4 s per embed). Those figures come from that check, not from a script in this repository, and the live
+archive part wasn't repeated here. The work followed the spec: requirements 52 to 57, design sections, properties
+30 to 32 and tasks 68 to 73 were written before the code of each part, and each task was ticked when its tests passed.
+
+What the spec and its tests caught:
+
+- `tests/app/proxy-docs.test.ts` scans the documents for a statement about the proxy outside the marked blocks. It found
+  one that was already there, in the limits list of `docs/submission.md`, which would have gone stale the day an address is set. The sentence now exists only inside a block that
+  `npm run build:docs` writes from `core/src/proxy-config.ts`.
+- `tests/core/sense-hat-api.test.ts` reads every public name of the fork's `SenseHat` and `SenseStick` out of
+  `skulpt-stdlib.js` and fails when the emulator's table lacks one. The same read showed that `motion` can't work in the
+  fork either, because `MotionSensor` is never defined there.
+- `tests/core/rewrite.property.test.ts` holds Properties 30 and 31 (a rewrite touches only the replaced ranges, and is
+  idempotent). Two deliberate breaks of `rewriteDocument` made 5 and 3 of its tests fail, so the properties do bite.
+- The proxy tests (`tests/proxy/reach.test.ts`) turned "only the pages and images this app asks for" into 17 cases and
+  found one gap: with `ALLOW_ORIGIN` set, another site's browser could still make the proxy fetch. A request whose
+  `Origin` differs now gets 403 before anything is fetched. `local.ts` also dropped every request header, so the
+  check wouldn't have worked on the local server; a test over real HTTP covers that.
+
+What the tests missed, and the browser found (`npm run verify:board`, `npm run verify:worksheet`):
+
+- The Sense HAT fixtures passed under `runProgram` with its default settings. In the Runner the joystick lesson printed
+  tuples, because the language rules for type `python` make `print(a, b)` a tuple (the third correction below). The
+  fixtures now print one string each, and the test passes the same rules the Runner passes.
+- A pasted sentence that ends right after an address with a query ("...?toggleCode=true.") lost its full stop in the
+  rewritten document, because the reference pattern takes it as part of the query. The property test's filler text had no
+  full stops. `findEmbedAddresses` now trims trailing `.,;:!`, and an example test covers it.
+- The orientation fields wrapped badly in the first screenshot (the third field fell under the others). Only looking
+  at `docs/screens/sense-hat-1280x800.png` showed it.
+- First pause of 1.5 s between requests was chosen by feel. At 1.5 s a worksheet of cached answers could make 40 requests
+  a minute against the proxy's limit of 30, so the pause is 2 s and a test compares it with `PROXY_RATE_LIMIT`.
+
+Where Kiro corrected the brief, or the brief and the source disagreed:
+
+- The brief said the proxy should fetch only "the embed pages and archived images this app asks for". The app never asks
+  the proxy for an image: the Runner loads archived images with `<img>` after the visitor opts in. The proxy fetches
+  embed captures only and refuses an image address (tests/proxy/reach.test.ts, requirement 53.1).
+- The brief said the matrix sits below the code and the output at 1280x800 on fa036f3. The repository's head is 8399537, one
+  commit later. A one-off measurement of 8399537 in a temporary worktree (a script that wasn't kept) put the matrix
+  below the output and mostly below the 800 px line, so the observation holds. After the change
+  `npm run verify:board` puts the matrix, the Processing canvas and the turtle canvas inside the first screen and beside
+  the code (41 checks).
+- The brief asked for the colour sensor "if present in the fork". It is (`ColourSensor` in `hat.py`), and the fork's
+  emulator gets every sensor value from sliders on Trinket's own page, all starting at zero. This emulator's values are
+  fixed or follow three orientation fields, and the page labels them as emulated.
+- "Empty or unset must build exactly as today": checked as far as it can be. Two builds, one with `VITE_PROXY_URL` unset
+  and one with it empty, give the same hash over every file of `dist/`, and the page's `connect-src` has no proxy
+  origin. A comparison with the build of an older commit isn't possible byte for byte, because the code changed.
+- The one-fact rule for the documents has a gap that the brief didn't mention: a maintainer could set the repository
+  variable and forget the constant the documents follow. `scripts/check-proxy-url.ts` fails the workflow when the two
+  differ.
+
+Checks of this session (each run after the last edit that could affect it): `npm test` 929 tests in 74 files;
+`npm run typecheck`; `npm run build`; `npm run verify:runtime` (32 fixture runs, all of them ran to an end);
+`npm run verify:app` 445 assertions; `npm run verify:types` 142 checks; `npm run test:e2e`;
+`npm run verify:board` 41 checks; `npm run verify:worksheet` 17 checks; `npm run screens`.
+
+Still unverified: the Worker was never deployed or run on Cloudflare (`proxy/README.md` says so); nothing was run
+against the live archive, so the 3.7 to 8.4 s per embed and the 14-embed worksheet are the outside check's numbers; a
+real worksheet wasn't rewritten end to end; and a failure at the archive is reported as "The proxy could not be
+reached", which is the app's existing wording for any proxy answer other than 200, 403, 404 or 405.
+
 ## The most impressive generation
 
 The part I would point to is the link between measurement and code. The engine table (`docs/engine-table.json`) is
@@ -263,6 +329,10 @@ Not done: no second MCP server. Nothing else in this repository needed one.
   assumption about real data, and this time the assumption came from the brief.
 
 ## Limits of what is claimed
+
+<!-- proxy:usage -->
+The fetch proxy is in the repository and was run locally; it isn't deployed, and the submitted build has no proxy address.
+<!-- /proxy:usage -->
 
 Nothing here says how many real lessons run. The only measurements on real lessons are the seven in
 `docs/runtime-fidelity.md`, and the archived-image rule rests on one lesson with three assets. Everything else is

@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"></head><body>
+<!-- capture 20240301101010 https://trinket.io/embed/python/5e45e10005 -->
+<script>
+var before = 1;
+trinketObject = {"__fixture":true,"id":"5e45e100055e45e100055e45","code":"from sense_hat import SenseHat, ACTION_PRESSED\nimport time\n\nsense = SenseHat()\nx = 3\ny = 3\nsense.set_pixel(x, y, 255, 255, 255)\nseen = 0\nwhile seen &lt; 3:\n    for event in sense.stick.get_events():\n        if event.action == ACTION_PRESSED:\n            seen += 1\n            sense.set_pixel(x, y, 0, 0, 0)\n            if event.direction == &quot;right&quot;:\n                x = min(x + 1, 7)\n            elif event.direction == &quot;down&quot;:\n                y = min(y + 1, 7)\n            elif event.direction == &quot;middle&quot;:\n                x = 3\n                y = 3\n            sense.set_pixel(x, y, 255, 255, 255)\n            print(&quot;%s -&gt; %d %d&quot; % (event.direction, x, y))\n    time.sleep(0.05)\nprint(&quot;events left: %d&quot; % len(sense.stick.get_events()))\n","lang":"python","name":"Sense HAT: A dot that moves with the joystick","description":null,"shortCode":"5e45e10005","lastUpdated":"2024-03-01T10:10:10.000Z","assets":[],"settings":{"testsEnabled":false,"nested":{"brace":"}","semi":";"}},"_owner":{"id":2,"name":"fixture author"},"hash":"fixture","snapshot":null,"metrics":{"runs":0}};
+draftObject   = undefined;
+somethingElse = null;
+</script>
+</body></html>

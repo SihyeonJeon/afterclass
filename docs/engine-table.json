@@ -417,7 +417,7 @@
     },
     {
       "engine": "stock",
-      "check": "Stop within 2000 ms (measured 202 ms)",
+      "check": "Stop within 2000 ms (measured 203 ms)",
       "passed": true,
       "detail": ""
     },

@@ -800,6 +800,61 @@ Measured background (outside re-check of build 0add28f, a real Processing lesson
 4. A browser check SHALL show, for each of the six files-only types, the read-only files, the class, the cause, the provenance and the absence of Run and Refresh, and for a lesson with a Replacement_URL SHALL open that link and see the same.
 5. A browser check SHALL record the measured result of a lesson script that sets the frame's own address, in the HTML runner and in a control whose embedder has no `frame-src`, and the two results SHALL match `docs/html-lessons.md`.
 
+### Requirement 52: The proxy address as a build input, and one fact for the documents
+
+#### Acceptance Criteria
+
+1. `.github/workflows/pages.yml` SHALL pass the repository variable `PROXY_URL` to the build as `VITE_PROXY_URL`. WHEN the variable is empty or unset THE build SHALL be the build of today: no proxy origin in any Content-Security-Policy, no proxy code path active, manual path only.
+2. `core/src/proxy-config.ts` (pure) SHALL validate the value: empty or unset is "no proxy"; otherwise it SHALL be an `https` URL with no username or password, no query and no fragment. For a local check, an `http` URL is accepted only when its host is `127.0.0.1`, `localhost` or `[::1]`. A bad value SHALL fail `vite build` and the workflow with one message that names the rule broken and does not print a credential.
+3. `proxy/wrangler.toml` SHALL hold no account identifier and no secret. `npx wrangler deploy --config proxy/wrangler.toml` from a clean clone SHALL be the whole deploy once `wrangler login` is done. `npm run proxy:deploy` SHALL run it. `proxy/README.md` SHALL document `ALLOW_ORIGIN` (the Pages origin, no path), `CONTACT_URL`, how to read the Worker address, how to set `PROXY_URL`, and that the steps were not run from this repository.
+4. ONE function in `core/src/proxy-config.ts` SHALL decide whether a proxy address is configured (the build variable, else the constant `PROXY_URL` in `core/src/product.ts`, which is `undefined` until the maintainer sets it). `README.md` (from its template), `docs/submission.md`, `docs/kiro-usage.md`, `docs/adapter-contract.md` and `proxy/README.md` SHALL take every statement about whether the proxy is deployed from that function, through marked blocks that `npm run build:docs` writes. A test SHALL fail when a marked block differs from the text for the current fact, and when any document outside a marked block says the proxy is not deployed or is deployed.
+5. The documents SHALL keep the manual path described as the fallback in both states.
+
+### Requirement 53: What the proxy fetches, how fast, and what the page does when it fails
+
+#### Acceptance Criteria
+
+1. THE proxy SHALL fetch only a raw capture of an embed page, `https://web.archive.org/web/<14 digits>id_/https://trinket.io/embed/...`. Archived images are not fetched by the proxy: the Runner loads them with `<img>` after the visitor opts in, so the proxy SHALL refuse an image capture address (`im_`) and every other address with 403 and no upstream request. Tests SHALL cover an `im_` address, the `2im_` form, a `web.archive.org` address of another host path, a `trinket.io` address without the archive, and a redirect to an image address.
+2. THE proxy SHALL accept a cross-origin browser request only from `ALLOW_ORIGIN` when that is set: a request that carries an `Origin` header naming another origin SHALL get 403 and no upstream request. A request with no `Origin` header (a command line, a same-origin navigation) is not affected. The README SHALL say this checks browsers only and is not authentication.
+3. THE proxy SHALL cache a 200 for a day, never cache an error, relay at most 2 MB after decoding, and make at most 2 upstream requests at once per instance with 2 retries on 502, 503 and 504. `proxy/README.md` SHALL state the rate behaviour toward the archive in numbers taken from the constants in `proxy/src/handler.ts`: at most 30 requests per client per minute accepted, at most 2 in flight per instance, at most 3 upstream attempts per accepted request, and no cache across instances.
+4. WHEN the proxy answers with an error, does not answer within the timeout, or cannot be reached, THE lesson panel SHALL show the manual step for that lesson only, SHALL say that the proxy failed and give the reason in words, and SHALL leave the other lessons unchanged. A test SHALL cover an error status, a thrown network error and a timeout.
+
+### Requirement 54: Sense HAT emulator coverage
+
+#### Acceptance Criteria
+
+1. THE App SHALL list, in `docs/runtime-fidelity.md` from a table in `app/src/runner/sense-hat.ts`, every public name of the Sense HAT Python API as it stands in Trinket's fork (`sense_hat/hat.py` and `stick.py` of skulpt-dist 0.11.1.34, read from the stdlib file in this repository) and whether the emulator supports it.
+2. THE emulator SHALL support, with fixed values the page labels as emulated: `get_orientation`, `get_orientation_degrees`, `get_orientation_radians` and the properties `orientation`, `orientation_radians`; `get_compass`, `compass`, `get_compass_raw`, `compass_raw`; `get_gyroscope`, `gyro`, `gyroscope`, `get_gyroscope_raw`, `gyro_raw`, `gyroscope_raw`; `get_accelerometer`, `accel`, `accelerometer`, `get_accelerometer_raw`, `accel_raw`, `accelerometer_raw`; `set_imu_config` (with the type check of the fork); `get_temperature_from_humidity`, `temp`, `temperature`, `humidity`, `pressure`; `set_rotation`, `rotation`, `flip_h`, `flip_v`; `low_light`, `gamma`, `gamma_reset`; `colour` and `color` with `has_colour_sensor`; `stick` with `get_events`, `wait_for_event`, the five `direction_*` callbacks, `direction_any`, the `DIRECTION_*` and `ACTION_*` names and `InputEvent`; `AstroPi`.
+3. THE page SHALL offer pitch, roll and yaw controls (degrees, 0 to 359) that set the emulated orientation, and five joystick buttons that add `pressed` and `released` events. The raw accelerometer values SHALL follow from pitch and roll, the compass heading from yaw. All other values are fixed. Every reading shown SHALL be labelled as emulated.
+4. A call the emulator still lacks (`load_image`, `motion`, anything not in 54.2) SHALL end the run with an `AttributeError` whose message names the call, and the page SHALL list it. No call SHALL return a value silently when it is unsupported.
+5. FIXTURES written for this project SHALL cover each group of 54.2 (orientation, compass, gyroscope, accelerometer and raw forms with `set_imu_config`, rotation and flips, joystick events, colour, and an unsupported call), and a test SHALL run each on both engines and compare the printed output with fixed expected text. The fixtures SHALL be shaped like lessons: a `trinketObject` page, a `main.py`.
+
+### Requirement 55: The board beside the code
+
+#### Acceptance Criteria
+
+1. AT a viewport 1280 px wide and 800 px high THE runner page SHALL show the Sense HAT LED matrix, the Processing canvas and the turtle canvas beside the code and the output, with the top of each visible without scrolling the page, once the lesson is shown. At 390 px wide the sections SHALL stay in one column, in reading order.
+2. A browser check SHALL measure the matrix, the Processing canvas and the turtle canvas against the viewport at 1280x800 and 390x844, SHALL fail when a board is below the fold at 1280x800 or beside the code at 390, and SHALL write the screenshots to `docs/screens/`.
+3. THE change SHALL keep keyboard order (code, run controls, output, board) and respect `prefers-reduced-motion`.
+
+### Requirement 56: A whole worksheet
+
+#### Acceptance Criteria
+
+1. WHEN the pasted text holds more than one distinct embed THE page SHALL show the count of distinct embeds and how many are recoverable.
+2. WHEN a proxy address is configured THE page SHALL offer "Recover all". It SHALL work through the recoverable embeds one at a time: one request in flight, a pause of 2 seconds after each request (so that no more than 30 requests fall in a minute, the proxy's limit, even when every answer is cached), a Cancel control that stops after the current request, a state word per lesson (waiting, fetching, read, failed with the reason, skipped) and a count of how many are done. WHEN no proxy address is configured THE action SHALL NOT exist and the per-lesson manual path SHALL be unchanged.
+3. AT the end THE page SHALL show one block: each original embed address mapped to its replacement address and iframe snippet (and `needs a manual step` for each lesson not read), and, when the pasted text was HTML or Markdown, a copy of the document with each dead iframe replaced. `core/src/rewrite.ts` (pure) SHALL do the rewrite: it replaces only the byte ranges of the embed addresses it was given, keeps every other byte, and is idempotent (rewriting its own output with the same map changes nothing). It SHALL replace an `<iframe ...>...</iframe>` element whose `src` is a mapped embed with the replacement snippet, and a bare address (Markdown link or text) with the replacement address. An embed it has no replacement for SHALL stay as it was and SHALL be listed.
+4. Property tests SHALL show: bytes outside replaced ranges are unchanged; the rewrite is idempotent; with an empty map the output equals the input; the output holds no mapped embed address.
+5. THE block SHALL contain no lesson code beyond what the replacement address carries.
+
+### Requirement 57: The write-up of this session
+
+#### Acceptance Criteria
+
+1. `docs/kiro-usage.md` SHALL describe this session: what the spec caught, what it missed, and each place the brief was corrected by the source.
+2. EVERY number in the new text SHALL be reproducible by a script in the repository; the text SHALL name the script next to the number.
+3. THE new text SHALL pass the wording test.
+
 ## Non-Goals
 
 - The App does not promise that any given embed can be recovered. Most dead embeds have no capture, and the App states this per embed.

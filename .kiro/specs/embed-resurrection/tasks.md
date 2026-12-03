@@ -766,6 +766,51 @@ Conventions for every task:
 
 - [x] 67. Final checkpoint for tasks 61 to 66: `npm test`, `npm run typecheck`, `npm run build`, `npm run verify:runtime`, `npm run verify:app`, `npm run verify:types`, `npm run test:e2e`, `npm run screens`, each repeated after the last edit
 
+- [x] 68. Proxy address as a build input and one fact for the documents (Requirements 52, 53)
+  - [x] 68.1 `core/src/proxy-config.ts`, `PROXY_URL` in `core/src/product.ts`, `vite.config.ts`, `app/src/config.ts`, `scripts/check-proxy-url.ts`, `.github/workflows/pages.yml`
+    - _Requirements: 52.1, 52.2_
+  - [x] 68.2 Property test for validation (Property 32) and tests of the build failure message
+    - _Requirements: 52.2_
+  - [x] 68.3 `proxy/wrangler.toml`, `proxy/README.md`, `npm run proxy:deploy`
+    - _Requirements: 52.3, 53.3_
+  - [x] 68.4 Proxy handler: refuse another `Origin`; tests for `im_`, `2im_`, other hosts and redirects to an image address; rate and size tests
+    - _Requirements: 53.1, 53.2, 53.3_
+  - [x] 68.5 Fallback test: an error status, a thrown error and a timeout each show the manual step and the reason for that lesson only
+    - _Requirements: 53.4_
+  - [x] 68.6 Marked blocks in the documents written by `npm run build:docs`; `tests/app/proxy-docs.test.ts`
+    - _Requirements: 52.4, 52.5_
+
+- [x] 69. Sense HAT emulator coverage (Requirement 54)
+  - [x] 69.1 `SENSE_HAT_API` table and the test against the fork's `hat.py` names
+    - _Requirements: 54.1_
+  - [x] 69.2 Host: IMU state, raw values, rotation and flips, gamma, colour, joystick queue and callbacks; Python module to the fork's surface
+    - _Requirements: 54.2, 54.4_
+  - [x] 69.3 Orientation and joystick controls in `runner.html`, labelled emulated
+    - _Requirements: 54.3_
+  - [x] 69.4 Fixtures shaped like lessons and the two-engine test
+    - _Requirements: 54.5_
+
+- [x] 70. The board beside the code (Requirement 55)
+  - [x] 70.1 `runner.html` and `runner.css`
+    - _Requirements: 55.1, 55.3_
+  - [x] 70.2 Layout check in `tests/e2e/verify-board.ts` (`npm run verify:board`); update `docs/screens/` and look at them
+    - _Requirements: 55.2_
+
+- [x] 71. A whole worksheet (Requirement 56)
+  - [x] 71.1 `core/src/rewrite.ts` with Properties 30 and 31
+    - _Requirements: 56.3, 56.4_
+  - [x] 71.2 `core/src/worksheet.ts` queue and block text; tests of one in flight, pause, cancel
+    - _Requirements: 56.2, 56.3, 56.5_
+  - [x] 71.3 `app/src/ui/worksheet.ts`, wiring in `main.ts`, absent without a proxy
+    - _Requirements: 56.1, 56.2_
+  - [x] 71.4 Browser check `tests/e2e/verify-worksheet.ts` (`npm run verify:worksheet`): the real handler of `proxy/src/local.ts` with fixture captures behind it
+    - _Requirements: 56.2, 56.3_
+
+- [x] 72. Write-up (Requirement 57): `docs/kiro-usage.md`, `docs/runtime-fidelity.md` table, `.kiro/steering/structure.md`
+  - _Requirements: 57.1 to 57.3_
+
+- [x] 73. Final checkpoint for tasks 68 to 72: `npm test`, `npm run typecheck`, `npm run build`, `npm run verify:runtime`, `npm run verify:app`, `npm run verify:types`, `npm run test:e2e`, `npm run screens`, each after the last edit
+
 ## Notes
 
 - Tasks marked with `*` are optional and can be skipped for a faster MVP. Task 6.5 (length measurement) and task 10.2 (fixture scan) are not optional because the requirements name them.

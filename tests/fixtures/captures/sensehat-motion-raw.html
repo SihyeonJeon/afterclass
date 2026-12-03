@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"></head><body>
+<!-- capture 20240301101010 https://trinket.io/embed/python/5e45e10003 -->
+<script>
+var before = 1;
+trinketObject = {"__fixture":true,"id":"5e45e100035e45e100035e45","code":"from sense_hat import SenseHat\n\nsense = SenseHat()\nsense.set_imu_config(True, True, True)\na = sense.get_accelerometer_raw()\nprint(&quot;accel x %.2f y %.2f z %.2f&quot; % (a[&quot;x&quot;], a[&quot;y&quot;], a[&quot;z&quot;]))\ng = sense.gyro_raw\nprint(&quot;gyro x %.2f y %.2f z %.2f&quot; % (g[&quot;x&quot;], g[&quot;y&quot;], g[&quot;z&quot;]))\nsense.set_imu_config(False, False, True)\nprint(&quot;accel again: %s&quot; % (sense.accelerometer_raw == a))\ntry:\n    sense.set_imu_config(1, 0, 1)\nexcept TypeError:\n    print(&quot;set_imu_config wants True or False&quot;)\n","lang":"python","name":"Sense HAT: Raw accelerometer, gyroscope and set_imu_config","description":null,"shortCode":"5e45e10003","lastUpdated":"2024-03-01T10:10:10.000Z","assets":[],"settings":{"testsEnabled":false,"nested":{"brace":"}","semi":";"}},"_owner":{"id":2,"name":"fixture author"},"hash":"fixture","snapshot":null,"metrics":{"runs":0}};
+draftObject   = undefined;
+somethingElse = null;
+</script>
+</body></html>

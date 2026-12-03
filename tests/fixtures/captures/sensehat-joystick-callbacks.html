@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"></head><body>
+<!-- capture 20240301101010 https://trinket.io/embed/python/5e45e10006 -->
+<script>
+var before = 1;
+trinketObject = {"__fixture":true,"id":"5e45e100065e45e100065e45","code":"from sense_hat import SenseHat\nimport time\n\nsense = SenseHat()\n\ndef pushed_up(event):\n    print(&quot;up: %s&quot; % event.action)\n\ndef pushed_left():\n    print(&quot;left&quot;)\n\nsense.stick.direction_up = pushed_up\nsense.stick.direction_left = pushed_left\nprint(&quot;waiting&quot;)\ntime.sleep(0.7)\nprint(&quot;done&quot;)\n","lang":"python","name":"Sense HAT: Joystick callbacks, with and without the event argument","description":null,"shortCode":"5e45e10006","lastUpdated":"2024-03-01T10:10:10.000Z","assets":[],"settings":{"testsEnabled":false,"nested":{"brace":"}","semi":";"}},"_owner":{"id":2,"name":"fixture author"},"hash":"fixture","snapshot":null,"metrics":{"runs":0}};
+draftObject   = undefined;
+somethingElse = null;
+</script>
+</body></html>

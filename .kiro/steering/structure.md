@@ -12,11 +12,11 @@ app/                   Vite web app (UI, runner, theme). Imports from core/ only
   src/
     main.ts            entry
     config.ts          build-time config (proxy URL; unset in the submitted build)
-    ui/                paste box, results list, status words, step lists (stages.ts),
+    ui/                paste box, results list, status words, step lists (stages.ts), worksheet.ts (count, Recover all, block),
                        demonstration (demo.ts), lesson panel, provenance, replacement,
                        long-lesson.ts (zip and one-page downloads for a lesson over the link limit)
     runner/            Skulpt wrapper, engine loader (stock + fork), editor, output pane,
-                       turtle canvas, Sense HAT emulator, Processing canvas, archived images,
+                       turtle canvas, Sense HAT emulator (fork's surface: IMU, joystick, colour, rotation), Processing canvas, archived images,
                        html-runner-main.ts (the HTML runner), lesson-frame-main.ts (the lesson frame)
     adapters/          manual.ts (paste, drop, file chooser), proxy.ts (optional, fetch via proxy), demo.ts (bundled
                        demonstration capture and index), index-source.ts, live-check.ts
@@ -33,7 +33,11 @@ app/                   Vite web app (UI, runner, theme). Imports from core/ only
     demo/              demonstration capture + one-entry demo index (copy of tests/fixtures/demo/)
 core/                  Pure TypeScript library. No DOM, no network, no Node-only APIs.
   src/
-    product.ts         product name, tagline, live URL (the one place they are set)
+    product.ts         product name, tagline, live URL, proxy address (the one place they are set)
+    proxy-config.ts    proxy address check, the one fact the documents follow, the marked blocks
+    rewrite.ts         find embed ranges in a pasted document, replace them, nothing else changes
+    worksheet.ts       Recover all queue (one in flight, pause, cancel), the block text
+    sense-hat-api.ts   every public name of the fork's sense_hat package and what the emulator does
     ids.ts             Trinket ID shapes (10, 12 or 24 hex)
     demo.ts            demonstration constants and notice
     parse-refs.ts      find embed URLs / bare IDs in pasted text
@@ -65,6 +69,7 @@ scripts/               Node build scripts
   config.ts            contact URL (env or gitignored file), User-Agent
   build-standalone.ts  after vite build: writes dist/standalone/template.html (the runner, both engines and one lesson placeholder in one file)
   standalone-parts.ts  the page policy and the fork script list, importable by tests
+  check-proxy-url.ts   workflow check of the PROXY_URL variable (https, no credentials, agrees with product.ts)
   build-index.ts       CDX crawl -> app/public/index/ (manifest + shards)
   ia-client.ts         polite client: User-Agent, 2 concurrent, backoff, disk cache
   .cache/              gitignored response cache
@@ -86,6 +91,8 @@ tests/
                        archive-timing.ts (probe page against the real archive: image load times; run by hand, not in CI),
                        verify-types.ts (html lessons: requests with opt-ins off and on, refusal, self-navigation; the six files-only types),
                        audit-lesson.ts (evidence for the fidelity auditor agent), judge-path.ts (for the release checker agent),
+                       verify-board.ts (board beside the code at 1280x800 and 390x844, Sense HAT controls; npm run verify:board),
+                       verify-worksheet.ts (Recover all through proxy/src/local.ts with a fixture archive; npm run verify:worksheet),
                        screenshots.ts (docs/screens/), serve-dist.ts, verify-app.ts (paste -> recover -> run -> replacement link; --manual: every input kind, wrong inputs, keys per platform, the bookmark),
                        verify-app.ts --runtime (engine table, Runner rows, regression checks)
 docs/                  html-lessons.md (the html runner and its security position), submission.md (Devpost text), kiro-usage.md (how Kiro was used), kiro/ (real outputs of the agents and the MCP session), README.template.md, screens/, encoding scheme, adapter contract, index format, index-build totals, fidelity notes

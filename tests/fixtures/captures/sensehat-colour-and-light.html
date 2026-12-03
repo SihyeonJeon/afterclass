@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"></head><body>
+<!-- capture 20240301101010 https://trinket.io/embed/python/5e45e10007 -->
+<script>
+var before = 1;
+trinketObject = {"__fixture":true,"id":"5e45e100075e45e100075e45","code":"from sense_hat import SenseHat\n\nsense = SenseHat()\nprint(&quot;has colour sensor: %s&quot; % sense.has_colour_sensor())\nr, g, b, c = sense.colour.colour\nprint(&quot;red %d green %d blue %d clear %d&quot; % (r, g, b, c))\nprint(&quot;gain %d max_raw %d&quot; % (sense.colour.gain, sense.colour.max_raw))\nprint(&quot;low light: %s&quot; % sense.low_light)\nsense.low_light = True\nprint(&quot;low light: %s&quot; % sense.low_light)\nsense.gamma_reset()\nprint(&quot;low light: %s&quot; % sense.low_light)\nsense.show_message(&quot;Hello&quot;)\n","lang":"python","name":"Sense HAT: The colour sensor and low light","description":null,"shortCode":"5e45e10007","lastUpdated":"2024-03-01T10:10:10.000Z","assets":[],"settings":{"testsEnabled":false,"nested":{"brace":"}","semi":";"}},"_owner":{"id":2,"name":"fixture author"},"hash":"fixture","snapshot":null,"metrics":{"runs":0}};
+draftObject   = undefined;
+somethingElse = null;
+</script>
+</body></html>

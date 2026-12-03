@@ -34,7 +34,12 @@ export function startLocalProxy(port: number, env: NodeJS.ProcessEnv = process.e
       ...(env.CONTACT_URL !== undefined ? { contactUrl: env.CONTACT_URL } : {}),
       ...(env.ALLOW_ORIGIN !== undefined ? { allowOrigin: env.ALLOW_ORIGIN } : {}),
     });
-    const request = new Request(`http://127.0.0.1:${port}${req.url ?? "/"}`, { method: req.method ?? "GET" });
+    // Only the Origin header is passed on: the handler's one use of caller headers (ALLOW_ORIGIN).
+    const origin = req.headers.origin;
+    const request = new Request(`http://127.0.0.1:${port}${req.url ?? "/"}`, {
+      method: req.method ?? "GET",
+      ...(typeof origin === "string" ? { headers: { Origin: origin } } : {}),
+    });
     void handler(request).then(async (response) => {
       res.statusCode = response.status;
       response.headers.forEach((value, key) => res.setHeader(key, value));

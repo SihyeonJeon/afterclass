@@ -37,6 +37,44 @@ function canonicalUrl(segment: string, id: string): string {
   return `https://trinket.io/embed/${segment}/${id}`;
 }
 
+export interface UrlMatch {
+  /** Index of the first character of the address in the text. */
+  start: number;
+  /** Index after the last character of the address (query and fragment included). */
+  end: number;
+  /** The address exactly as written. */
+  text: string;
+  /** The type segment as written. */
+  segment: string;
+  trinketId: string;
+}
+
+/**
+ * Every embed address in `text` with its position, in order. Bare IDs are not addresses and are
+ * not returned. The same pattern as `parseReferences`, so the two cannot disagree about what an
+ * address is. Never throws.
+ */
+export function findEmbedAddresses(text: string): UrlMatch[] {
+  const out: UrlMatch[] = [];
+  try {
+    if (typeof text !== "string" || text.length === 0) return out;
+    for (const m of text.matchAll(REF_PATTERN)) {
+      if (m[2] === undefined || m[1] === undefined || m.index === undefined) continue;
+      // A sentence can end right after an address with a query ("...?toggleCode=true."): the full stop is not part of it.
+      const text0 = m[0].replace(/[.,;:!]+$/, "");
+      out.push({ start: m.index, end: m.index + text0.length, text: text0, segment: m[1], trinketId: m[2] });
+    }
+  } catch {
+    return [];
+  }
+  return out;
+}
+
+/** The key of a reference as `parseReferences` and the batch state tell references apart. */
+export function embedKey(segment: string, trinketId: string): string {
+  return RECOGNIZED.has(segment) ? `${segment}::${trinketId}` : `unrecognized:${segment}:${trinketId}`;
+}
+
 export function parseReferences(text: string): EmbedReference[] {
   try {
     if (typeof text !== "string" || text.length === 0) return [];

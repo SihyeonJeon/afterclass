@@ -20,6 +20,7 @@ import { FIXTURES } from "./index";
 import { IDENTITY_FIXTURES } from "./identity";
 import { LONG_FIXTURE } from "./long";
 import { TYPE_FIXTURES } from "./types";
+import { SENSE_HAT_FIXTURES, SENSE_HAT_TIMESTAMP, senseHatCaptureFile, senseHatLesson, senseHatOriginalUrl } from "./sensehat";
 import { DEMO_ENTRY, DEMO_LESSON, DEMO_ORIGINAL_URL, DEMO_TIMESTAMP } from "./demo";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -87,6 +88,12 @@ for (const fixture of [...IDENTITY_FIXTURES, LONG_FIXTURE, ...TYPE_FIXTURES]) {
     originalUrl: fixture.originalUrl,
     httpStatus: 200,
   });
+}
+
+// Sense HAT lessons (Req 54.5): capture pages only. They are run through the Runner by tests, not looked up in the sample index.
+for (const f of SENSE_HAT_FIXTURES) {
+  const page = wrapLessonInCapturePage(senseHatLesson(f), { timestamp: SENSE_HAT_TIMESTAMP, originalUrl: senseHatOriginalUrl(f) });
+  writeFileSync(join(capturesDir, senseHatCaptureFile(f)), page, "utf8");
 }
 
 const sorted = entries.slice().sort((x, y) => (x.trinketId < y.trinketId ? -1 : 1));

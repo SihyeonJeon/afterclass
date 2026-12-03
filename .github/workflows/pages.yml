@@ -25,8 +25,15 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
-      # Built without VITE_PROXY_URL: the published site uses the manual path only (proxy/ is not deployed).
+      # PROXY_URL is a repository variable (Settings, Secrets and variables, Actions, Variables).
+      # Empty or unset: the build is the manual path only. Otherwise it has to be an https address
+      # with no credentials, query or fragment; the next step fails the job with a message when it is not.
+      - run: npx tsx scripts/check-proxy-url.ts
+        env:
+          PROXY_URL: ${{ vars.PROXY_URL }}
       - run: npm run build
+        env:
+          VITE_PROXY_URL: ${{ vars.PROXY_URL }}
       - uses: actions/configure-pages@v5.0.0
       - uses: actions/upload-pages-artifact@v3.0.1
         with:

@@ -1,8 +1,15 @@
 # Cloudflare Worker for the fetch proxy. Steps: proxy/README.md.
+#
+# No account identifier and no secret belong in this file. `wrangler login` (or the environment
+# variable CLOUDFLARE_API_TOKEN) names the account when you deploy, and the Worker is published at
+# https://afterclass-proxy.<your-subdomain>.workers.dev.
 name = "afterclass-proxy"
 main = "src/worker.ts"
 compatibility_date = "2026-01-01"
+workers_dev = true
 
 [vars]
-# CONTACT_URL = "https://example.org/your-project"   # optional, goes into the User-Agent
-# ALLOW_ORIGIN = "https://your-user.github.io"        # optional, the one site that may call the proxy
+# Set these on the command line instead of editing this file:
+#   npm run proxy:deploy -- --var ALLOW_ORIGIN:https://your-user.github.io --var CONTACT_URL:https://example.org/your-project
+# ALLOW_ORIGIN  the one site (an origin, no path) whose pages may call the proxy. Unset: any site.
+# CONTACT_URL   a page about your project; goes into the User-Agent sent to the archive. Optional.

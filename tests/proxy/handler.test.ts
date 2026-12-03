@@ -277,4 +277,20 @@ describe("local proxy", () => {
       server.close();
     }
   });
+
+  it("passes the Origin header on, so ALLOW_ORIGIN works behind the local server", async () => {
+    const upstream = vi.fn(async () => new Response("x", { status: 200 }));
+    const server = startLocalProxy(0, { ALLOW_ORIGIN: "https://me.github.io" } as NodeJS.ProcessEnv, upstream as unknown as typeof fetch);
+    await new Promise((r) => server.once("listening", r));
+    const addr = server.address();
+    const port = typeof addr === "object" && addr !== null ? addr.port : 0;
+    try {
+      const url = `http://127.0.0.1:${port}/?url=${encodeURIComponent(CAPTURE)}`;
+      expect((await fetch(url, { headers: { Origin: "https://other.example" } })).status).toBe(403);
+      expect((await fetch(url, { headers: { Origin: "https://me.github.io" } })).status).toBe(200);
+      expect(upstream).toHaveBeenCalledTimes(1);
+    } finally {
+      server.close();
+    }
+  });
 });

@@ -137,11 +137,11 @@ describe("Property 23: fidelity classification rules", () => {
 
   it("lists unsupported Sense HAT calls found in the source as notes", () => {
     const r = classifyLessonFidelity({
-      files: [{ name: "main.py", content: "from sense_hat import SenseHat\ns = SenseHat()\ns.get_accelerometer()\n" }],
+      files: [{ name: "main.py", content: "from sense_hat import SenseHat\ns = SenseHat()\ns.load_image('a.png')\n" }],
       language: "python",
     });
     expect(r.fidelityClass).toBe("runs with notes");
-    expect(r.notes.join(" ")).toContain("get_accelerometer()");
+    expect(r.notes.join(" ")).toContain("load_image()");
   });
 
   it("the supported-call list in core matches the emulator's", () => {

@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"></head><body>
+<!-- capture 20240301101010 https://trinket.io/embed/python/5e45e10001 -->
+<script>
+var before = 1;
+trinketObject = {"__fixture":true,"id":"5e45e100015e45e100015e45","code":"from sense_hat import SenseHat\n\nsense = SenseHat()\no = sense.get_orientation()\nprint(&quot;pitch %.1f roll %.1f yaw %.1f&quot; % (o[&quot;pitch&quot;], o[&quot;roll&quot;], o[&quot;yaw&quot;]))\nd = sense.orientation\nprint(&quot;same dict: %s&quot; % (d == o))\nr = sense.get_orientation_radians()\nprint(&quot;radians pitch %.3f roll %.3f yaw %.3f&quot; % (r[&quot;pitch&quot;], r[&quot;roll&quot;], r[&quot;yaw&quot;]))\nprint(&quot;gyro (orientation from gyro) yaw %.1f&quot; % sense.get_gyroscope()[&quot;yaw&quot;])\nprint(&quot;accel (orientation from accel) pitch %.1f&quot; % sense.accel[&quot;pitch&quot;])\n","lang":"python","name":"Sense HAT: Reading pitch, roll and yaw in degrees and radians","description":null,"shortCode":"5e45e10001","lastUpdated":"2024-03-01T10:10:10.000Z","assets":[],"settings":{"testsEnabled":false,"nested":{"brace":"}","semi":";"}},"_owner":{"id":2,"name":"fixture author"},"hash":"fixture","snapshot":null,"metrics":{"runs":0}};
+draftObject   = undefined;
+somethingElse = null;
+</script>
+</body></html>

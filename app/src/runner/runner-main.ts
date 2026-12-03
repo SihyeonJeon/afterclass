@@ -30,6 +30,9 @@ import { createEditor } from "./editor";
 import {
   createSenseHatHost,
   createSenseHatView,
+  type ImuState,
+  type SenseHatHost,
+  type StickDirection,
   installSenseHat,
   scanSenseHatCalls,
 } from "./sense-hat";
@@ -476,11 +479,36 @@ function stopProcessingSketch(): void {
   }
 }
 
+/** The orientation the page's controls hold. The emulator reads it on every call, and it stays across runs. */
+const imuState: ImuState = { pitch: 0, roll: 0, yaw: 0 };
+let senseHost: SenseHatHost | null = null;
+
+function wireSenseControls(): void {
+  for (const key of ["pitch", "roll", "yaw"] as const) {
+    const input = document.getElementById(`imu-${key}`) as HTMLInputElement | null;
+    input?.addEventListener("input", () => {
+      const n = Number(input.value);
+      imuState[key] = Number.isFinite(n) ? Math.min(359, Math.max(0, Math.round(n))) : 0;
+    });
+  }
+  for (const button of document.querySelectorAll<HTMLButtonElement>("button[data-stick]")) {
+    button.addEventListener("click", () => senseHost?.press(button.dataset.stick as StickDirection));
+  }
+}
+
+/** The joystick buttons act only while a program runs: that is when a program can receive the events. */
+function setStickEnabled(enabled: boolean): void {
+  for (const button of document.querySelectorAll<HTMLButtonElement>("button[data-stick]")) button.disabled = !enabled;
+}
+
 function prepareSenseHat(): void {
   senseView.reset();
   els.senseUnsupported.textContent = senseUnsupportedText(senseBefore, []);
   const reached: string[] = [];
+  senseHost?.close();
   const host = createSenseHatHost({
+    imu: imuState,
+    onCallbackError: (m) => output.append(`\n[sense_hat] a joystick callback stopped with an error: ${m}\n`),
     onPixels: (p) => senseView.update(p),
     onReading: (n, v) => senseView.reading(n, v),
     onMessage: (k, t) => senseView.message(k, t),
@@ -493,6 +521,7 @@ function prepareSenseHat(): void {
   // If the engine has no builtin file table the module is not registered, and the lesson
   // gets the ordinary import error (Req 6.11).
   installSenseHat((globalThis as { Sk?: Parameters<typeof installSenseHat>[0] }).Sk ?? {}, host);
+  senseHost = host;
 }
 
 async function run(): Promise<void> {
@@ -519,11 +548,14 @@ async function run(): Promise<void> {
   if (usesProcessing) prepareProcessing();
   els.engine.textContent = engineNoteText();
   const main = files.find((f) => f.name === mainFile);
+  setStickEnabled(usesSenseHat);
   const result = await runProgram(files, mainFile, {
     rules: languageRulesFor(lessonLanguage, main?.content ?? "").name,
     needsPython3Switch: scanConstructs(files.map((f) => f.content).join("\n")).includes("fstring-literal"),
   });
   clearPrompt();
+  setStickEnabled(false);
+  senseHost?.close();
   els.run.disabled = false;
   els.stop.disabled = true;
   if (result.status === "error" && result.error.file !== null && result.error.line !== null) {
@@ -604,6 +636,7 @@ window.addEventListener("message", (event: MessageEvent) => {
 // Start
 // ---------------------------------------------------------------------------
 
+wireSenseControls();
 registerStockEngine();
 initRuntime();
 // The standalone page (scripts/build-standalone.ts) holds its lesson in this block. The Runner

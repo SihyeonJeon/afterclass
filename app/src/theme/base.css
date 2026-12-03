@@ -312,3 +312,14 @@ label { display: block; font-weight: 700; margin-bottom: 0.25rem; }
 .bring-back h3 { font-size: 1rem; margin: 0 0 0.25rem; }
 .bring-back ul { margin: 0; padding-left: 1.2rem; }
 .bring-back li { margin: 0.15rem 0; }
+
+/* A whole worksheet: the count, the per-lesson states and the block to copy. Plain styling. */
+.worksheet-list { list-style: none; margin: 0.5rem 0; padding: 0; }
+.worksheet-list li { padding: 0.25rem 0; border-top: 1px solid var(--border); }
+.worksheet-list li[data-state="failed"] .worksheet-state { color: var(--danger); }
+.worksheet-list li[data-state="read"] .worksheet-state { color: var(--haunt-glow); }
+.worksheet-id { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.worksheet-status { color: var(--muted); }
+.worksheet-box { margin: 0.75rem 0; }
+.worksheet-box label { display: block; font-weight: 700; margin-bottom: 0.25rem; }
+.worksheet-box textarea { display: block; width: 100%; font: 0.9rem/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; margin-bottom: 0.5rem; }

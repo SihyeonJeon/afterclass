@@ -42,13 +42,43 @@
           <div id="prompt-host" class="prompt-host"></div>
         </section>
 
-        <section id="sense-hat" class="side-col" aria-labelledby="sense-hat-heading" hidden>
+      </div>
+
+      <div class="drawing-col" id="board">
+        <section id="sense-hat" class="board-section" aria-labelledby="sense-hat-heading" hidden>
           <h2 id="sense-hat-heading">Sense HAT (emulated values)</h2>
           <p class="note">These LED colours and readings are emulated values. They don't come from a real Sense HAT.</p>
-          <div id="sense-hat-matrix" class="led-matrix" role="img" aria-label="8 by 8 LED matrix, emulated values"></div>
+          <div class="sense-row">
+            <div id="sense-hat-matrix" class="led-matrix" role="img" aria-label="8 by 8 LED matrix, emulated values"></div>
+            <div class="sense-controls">
+              <fieldset class="imu-controls">
+                <legend>Orientation in degrees (emulated)</legend>
+                <div class="imu-row"><label for="imu-pitch">Pitch</label> <input type="number" id="imu-pitch" min="0" max="359" step="1" value="0" inputmode="numeric"></div>
+                <div class="imu-row"><label for="imu-roll">Roll</label> <input type="number" id="imu-roll" min="0" max="359" step="1" value="0" inputmode="numeric"></div>
+                <div class="imu-row"><label for="imu-yaw">Yaw</label> <input type="number" id="imu-yaw" min="0" max="359" step="1" value="0" inputmode="numeric"></div>
+              </fieldset>
+              <div class="stick" role="group" aria-label="Joystick (emulated), works while the program runs">
+                <button type="button" data-stick="up" aria-label="Joystick up" disabled>&#9650;</button>
+                <button type="button" data-stick="left" aria-label="Joystick left" disabled>&#9664;</button>
+                <button type="button" data-stick="middle" aria-label="Joystick press in" disabled>&#9679;</button>
+                <button type="button" data-stick="right" aria-label="Joystick right" disabled>&#9654;</button>
+                <button type="button" data-stick="down" aria-label="Joystick down" disabled>&#9660;</button>
+              </div>
+            </div>
+          </div>
           <ul id="sense-hat-readings" class="readings"></ul>
           <p id="sense-hat-message"></p>
           <p id="sense-hat-unsupported" role="status"></p>
+        </section>
+
+        <section id="processing-section" aria-labelledby="processing-heading" hidden>
+          <h2 id="processing-heading">Processing sketch</h2>
+          <div id="processing" class="processing" role="img" aria-label="Processing sketch drawn by the program"></div>
+        </section>
+
+        <section aria-labelledby="turtle-heading">
+          <h2 id="turtle-heading">Turtle drawing</h2>
+          <div id="turtle" class="turtle" role="img" aria-label="Turtle graphics drawn by the program"></div>
         </section>
       </div>
 
@@ -67,18 +97,6 @@
         <p id="assets-mode-desc" class="note"></p>
         <ul id="assets-list"></ul>
       </section>
-
-      <div class="drawing-col">
-        <section id="processing-section" aria-labelledby="processing-heading" hidden>
-          <h2 id="processing-heading">Processing sketch</h2>
-          <div id="processing" class="processing" role="img" aria-label="Processing sketch drawn by the program"></div>
-        </section>
-
-        <section aria-labelledby="turtle-heading">
-          <h2 id="turtle-heading">Turtle drawing</h2>
-          <div id="turtle" class="turtle" role="img" aria-label="Turtle graphics drawn by the program"></div>
-        </section>
-      </div>
 
       <section id="fidelity-section" aria-labelledby="fidelity-heading">
         <h2 id="fidelity-heading">What to expect</h2>

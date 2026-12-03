@@ -3,6 +3,10 @@ import type { Plugin } from 'vite';
 import { fileURLToPath } from 'node:url';
 import { buildCsp, buildHtmlRunnerCsp, buildLessonFrameCsp, buildRunnerCsp } from './app/csp';
 import { PRODUCT_NAME, PRODUCT_TAGLINE } from './core/src/product';
+import { resolveProxyUrl } from './core/src/proxy-config';
+
+// The proxy address, validated: a bad value stops the build here (core/src/proxy-config.ts).
+const PROXY = resolveProxyUrl({ VITE_PROXY_URL: process.env.VITE_PROXY_URL });
 
 const here = (p: string): string => fileURLToPath(new URL(p, import.meta.url));
 
@@ -33,7 +37,7 @@ function cspPlugin(): Plugin {
         if (named.includes('__HTML_RUNNER_CSP__')) return named.replace('__HTML_RUNNER_CSP__', buildHtmlRunnerCsp(dev));
         if (named.includes('__LESSON_FRAME_CSP__')) return named.replace('__LESSON_FRAME_CSP__', buildLessonFrameCsp());
         if (!named.includes('__CSP__')) return named;
-        return named.replace('__CSP__', buildCsp(process.env.VITE_PROXY_URL, dev));
+        return named.replace('__CSP__', buildCsp(PROXY, dev));
       },
     },
   };
@@ -41,6 +45,7 @@ function cspPlugin(): Plugin {
 
 export default defineConfig({
   plugins: [cspPlugin()],
+  define: { 'import.meta.env.VITE_PROXY_URL': JSON.stringify(PROXY ?? '') },
   root: here('./app'),
   base: normaliseBase(process.env.BASE_PATH),
   publicDir: here('./app/public'),

@@ -70,15 +70,15 @@ describe.each(ENGINES)('Sense HAT shim registered with the $name engine', ({ dir
 
   it('an unsupported call raises AttributeError, returns no value and is reported', async () => {
     unsupported.length = 0;
-    const r = await run('from sense_hat import SenseHat\ns = SenseHat()\nx = s.get_accelerometer()\nprint("unreachable")\n');
+    const r = await run('from sense_hat import SenseHat\ns = SenseHat()\nx = s.load_image("a.png")\nprint("unreachable")\n');
     expect(r.status).toBe('error');
     if (r.status === 'error') {
       expect(r.error.type).toBe('AttributeError');
-      expect(r.error.message).toContain('get_accelerometer');
+      expect(r.error.message).toContain('load_image');
     }
     expect(out).not.toContain('unreachable');
-    expect(unsupported).toEqual(['get_accelerometer']);
-    expect(host.reached()).toContain('get_accelerometer');
+    expect(unsupported).toEqual(['load_image']);
+    expect(host.reached()).toContain('load_image');
   });
 
   it('show_message and show_letter are accepted', async () => {
@@ -100,8 +100,8 @@ describe('LED matrix view', () => {
     expect(cell.style.backgroundColor).toBe('rgb(12, 34, 56)');
     host.call('get_humidity', []);
     expect(parts.readings.textContent).toContain('emulated values');
-    view.unsupported(['get_gyroscope']);
-    expect(parts.unsupported.textContent).toContain('get_gyroscope()');
+    view.unsupported(['load_image']);
+    expect(parts.unsupported.textContent).toContain('load_image()');
   });
 
   it('the shim source never uses innerHTML or outerHTML', () => {
@@ -116,8 +116,8 @@ describe('LED matrix view', () => {
 describe('scanSenseHatCalls', () => {
   it('lists unsupported methods on SenseHat variables, once each, in order', () => {
     const code =
-      'from sense_hat import SenseHat\nsense = SenseHat()\nsense.clear()\nsense.get_accelerometer()\nx = sense.get_gyroscope()\nsense.get_accelerometer()\nSenseHat().get_compass()\n';
-    expect(scanSenseHatCalls(code)).toEqual(['get_accelerometer', 'get_gyroscope', 'get_compass']);
+      'from sense_hat import SenseHat\nsense = SenseHat()\nsense.clear()\nsense.load_image("a.png")\nx = sense.get_compass()\nsense.load_image("b.png")\nSenseHat().other_call()\n';
+    expect(scanSenseHatCalls(code)).toEqual(['load_image', 'other_call']);
   });
   it('is empty when only supported calls are used and never throws', () => {
     const code =

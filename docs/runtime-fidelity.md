@@ -442,7 +442,7 @@ Runner pick it. Written by `npm run verify:runtime`.
 | no third-party requests by default | stock | passed |
 | open() of a lesson file | stock | passed |
 | input() prompting | stock | passed |
-| Stop within 2000 ms (measured 202 ms) | stock | passed |
+| Stop within 2000 ms (measured 203 ms) | stock | passed |
 | imports between lesson files | fork | passed |
 | runner uses the fork engine (Trinket's Skulpt fork 0.11.1.34 (skulpt-dist)) | fork | passed |
 | sandbox attribute is allow-scripts only | fork | passed |
@@ -494,26 +494,58 @@ Neither engine's own `sense_hat` ran in the Runner (see the `sensehat-basic` row
 Runner therefore registers its own small module, `app/src/runner/sense-hat.ts`, with
 whichever engine runs the lesson. It isn't Trinket's emulator.
 
-Supported calls (exact list, `SUPPORTED_CALLS` in the source):
-`SenseHat()`, `clear`, `set_pixel`, `get_pixel`, `set_pixels`, `get_pixels`,
-`show_message`, `show_letter`, `get_temperature`, `get_temperature_from_pressure`,
-`get_humidity`, `get_pressure`.
+The emulator follows the surface of Trinket's own package (`sense_hat/hat.py` and `stick.py` in
+skulpt-dist 0.11.1.34, read from `skulpt-stdlib.js` in this repository). That package keeps its state in
+a JavaScript store that Trinket's page fills in from its own sliders. The Runner doesn't have that page,
+so it keeps its own module and gives it the same names. `tests/core/sense-hat-api.test.ts` reads every
+public name out of the fork's source and fails when one is missing from the table below.
+
+<!-- sensehat:api -->
+| Where | Supported by the emulator | Not supported (ends the run with an AttributeError that names it) |
+| --- | --- | --- |
+| SenseHat | `stick`, `colour`, `color`, `has_colour_sensor`, `rotation`, `set_rotation`, `flip_h`, `flip_v`, `set_pixels`, `get_pixels`, `set_pixel`, `get_pixel`, `clear`, `show_message`, `show_letter`, `gamma`, `gamma_reset`, `low_light`, `get_humidity`, `humidity`, `get_temperature_from_humidity`, `get_temperature_from_pressure`, `get_temperature`, `temp`, `temperature`, `get_pressure`, `pressure`, `set_imu_config`, `get_orientation_radians`, `orientation_radians`, `get_orientation_degrees`, `get_orientation`, `orientation`, `get_compass`, `compass`, `get_compass_raw`, `compass_raw`, `get_gyroscope`, `gyro`, `gyroscope`, `get_gyroscope_raw`, `gyro_raw`, `gyroscope_raw`, `get_accelerometer`, `accel`, `accelerometer`, `get_accelerometer_raw`, `accel_raw`, `accelerometer_raw` | `motion`, `load_image` |
+| SenseStick | `close`, `get_events`, `wait_for_event`, `direction_up`, `direction_down`, `direction_left`, `direction_right`, `direction_middle`, `direction_any` | none |
+| module | `SenseHat`, `AstroPi`, `SenseStick`, `InputEvent`, `DIRECTION_UP`, `DIRECTION_DOWN`, `DIRECTION_LEFT`, `DIRECTION_RIGHT`, `DIRECTION_MIDDLE`, `ACTION_PRESSED`, `ACTION_RELEASED`, `ACTION_HELD` | none |
+<!-- /sensehat:api -->
 
 Behaviour:
 
-- Sensor readings are fixed and identical on every run: `get_temperature` 25.0,
-  `get_temperature_from_pressure` 24.0, `get_humidity` 45.0, `get_pressure` 1013.0. They
-  are labelled "emulated values" next to the matrix and next to each reading.
+- Environment readings are fixed and identical on every run: `get_temperature` and
+  `get_temperature_from_humidity` 25.0, `get_temperature_from_pressure` 24.0, `get_humidity` 45.0,
+  `get_pressure` 1013.0. They are labelled "emulated values" next to the matrix and next to each reading.
+- Orientation starts at pitch 0, roll 0, yaw 0, as in the fork. Three number fields next to the matrix set
+  it (whole degrees, 0 to 359). The orientation calls return those degrees (or the same angles in radians).
+  The raw accelerometer is the gravity vector for that pitch and roll, in G: x is minus sine of pitch, y is
+  sine of roll times cosine of pitch, z is cosine of roll times cosine of pitch. The compass heading is the
+  yaw, and the raw compass is a field of 25 microtesla in the horizontal plane at that heading plus 40
+  microtesla vertical. The raw gyroscope is 0, 0, 0 (at rest). `get_gyroscope` and `get_accelerometer` give
+  the orientation, as in the fork. `set_imu_config` checks that its three arguments are booleans, as the
+  fork does, and has no effect on the values.
+- The colour sensor returns raw counts 200, 120, 60 and 380 (red, green, blue, clear) and `has_colour_sensor()`
+  is `True`. `low_light` and `gamma` keep their values; they don't dim the matrix on the page.
+- The joystick has five buttons next to the matrix. They work while a program runs. Each push queues a
+  `pressed` and a `released` event for `get_events` and `wait_for_event`, and calls the `direction_*`
+  callbacks the program set (with the event, or with no argument when the callback takes none). The
+  callbacks run while the main program sleeps or waits; a program that never sleeps or reads events never
+  lets them run. The fork does the same with its own event queue.
+- `set_rotation`, `rotation`, `flip_h` and `flip_v` work on the matrix with the fork's pixel maps.
 - `show_message` and `show_letter` are accepted and shown as a text label. They aren't
   scrolled or drawn on the LEDs.
-- Any other attribute of the `SenseHat` object (for example `get_accelerometer`, `stick`)
-  raises `AttributeError` and returns no value. The name is written to the output pane, to
-  the line under the matrix, and, when the source scan finds it, listed before the run.
-  The scan is best effort (it follows names assigned from `SenseHat()`).
-- The 8x8 matrix is 64 `div` elements next to the output pane; colours are set by property
+- `motion` and `load_image` aren't supported. In the fork `motion` fails as well, because the class it
+  needs (`MotionSensor`) is never defined there. Any attribute not in the table raises `AttributeError` and
+  returns no value. The name is written to the output pane, to the line under the matrix, and, when the
+  source scan finds it, listed before the run. The scan is best effort (it follows names assigned from
+  `SenseHat()`).
+- The 8x8 matrix is 64 `div` elements beside the code; colours are set by property
   assignment. No `innerHTML`.
 - If the engine has no builtin file table, the module isn't registered and the lesson gets
   the ordinary import error.
+
+Measured on fixtures written for this project (`tests/fixtures/sensehat.ts`, run by
+`tests/app/sense-hat-coverage.test.ts` on both engines with the language rules the Runner applies, and in the
+browser by `npm run verify:board`): orientation, compass, raw values with `set_imu_config`, rotation and
+flips, joystick events, joystick callbacks, colour and low light, and a lesson that ends on `load_image`.
+None of this is a measurement of a real lesson that uses these calls.
 
 Measured with both engines in the real Runner: the `sensehat-basic` fixture finished
 normally under the stock engine and under the fork (one run each, 2026-12-03). In the raw
@@ -786,8 +818,9 @@ the program). It doesn't show that a lesson prints what it printed on Trinket.
   the archive had no image capture for any of them on any attempt.
 - **Processing**: mouse handlers are defined but no mouse event was sent; only the 2D renderer
   was used; processing.sk and Processing.js are from 2018.
-- **Sense HAT**: `show_message` and `show_letter` are shown as text, not on the LEDs; no
-  joystick (`stick`), gyroscope, accelerometer or compass. Values are fixed, not realistic.
+- **Sense HAT**: `show_message` and `show_letter` are shown as text, not on the LEDs. Sensor values are
+  fixed or follow the orientation fields, so they aren't realistic. `motion` and `load_image` aren't
+  supported. Joystick callbacks run only while the program sleeps or reads events.
 - **`python3` lessons**: still unknown. Trinket ran them on a server.
 - **Asset availability**: always "availability unknown" until an index with asset records exists.
   The `image` module's use of archived copies wasn't exercised in the browser.

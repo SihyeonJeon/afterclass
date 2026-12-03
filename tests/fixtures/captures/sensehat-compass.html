@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"></head><body>
+<!-- capture 20240301101010 https://trinket.io/embed/python/5e45e10002 -->
+<script>
+var before = 1;
+trinketObject = {"__fixture":true,"id":"5e45e100025e45e100025e45","code":"from sense_hat import SenseHat\n\nsense = SenseHat()\nnorth = sense.get_compass()\nprint(&quot;north is at %.1f degrees&quot; % north)\nprint(&quot;same: %s&quot; % (sense.compass == north))\nraw = sense.get_compass_raw()\nprint(&quot;raw x %.1f y %.1f z %.1f&quot; % (raw[&quot;x&quot;], raw[&quot;y&quot;], raw[&quot;z&quot;]))\nif 45 &lt; north &lt; 135:\n    sense.set_pixel(7, 3, 255, 255, 255)\nprint(sense.get_pixel(7, 3))\n","lang":"python","name":"Sense HAT: A compass that shows north on the LED matrix","description":null,"shortCode":"5e45e10002","lastUpdated":"2024-03-01T10:10:10.000Z","assets":[],"settings":{"testsEnabled":false,"nested":{"brace":"}","semi":";"}},"_owner":{"id":2,"name":"fixture author"},"hash":"fixture","snapshot":null,"metrics":{"runs":0}};
+draftObject   = undefined;
+somethingElse = null;
+</script>
+</body></html>
