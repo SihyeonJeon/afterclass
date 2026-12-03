@@ -417,7 +417,7 @@
     },
     {
       "engine": "stock",
-      "check": "Stop within 2000 ms (measured 203 ms)",
+      "check": "Stop within 2000 ms (measured 202 ms)",
       "passed": true,
       "detail": ""
     },
@@ -465,7 +465,7 @@
     },
     {
       "engine": "fork",
-      "check": "Stop within 2000 ms (measured 203 ms)",
+      "check": "Stop within 2000 ms (measured 202 ms)",
       "passed": true,
       "detail": ""
     },
@@ -603,7 +603,7 @@
     },
     {
       "engine": "fork",
-      "check": "an image that never answers is given up after its time (waited 45089 ms, between 44 and 52 s), the other 20 load, the program runs",
+      "check": "an image that never answers is given up after its time (waited 45087 ms, between 44 and 52 s), the other 20 load, the program runs",
       "passed": true,
       "detail": ""
     },

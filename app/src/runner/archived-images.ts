@@ -329,6 +329,6 @@ export function imageFailureNote(
   if (!mode) {
     return `This lesson needs ${count} that Trinket hosted (${list}). Trinket's copies are gone and nothing was requested. To try the Internet Archive's copies, use the "${MODE_OFF_LABEL}" control, then run again. Not every image was archived.`;
   }
-  const failed = failedNames.length > 0 ? ` These did not load from web.archive.org: ${failedNames.join(", ")}.` : "";
+  const failed = failedNames.length > 0 ? ` These didn't load from web.archive.org: ${failedNames.join(", ")}.` : "";
   return `This lesson needs ${count} that Trinket hosted (${list}), requested from web.archive.org because archived image mode is on.${failed} An image the archive doesn't have stops the program here.`;
 }

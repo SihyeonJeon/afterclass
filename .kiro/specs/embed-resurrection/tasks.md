@@ -488,7 +488,7 @@ Conventions for every task:
 
 - [x] 26. Fidelity classifier update and agreement test (Requirement 20)
   - [x] 26.1 Implement `classifyLessonFidelity` in `core/src/fidelity.ts`
-    - Returns exactly one `FidelityClass` (`runs` | `runs with notes` | `cannot run here`) with notes, from the Lesson, `EngineChoice` and `EngineTableFacts`, following the rules in the design (assets or `sense_hat` or run-with-difference gives `runs with notes`; unsupported module or construct, or a rejected non-ASCII literal, gives `cannot run here` and names it; `python3` is at most `runs with notes` with the unknown-fidelity note). Never throws; idempotent. Keep `classifyFidelity(type)` as a wrapper
+    - Returns exactly one `FidelityClass` (`runs` | `runs with notes` | `can't run here`) with notes, from the Lesson, `EngineChoice` and `EngineTableFacts`, following the rules in the design (assets or `sense_hat` or run-with-difference gives `runs with notes`; unsupported module or construct, or a rejected non-ASCII literal, gives `can't run here` and names it; `python3` is at most `runs with notes` with the unknown-fidelity note). Never throws; idempotent. Keep `classifyFidelity(type)` as a wrapper
     - _Requirements: 20.1, 20.2, 20.3, 20.4, 20.5, 20.6, 20.10, 20.11, 17.8, 18.4, 18.5_
 
   - [x]* 26.2 Write property test for classification rules
@@ -497,11 +497,11 @@ Conventions for every task:
     - File: `tests/core/fidelity.property.test.ts`
 
   - [x] 26.3 Write the agreement test `tests/core/fidelity-agreement.test.ts`
-    - For every Fidelity_Fixture, compare the predicted class with the Observed_Result from `docs/engine-table.json` (`runs` and `runs with notes` agree only with finished normally; `cannot run here` agrees only with finished with a failure). A fixture with no recorded result fails the test
+    - For every Fidelity_Fixture, compare the predicted class with the Observed_Result from `docs/engine-table.json` (`runs` and `runs with notes` agree only with finished normally; `can't run here` agrees only with finished with a failure). A fixture with no recorded result fails the test
     - _Requirements: 20.7, 20.8, 20.9_
 
   - [x] 26.4 Show the class in the UI
-    - Use `classifyLessonFidelity` in `app/src/ui/lesson.ts` and the runner fidelity area: show the class and notes; for `cannot run here` show the named cause and the files read-only, with no Run control and no "recovered", "revived" or "restored" wording; state that fixture results describe the fixtures only
+    - Use `classifyLessonFidelity` in `app/src/ui/lesson.ts` and the runner fidelity area: show the class and notes; for `can't run here` show the named cause and the files read-only, with no Run control and no "recovered", "revived" or "restored" wording; state that fixture results describe the fixtures only
     - _Requirements: 21.6, 21.7, 6.7_
 
 - [x] 27. Extend the verification script and report (Requirement 21)
@@ -831,6 +831,32 @@ Conventions for every task:
 
 - [x] 75. Final checkpoint for task 74: `npm test`, `npm run typecheck`, `npm run build`, `npm run verify:app`, `npm run verify:worksheet`, `npm run verify:deployed`, `npm run test:e2e`, each after the last edit
 
+- [x] 76. Remove the generalization at its source (Requirement 26)
+  - [x] 76.1 `product.md`, `requirements.md` (Context, 26, 31.2, 39.2, Non-Goals), `README.template.md`, `submission.md`, `app/index.html`; replace the tests that required the sentence
+    - _Requirements: 26.1, 26.2, 26.3_
+  - [x] 76.2 Zero uncontracted negatives in the page, README, submission, usage write-up and UI strings; the test reads the built page
+    - _Requirements: 38.2, 38.8_
+
+- [x] 77. First run on a real worksheet (Requirement 59)
+  - [x] 77.1 `core/src/worksheet-sample.ts` (addresses and attribution only) and its test
+    - _Requirements: 59.2_
+  - [x] 77.2 `recoverOne` returns the lesson; `mountWorksheet` options `onRead`, `outputMount`, no "Recover all"; frames as rows
+    - _Requirements: 59.3, 59.4, 59.5_
+  - [x] 77.3 `app/src/ui/first-run.ts`, new first screen in `app/index.html`, fallback to the bundled demonstration
+    - _Requirements: 59.1, 59.6, 59.7, 59.8_
+
+- [x] 78. Two stages (Requirement 60)
+  - [x] 78.1 `core/src/recovery-facts.ts`, its tests, the card in the lesson panel
+    - _Requirements: 60.1, 60.2, 60.3_
+  - [x] 78.2 Orientation demonstration, the audit of the 14 lessons on both engines, and the two-engine comparison of the lesson that differs
+    - _Requirements: 60.4, 60.5_
+
+- [x] 79. Measure the first screen (Requirement 61): `tests/e2e/verify-first-run.ts`, before and after figures
+    - _Requirements: 61.1, 61.2, 61.3, 61.4, 61.5_
+
+- [x] 80. Screens, README, `docs/submission.md`, `docs/kiro-usage.md` (including the correction), `structure.md`; final checkpoint with the full check set
+    - _Requirements: 57, 59, 60, 61_
+
 ## Notes
 
 - Tasks marked with `*` are optional and can be skipped for a faster MVP. Task 6.5 (length measurement) and task 10.2 (fixture scan) are not optional because the requirements name them.
@@ -910,7 +936,12 @@ Conventions for every task:
     { "id": 64, "tasks": ["62.2", "63.2", "63.3", "64.1"] },
     { "id": 65, "tasks": ["64.2", "64.3", "64.4"] },
     { "id": 66, "tasks": ["65.1", "65.2", "66.1"] },
-    { "id": 67, "tasks": ["67"] }
+    { "id": 67, "tasks": ["67"] },
+    { "id": 68, "tasks": ["76.1", "77.1", "78.1"] },
+    { "id": 69, "tasks": ["76.2", "77.2", "78.2"] },
+    { "id": 70, "tasks": ["77.3"] },
+    { "id": 71, "tasks": ["79"] },
+    { "id": 72, "tasks": ["80"] }
   ]
 }
 ```

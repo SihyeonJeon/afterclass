@@ -123,7 +123,7 @@ describe("the standalone page", () => {
 
   it("a missing template is a readable error, not a download", async () => {
     await expect(fetchTemplate("https://x.example/", (async () => new Response("no", { status: 404 })) as typeof fetch)).rejects.toThrow(/missing/);
-    await expect(fetchTemplate("https://x.example/", (async () => { throw new Error("offline"); }) as typeof fetch)).rejects.toThrow(/could not be loaded/);
+    await expect(fetchTemplate("https://x.example/", (async () => { throw new Error("offline"); }) as typeof fetch)).rejects.toThrow(/couldn't be loaded/);
     let url = "";
     await fetchTemplate("https://x.example/sub/", (async (u: string) => ((url = u), new Response("t"))) as unknown as typeof fetch);
     expect(url).toBe("https://x.example/sub/standalone/template.html");

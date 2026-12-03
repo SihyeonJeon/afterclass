@@ -45,7 +45,7 @@ describe('the proxy fails for one lesson (Req 53.4)', () => {
   it.each([
     ['an error status', async () => new Response('bad gateway', { status: 502 }), /The proxy returned HTTP 502/],
     ['a refused request', async () => new Response('no', { status: 403 }), /The proxy refused the request/],
-    ['a thrown network error', async () => { throw new TypeError('Failed to fetch'); }, /The proxy could not be reached/],
+    ['a thrown network error', async () => { throw new TypeError('Failed to fetch'); }, /The proxy couldn't be reached/],
   ])('%s: shows the manual step for that lesson and says why', async (_n, fetchImpl, reason) => {
     const { mount, ws, a } = setup(createProxyAdapter('https://p.example/', { fetchImpl: fetchImpl as never }));
     ws.select(a);
@@ -57,13 +57,13 @@ describe('the proxy fails for one lesson (Req 53.4)', () => {
     expect(manualVisible(mount, a.reference.trinketId)).toBe(true);
   });
 
-  it('a timeout shows the manual step and says the proxy did not answer in time', async () => {
+  it('a timeout shows the manual step and says the proxy didn\'t answer in time', async () => {
     const hang = (_u: string, init?: { signal?: AbortSignal }): Promise<Response> =>
       new Promise((_res, rej) => init?.signal?.addEventListener('abort', () => rej(new DOMException('aborted', 'AbortError'))));
     const { mount, ws, a } = setup(createProxyAdapter('https://p.example/', { fetchImpl: hang, timeoutMs: 20 }));
     ws.select(a);
     await tick(60);
-    expect(panelText(mount, a.reference.trinketId)).toMatch(/The proxy did not answer in time/);
+    expect(panelText(mount, a.reference.trinketId)).toMatch(/The proxy didn't answer in time/);
     expect(manualVisible(mount, a.reference.trinketId)).toBe(true);
   });
 

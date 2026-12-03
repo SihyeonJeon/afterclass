@@ -81,7 +81,7 @@ export function readAvailability(json: unknown, type: TypeSegment, trinketId: st
     if (!d.ok || d.entry.trinketId !== trinketId || d.entry.type !== type) return { kind: "unavailable", reason: "the snapshot isn't for this embed" };
     return { kind: "snapshot", entry: { ...d.entry, foundBy: "live check" } };
   } catch {
-    return { kind: "unavailable", reason: "the answer could not be read" };
+    return { kind: "unavailable", reason: "the answer couldn't be read" };
   }
 }
 

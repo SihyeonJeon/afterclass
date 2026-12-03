@@ -337,7 +337,7 @@ async function show(): Promise<void> {
   const state1 = await ready;
   if (token !== showToken) return;
   if (state1 !== "ready") {
-    fail("The page frame did not start, so nothing was shown.");
+    fail("The page frame didn't start, so nothing was shown.");
     return;
   }
   const answer = waitFor(next, ["shown", "refused"], FRAME_SHOW_TIMEOUT_MS);
@@ -352,9 +352,9 @@ async function show(): Promise<void> {
     post("finished");
   } else if (state2 === "refused") {
     next.remove();
-    fail("This browser did not apply the page's request policy, so nothing was shown. The policy is what keeps the page from making requests.");
+    fail("This browser didn't apply the page's request policy, so nothing was shown. The policy is what keeps the page from making requests.");
   } else {
-    fail("The page frame did not answer, so nothing was shown.");
+    fail("The page frame didn't answer, so nothing was shown.");
   }
 }
 
@@ -424,11 +424,11 @@ function loadPayload(p: FragmentPayload): void {
   // The files can be edited and the page shown again, unless there is no page to show.
   editor.setReadOnly(!runOffered);
   els.fidelity.textContent =
-    verdict.fidelityClass === "cannot run here"
+    verdict.fidelityClass === "can't run here"
       ? `Fidelity class: ${verdict.fidelityClass}. ${cannotRunMessage(verdict)}`
       : `Fidelity class: ${verdict.fidelityClass}. ${typeTextFor(verdict, typeNote.text)} ${FIXTURE_CAVEAT}`.replace("  ", " ");
   els.engine.textContent = "Runner for this lesson: a sandboxed frame (opaque origin, scripts allowed, no network unless allowed above).";
-  renderNotes(verdict.fidelityClass === "cannot run here" ? [] : verdict.notes);
+  renderNotes(verdict.fidelityClass === "can't run here" ? [] : verdict.notes);
   renderProvenance(p);
 
   scan = scanHtmlLesson(p.files, assetRefs);
@@ -508,7 +508,7 @@ window.addEventListener("message", (event: MessageEvent) => {
       void show();
     }
   } else if (m.type === "link-out") {
-    els.frameNote.textContent = `A link to ${m.url} was not followed. Links out of a lesson page aren't opened from here.`;
+    els.frameNote.textContent = `A link to ${m.url} wasn't followed. Links out of a lesson page aren't opened from here.`;
     els.frameNote.hidden = false;
     announce(els.frameNote.textContent);
   }

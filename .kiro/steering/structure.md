@@ -13,7 +13,7 @@ app/                   Vite web app (UI, runner, theme). Imports from core/ only
     main.ts            entry
     config.ts          build-time config (proxy URL; unset in the submitted build)
     ui/                paste box, results list, status words, step lists (stages.ts), worksheet.ts (count, Recover all, block),
-                       demonstration (demo.ts), lesson panel, provenance, replacement,
+                       first-run.ts (the one-press real worksheet and its fallback), demonstration (demo.ts), lesson panel, how-it-came-back.ts (the two-stage card), provenance, replacement,
                        long-lesson.ts (zip and one-page downloads for a lesson over the link limit)
     runner/            Skulpt wrapper, engine loader (stock + fork), editor, output pane,
                        turtle canvas, Sense HAT emulator (fork's surface: IMU, joystick, colour, rotation), Processing canvas, archived images,
@@ -36,6 +36,8 @@ core/                  Pure TypeScript library. No DOM, no network, no Node-only
     product.ts         product name, tagline, live URL, proxy address (the one place they are set)
     proxy-config.ts    proxy address check, the one fact the documents follow, the marked blocks
     rewrite.ts         find embed ranges in a pasted document, replace them, nothing else changes
+    worksheet-sample.ts the 14 embed addresses of the first-run worksheet and their attribution (no lesson text)
+    recovery-facts.ts  rows of the "How it came back" card: capture, engine and why, rules, runner, replacement size
     worksheet.ts       Recover all queue (one in flight, pause, cancel), the block text
     sense-hat-api.ts   every public name of the fork's sense_hat package and what the emulator does
     ids.ts             Trinket ID shapes (10, 12 or 24 hex)
@@ -50,7 +52,7 @@ core/                  Pure TypeScript library. No DOM, no network, no Node-only
     user-agent.ts      User-Agent text shared by proxy and scripts (pure)
     index-build.ts     CDX row -> index entry rules, best capture per ID, shard text (pure)
     live-check.ts      availability API: URL, answer reading, outcomes (pure)
-    fidelity.ts        per-lesson-type fidelity classification (classes: runs here, runs with notes, cannot run here), html included
+    fidelity.ts        per-lesson-type fidelity classification (classes: runs here, runs with notes, can't run here), html included
     html-lesson.ts     assembling a page of an html lesson (tokenizer, name rules, hosts, assets, links), the frame's policy
     frame-messages.ts  messages between html-runner.html and the lesson frame (pure validators)
     type-support.ts    what the app does with each of the nine types (runs, or read and offered as files only), per-type counts
@@ -94,6 +96,8 @@ tests/
                        verify-board.ts (board beside the code at 1280x800 and 390x844, Sense HAT controls; npm run verify:board),
                        verify-worksheet.ts (Recover all through proxy/src/local.ts with a fixture archive; npm run verify:worksheet),
                        verify-deployed-proxy.ts (Recover all against the deployed Worker and the live archive, 14 indexed embeds, counts only; npm run verify:deployed),
+                       verify-first-run.ts (words in the first viewport, actions, seconds to a running recovered lesson, the orientation lesson, the fallback; npm run verify:first-run; --legacy --dist measures an older build),
+                       open-paste.ts (opens the paste box behind "Paste your own embeds" for the other browser checks),
                        verify-published.ts (opens the published address: loads, names the proxy, no outside request, no console error; npm run verify:published),
                        screenshots.ts (docs/screens/), serve-dist.ts, verify-app.ts (paste -> recover -> run -> replacement link; --manual: every input kind, wrong inputs, keys per platform, the bookmark),
                        verify-app.ts --runtime (engine table, Runner rows, regression checks)

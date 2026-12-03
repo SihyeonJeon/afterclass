@@ -9,6 +9,7 @@ import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import { FIXTURES } from "../fixtures/index";
 import { ROOT, serveDist, type DistServer } from "./serve-dist";
+import { openPaste } from "./open-paste";
 
 const fx = FIXTURES.find((f) => f.name === "print-lesson")!;
 let served: DistServer;
@@ -25,6 +26,7 @@ test("paste, recover, run, replace, reopen", async ({ page, browser }) => {
   await page.route(/https:\/\/(web\.)?archive\.org\/.*/, (r) => r.abort("failed"));
 
   await page.goto(`${served.origin}/`);
+  await openPaste(page);
   await page.locator("#paste-input").fill(`Intro\n<iframe src="${fx.originalUrl}"></iframe>\nMore`);
   await page.locator("#paste-submit").click();
   const row = page.locator(".result-row").first();

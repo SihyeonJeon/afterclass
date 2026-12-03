@@ -1,7 +1,8 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { execSync } from 'node:child_process';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import ts from 'typescript';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { checkWording, stripExempt } from './wording-rules';
 
 const root = new URL('../../', import.meta.url).pathname;
@@ -14,6 +15,9 @@ const DOCUMENTS = [
   ...readdirSync(join(root, 'docs')).filter((f) => f.endsWith('.md')).map((f) => `docs/${f}`),
   ...readdirSync(join(root, '.kiro/steering')).filter((f) => f.endsWith('.md')).map((f) => `.kiro/steering/${f}`),
 ];
+
+/** Documents and screens with no uncontracted negative at all (Req 38.2). */
+const STRICT_DOCUMENTS = ['README.md', 'docs/submission.md', 'docs/kiro-usage.md'];
 
 describe('the checker', () => {
   it('accepts plain wording', () => {
@@ -68,6 +72,14 @@ describe('the checker', () => {
     expect(checkWording(four).join(' | ')).toMatch(/4 uncontracted negatives/);
   });
 
+  it('strict mode refuses every uncontracted negative, and accepts contractions', () => {
+    for (const bad of ['It does not run.', 'They were not kept.', 'It cannot run.', 'We could not read it.', 'It has not run.', 'You must not stop.']) {
+      expect(checkWording(bad, { strict: true }).join(' | '), bad).toMatch(/uncontracted negatives \(none allowed\)/);
+    }
+    expect(checkWording("It doesn't run. They weren't kept. It can't run. We couldn't read it.", { strict: true })).toEqual([]);
+    expect(checkWording('It does not run.')).toEqual([]);
+  });
+
   it('allows "carry on" and two uncontracted negatives', () => {
     expect(checkWording('Lessons carry on. It does not stop. It is not done.')).toEqual([]);
   });
@@ -76,7 +88,7 @@ describe('the checker', () => {
 describe('documents a judge reads (Req 38)', () => {
   for (const path of DOCUMENTS) {
     it(path, () => {
-      expect(checkWording(read(path)), path).toEqual([]);
+      expect(checkWording(read(path), { strict: STRICT_DOCUMENTS.includes(path) }), path).toEqual([]);
     });
   }
 });
@@ -142,14 +154,31 @@ describe('strings the app and the Runner show (Req 38)', () => {
   for (const file of codeFiles) {
     it(file, () => {
       const strings = proseStrings(read(file), file);
-      expect(checkWording(strings.join('\n')), `${file}\n${strings.join('\n')}`).toEqual([]);
+      expect(checkWording(strings.join('\n'), { strict: true }), `${file}\n${strings.join('\n')}`).toEqual([]);
     });
   }
   for (const file of ['app/index.html', 'app/runner.html', 'app/html-runner.html']) {
     it(file, () => {
-      expect(checkWording(pageText(read(file))), file).toEqual([]);
+      expect(checkWording(pageText(read(file)), { strict: true }), file).toEqual([]);
     });
   }
+  describe('the built page (Req 38.8)', () => {
+    // dist/index.html is rebuilt when it is missing or older than the sources it comes from.
+    beforeAll(() => {
+      const built = join(root, 'dist/index.html');
+      const stale = !existsSync(built) || statSync(built).mtimeMs < Math.max(statSync(join(root, 'app/index.html')).mtimeMs, statSync(join(root, 'core/src/product.ts')).mtimeMs);
+      if (stale) execSync('npm run build:manual', { cwd: root, stdio: 'ignore' });
+    }, 240_000);
+    it('dist/index.html has no uncontracted negative and follows the other rules', () => {
+      const html = read('dist/index.html');
+      expect(html).not.toContain('__PRODUCT_NAME__');
+      expect(checkWording(pageText(html), { strict: true }), 'dist/index.html').toEqual([]);
+    });
+    it('the page states no recovery rate for embeds in general (Req 26)', () => {
+      const text = pageText(read('dist/index.html')).replace(/\s+/g, ' ');
+      expect(text).not.toMatch(/most (dead )?embeds|cannot be recovered|can't be recovered|were not kept|60 embed IDs|9 of those 41/i);
+    });
+  });
   it('all screens together use no en dash and at most 3 em dashes per 1000 words', () => {
     const all = codeFiles.flatMap((f) => proseStrings(read(f), f)).join('\n') + pageText(read('app/index.html')) + pageText(read('app/runner.html')) + pageText(read('app/html-runner.html'));
     expect(all).not.toContain('\u2013');

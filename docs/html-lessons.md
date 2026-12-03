@@ -94,7 +94,7 @@ request nothing.
 
 `runs here`: the page needs nothing from outside. `runs with notes`: it needs images (named), refers to external
 hosts (named), refers to files the lesson lacks (named), has links that lead out (counted), or had something
-removed (a meta refresh). `cannot run here`: the lesson has no `.html` file, or every `.html` file is empty, and
+removed (a meta refresh). `can't run here`: the lesson has no `.html` file, or every `.html` file is empty, and
 the cause is named. The scan doesn't find images that a script builds an address for, and they aren't shown.
 
 ## What the browser checks show

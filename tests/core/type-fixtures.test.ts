@@ -52,7 +52,7 @@ describe("the class of each HTML fixture", () => {
     ["html-images-3", "runs with notes"],
     ["html-images-11", "runs with notes"],
     ["html-external", "runs with notes"],
-    ["html-no-page", "cannot run here"],
+    ["html-no-page", "can't run here"],
   ])("%s is %s", (name, expected) => {
     expect(cls(name).fidelityClass).toBe(expected);
   });
@@ -78,9 +78,9 @@ describe("the class of each HTML fixture", () => {
 
 describe("the files-only types (Req 50.2)", () => {
   for (const fx of FILES_ONLY_FIXTURES) {
-    it(`${fx.type}: cannot run here, the type is the cause, no Run`, () => {
+    it(`${fx.type}: can't run here, the type is the cause, no Run`, () => {
       const r = classifyLessonFidelity(fx.lesson, { type: fx.type });
-      expect(r.fidelityClass).toBe("cannot run here");
+      expect(r.fidelityClass).toBe("can't run here");
       expect(r.causes).toEqual([`type ${fx.type}`]);
       expect(r.runOffered).toBe(false);
       expect(cannotRunMessage(r)).toContain(`type ${fx.type}`);

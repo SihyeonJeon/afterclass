@@ -292,21 +292,21 @@ export const ENGINE_CHOICE: readonly EngineChoiceEntry[] = [
     fixture: "turtle-color-variables",
     engine: "fork",
     reason:
-      "turtle-color-variables (integers through variables, in a sibling module): stock failed (ValueError: bad color sequence), fork finished. The line scan cannot see this form, so for type python the fork is the default.",
+      "turtle-color-variables (integers through variables, in a sibling module): stock failed (ValueError: bad color sequence), fork finished. The line scan can't see this form, so for type python the fork is the default.",
   },
   {
     construct: "turtle-color-tuple-variable",
     fixture: "turtle-color-tuple-variable",
     engine: "fork",
     reason:
-      "turtle-color-tuple-variable (a tuple variable passed to color): stock failed (ValueError: bad color sequence), fork finished. The line scan cannot see this form either.",
+      "turtle-color-tuple-variable (a tuple variable passed to color): stock failed (ValueError: bad color sequence), fork finished. The line scan can't see this form either.",
   },
   {
     construct: "loadimage-asset",
     fixture: "processing-loadimage",
     engine: "fork",
     reason:
-      "processing-loadimage: stock cannot run the processing module (ExternalError); the fork ran it and loaded the archived image once archived image mode was on.",
+      "processing-loadimage: stock can't run the processing module (ExternalError); the fork ran it and loaded the archived image once archived image mode was on.",
   },
   {
     construct: "sense-hat-module",
@@ -480,7 +480,7 @@ export function assetAvailability(assetUrl: string, index: AssetIndexData | null
 import type { AssetReference, LessonFile } from "./types";
 import type { EngineTableFacts } from "./engine-report";
 
-export type FidelityClass = "runs here" | "runs with notes" | "cannot run here";
+export type FidelityClass = "runs here" | "runs with notes" | "can't run here";
 
 /** The parts of a lesson the classifier reads. Both a Lesson and a decoded fragment payload fit. */
 export interface ClassifiableLesson {
@@ -492,9 +492,9 @@ export interface ClassifiableLesson {
 
 export interface LessonFidelity {
   fidelityClass: FidelityClass;
-  /** One note per reason for `runs with notes`; for `cannot run here`, the sentence naming the cause comes first. */
+  /** One note per reason for `runs with notes`; for `can't run here`, the sentence naming the cause comes first. */
   notes: string[];
-  /** Module or construct that makes the lesson unable to run here. Empty unless `cannot run here`. */
+  /** Module or construct that makes the lesson unable to run here. Empty unless `can't run here`. */
   causes: string[];
   engine: EngineKind;
   runOffered: boolean;
@@ -524,7 +524,7 @@ export const ENGINE_FACTS: EngineTableFacts = {
 /** Measured cause per rejected module or construct, from the Engine_Table. */
 export const FACT_CAUSES: Record<string, string> = {
   processing:
-    "the stock engine failed the processing fixture (ExternalError: TypeError: Cannot set properties of undefined (setting 'logger')), and the fork needs the canvas the Runner provides",
+    "the stock engine failed the processing fixture (ExternalError: TypeError: Can't set properties of undefined (setting 'logger')), and the fork needs the canvas the Runner provides",
   "turtle-color-int-form": "the stock engine raised ValueError: bad color sequence",
   "addshape-image": "the stock engine raised a TypeError in addshape()",
   "emoji-literal": "the engine rejected a non-ASCII string literal (SyntaxError)",
@@ -578,8 +578,8 @@ export function classifyLessonFidelity(lesson: ClassifiableLesson, options: Clas
     return classifyUnsafe(lesson, options);
   } catch {
     return {
-      fidelityClass: "cannot run here",
-      notes: ["The lesson could not be analysed, so it isn't offered to run."],
+      fidelityClass: "can't run here",
+      notes: ["The lesson couldn't be analysed, so it isn't offered to run."],
       causes: ["analysis failed"],
       engine: DEFAULT_ENGINE,
       runOffered: false,
@@ -602,7 +602,7 @@ function classifyUnsafe(lesson: ClassifiableLesson, options: ClassifyOptions): L
   if (type === "html") return classifyHtmlLesson(lesson, out);
 
   if (type !== "python" && type !== "python3") {
-    out.fidelityClass = "cannot run here";
+    out.fidelityClass = "can't run here";
     out.causes = [`type ${type === "" ? "(none)" : type}`];
     out.notes = [FIDELITY_TEXT_UNSUPPORTED];
     out.runOffered = false;
@@ -629,7 +629,7 @@ function classifyUnsafe(lesson: ClassifiableLesson, options: ClassifyOptions): L
     }
   }
   if (causes.length > 0) {
-    out.fidelityClass = "cannot run here";
+    out.fidelityClass = "can't run here";
     out.causes = causes;
     out.notes = reasons;
     out.runOffered = false;
@@ -729,7 +729,7 @@ function scanSenseHatCallNames(code: string): string[] {
  * Class of a lesson of type `html` (Req 49.8). It reads the same scan that the runner page reads,
  * so the class and the page cannot disagree. `runs here` when the page needs nothing from outside,
  * `runs with notes` when it needs images, names hosts, refers to files the lesson lacks or has links
- * that lead out, and `cannot run here` when there is no `.html` file or every one is empty.
+ * that lead out, and `can't run here` when there is no `.html` file or every one is empty.
  */
 function classifyHtmlLesson(lesson: ClassifiableLesson, out: LessonFidelity): LessonFidelity {
   const files = Array.isArray(lesson?.files) ? lesson.files : [];
@@ -739,7 +739,7 @@ function classifyHtmlLesson(lesson: ClassifiableLesson, out: LessonFidelity): Le
   const scan = scanHtmlLesson(files, assetRefs);
   out.runner = "html";
   if (scan.pages.length === 0 || scan.allEmpty) {
-    out.fidelityClass = "cannot run here";
+    out.fidelityClass = "can't run here";
     out.causes = [scan.pages.length === 0 ? "no .html file in the lesson" : "every .html file is empty"];
     out.notes = [scan.pages.length === 0 ? "The lesson has no .html file, so there is no page to show." : "Every .html file in the lesson is empty, so there is no page to show."];
     out.runOffered = false;
@@ -767,10 +767,10 @@ function classifyHtmlLesson(lesson: ClassifiableLesson, out: LessonFidelity): Le
   return out;
 }
 
-/** Sentence for a lesson that cannot run here: names the cause, says what is shown instead. */
+/** Sentence for a lesson that can't run here: names the cause, says what is shown instead. */
 export function cannotRunMessage(result: LessonFidelity): string {
   const named = result.causes.join(", ");
-  return `This lesson cannot run here: ${named}. Its files are shown as read-only text.`;
+  return `This lesson can't run here: ${named}. Its files are shown as read-only text.`;
 }
 
 /**

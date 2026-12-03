@@ -115,7 +115,7 @@ describe("Property 29: the classifier and the assembler agree", () => {
     name: fc.constantFrom("index.html", "two.html", "x.js", "main.py"),
     content: fc.oneof(fc.constant(""), fc.constant("  \n"), fc.constant("<p>plain</p>"), fc.constant('<img src="https://img.example.org/a.png">'), fc.constant('<script src="nope.js"></script>'), fc.constant('<a href="https://x.example.com/">x</a>'), fc.constant('<img src="pic.png">')),
   });
-  it("cannot run here exactly when no non-empty .html file; runs here exactly when the scan finds nothing", () => {
+  it("can't run here exactly when no non-empty .html file; runs here exactly when the scan finds nothing", () => {
     fc.assert(
       fc.property(fc.array(page, { maxLength: 4 }), fc.boolean(), (list, withAsset) => {
         const assetNames = withAsset ? ["pic.png"] : [];
@@ -123,7 +123,7 @@ describe("Property 29: the classifier and the assembler agree", () => {
         const r = classifyLessonFidelity({ files: list, language: "html", assetNames, assetReferences }, { type: "html" });
         const pages = list.filter((x) => /\.html?$/.test(x.name));
         const anyText = pages.some((x) => x.content.trim() !== "");
-        expect(r.fidelityClass === "cannot run here").toBe(!anyText);
+        expect(r.fidelityClass === "can't run here").toBe(!anyText);
         if (anyText) {
           const scan = scanHtmlLesson(list, assetReferences);
           const nothing = scan.assetsUsed.length + scan.hosts.length + scan.missing.length + scan.linksOut.length + scan.notes.length === 0;

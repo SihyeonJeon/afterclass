@@ -202,7 +202,7 @@ export async function runArchiveImageChecks(browser: Browser, servers: RunnerSer
     );
     add(
       "an image that never answers is named as not loaded in the asset list, the summary line and the output",
-      r.assetItems[5]?.startsWith("frame_5.png: not loaded") === true && r.assetsProgressFinal.includes("Not loaded: frame_5.png") && r.output.includes('"frame_5.png" could not be loaded'),
+      r.assetItems[5]?.startsWith("frame_5.png: not loaded") === true && r.assetsProgressFinal.includes("Not loaded: frame_5.png") && r.output.includes('"frame_5.png" couldn\'t be loaded'),
       `item=${r.assetItems[5]} output=${r.output.slice(0, 250)}`,
     );
   } catch (e) {

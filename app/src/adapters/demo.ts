@@ -32,7 +32,7 @@ export function createDemoCaptureAdapter(options: DemoCaptureOptions = {}): Capt
         if (!res.ok) return { ok: false, error: { kind: "not-found", message: `The bundled capture answered HTTP ${res.status}.` } };
         return { ok: true, text: await res.text() };
       } catch (e) {
-        return { ok: false, error: { kind: "network-error", message: e instanceof Error ? e.message : "The bundled capture could not be read." } };
+        return { ok: false, error: { kind: "network-error", message: e instanceof Error ? e.message : "The bundled capture couldn't be read." } };
       }
     },
   };

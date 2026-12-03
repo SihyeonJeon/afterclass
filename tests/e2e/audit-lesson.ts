@@ -91,7 +91,7 @@ async function main(): Promise<void> {
   }
   const forChosen = observed[chosen.engine] as { result: { kind: string } };
   const agrees =
-    verdict.fidelityClass === "cannot run here"
+    verdict.fidelityClass === "can't run here"
       ? forChosen.result.kind !== "finished normally" || !verdict.runOffered
       : forChosen.result.kind === "finished normally";
   console.log(

@@ -17,7 +17,7 @@ import { encodeFragment } from "../../../core/src/fragment";
 import { checkIdentity } from "../../../core/src/identity";
 import { documentKind, findEmbedRanges, rewriteDocument, type Replacement } from "../../../core/src/rewrite";
 import { runnerPageFor } from "../../../core/src/type-support";
-import type { LookupResult } from "../../../core/src/types";
+import type { Lesson, LookupResult } from "../../../core/src/types";
 import {
   buildWorksheetBlock,
   recoverQueue,
@@ -29,11 +29,14 @@ import {
 } from "../../../core/src/worksheet";
 import type { BatchState } from "./batch-state";
 import { referenceKey } from "./batch-state";
+import { formatCaptureTimestamp } from "../runner/runner-model";
 import { announce } from "./live-region";
 import { describeExtractionError, describeFetchError, payloadFromLesson } from "./lesson";
 import { buildReplacementOffer, copyToClipboard, planReplacement, type ClipboardLike } from "./replacement";
 
 export interface RecoveredEmbed {
+  /** The lesson as read, kept in memory for the page that asked (never written anywhere). */
+  lesson?: Lesson;
   /** Replacement address and iframe, when the lesson was read and the link fits. */
   offer?: { url: string; snippet: string };
   /** What to do when there is no replacement, in words. */
@@ -43,7 +46,7 @@ export interface RecoveredEmbed {
 /**
  * Fetches one capture through the adapter, reads it, checks it is the embed that was asked for and
  * records it in the batch state. Never throws. `ok` means the lesson was read; a read lesson can
- * still have no replacement (it cannot run here, or it is over the link limit), and `embed.note` says so.
+ * still have no replacement (it can't run here, or it is over the link limit), and `embed.note` says so.
  */
 export async function recoverOne(
   result: LookupResult,
@@ -65,33 +68,44 @@ export async function recoverOne(
   try {
     fetched = await adapter.fetchCapture(entry);
   } catch (e) {
-    return failed(`The proxy could not be reached (${e instanceof Error ? e.message : "request failed"}).`);
+    return failed(`The proxy couldn't be reached (${e instanceof Error ? e.message : "request failed"}).`);
   }
   if (!fetched.ok) return failed(`${describeFetchError(fetched.error)}`);
   const read = extractLesson(fetched.text);
   if (!read.ok) return failed(describeExtractionError(read.error));
   const verdict = checkIdentity(result.reference.trinketId, read.lesson);
-  if (verdict.kind === "mismatch") return failed(`The capture is for another embed (${verdict.pageId}), so it was not used.`);
-  if (verdict.kind === "unmatched") return failed("The capture names no ID to compare with, so it was not used.");
+  if (verdict.kind === "mismatch") return failed(`The capture is for another embed (${verdict.pageId}), so it wasn't used.`);
+  if (verdict.kind === "unmatched") return failed("The capture names no ID to compare with, so it wasn't used.");
   const payload = payloadFromLesson(entry, read.lesson);
   const plan = planReplacement(payload, false);
   state.markRecovered(key, payload, encodeFragment(payload), "matched");
   const fidelity = classifyLessonFidelity(read.lesson, { type: entry.type });
+  const lesson = read.lesson;
   if (!fidelity.runOffered) {
-    return { outcome: { ok: true }, embed: { note: "the lesson was read but can't run here, so there is no replacement link; its lesson panel offers the files" } };
+    return { outcome: { ok: true }, embed: { lesson, note: "the lesson was read but can't run here, so there is no replacement link; its lesson panel offers the files" } };
   }
   const offer = buildReplacementOffer(baseUrl, plan.fragment, read.lesson.name, false, runnerPageFor(payload.language));
   if (!offer.ok) {
-    return { outcome: { ok: true }, embed: { note: "the lesson was read but is over the link limit; its lesson panel offers the zip and the one-page download" } };
+    return { outcome: { ok: true }, embed: { lesson, note: "the lesson was read but is over the link limit; its lesson panel offers the zip and the one-page download" } };
   }
   state.setReplacementUrl(key, offer.url);
-  return { outcome: { ok: true }, embed: { offer: { url: offer.url, snippet: offer.snippet } } };
+  return { outcome: { ok: true }, embed: { lesson, offer: { url: offer.url, snippet: offer.snippet } } };
 }
 
 const PHASE_WORDS: Record<ItemState["phase"], string> = {
   waiting: "waiting",
   fetching: "fetching",
   read: "read",
+  failed: "failed",
+  skipped: "skipped",
+  cancelled: "cancelled",
+};
+
+/** The words of a frame in first-run mode. */
+const FRAME_WORDS: Record<ItemState["phase"], string> = {
+  waiting: "no signal",
+  fetching: "reading the capture",
+  read: "back",
   failed: "failed",
   skipped: "skipped",
   cancelled: "cancelled",
@@ -105,6 +119,19 @@ export interface WorksheetOptions {
   /** Where the replacement addresses point (the page's own base address). */
   baseUrl: string;
   clipboard?: ClipboardLike | undefined;
+  /**
+   * The first-run mode (Req 59): no "Recover all" button (the page starts the queue), and each embed
+   * is a frame that comes back (dead, reading, back, failed) instead of a line of text.
+   */
+  frames?: boolean;
+  /** Where the block and the rewritten document go. Default: inside `mount`. */
+  outputMount?: HTMLElement;
+  /** Called when a lesson was read, with the lesson, in the order the queue reads them. */
+  onRead?(result: LookupResult, embed: RecoveredEmbed): void;
+  /** Called after each embed, read or failed. `index` counts from 0. */
+  onOutcome?(result: LookupResult, outcome: FetchOutcome, index: number): void;
+  /** Frames mode: called when the visitor presses a frame that has come back. */
+  onOpen?(result: LookupResult, embed: RecoveredEmbed): void;
   /** Test hooks. */
   pauseMs?: number;
   sleep?: (ms: number) => Promise<void>;
@@ -113,6 +140,10 @@ export interface WorksheetOptions {
 export interface Worksheet {
   /** A new lookup: the pasted text and its results. Replaces everything shown. */
   update(text: string, results: readonly LookupResult[]): void;
+  /** Starts the queue, as the "Recover all" button does. */
+  start(): Promise<void>;
+  /** Stops after the request in hand, as "Cancel" does. */
+  abort(): void;
   dispose(): void;
 }
 
@@ -129,7 +160,7 @@ export function mountWorksheet(options: WorksheetOptions): Worksheet {
   const clipboard = "clipboard" in options ? options.clipboard : globalThis.navigator?.clipboard;
 
   const heading = el(doc, "h2", undefined, "Whole worksheet");
-  heading.id = "worksheet-heading";
+  heading.id = options.frames === true ? "first-run-worksheet-heading" : "worksheet-heading";
   const count = el(doc, "p", "worksheet-count");
   const actions = el(doc, "p", "worksheet-actions");
   const recoverAll = el(doc, "button", undefined, "Recover all");
@@ -144,15 +175,28 @@ export function mountWorksheet(options: WorksheetOptions): Worksheet {
   const list = el(doc, "ol", "worksheet-list");
   const output = el(doc, "div", "worksheet-output");
   output.hidden = true;
-  mount.append(heading, count, actions, noProxy, list, output);
+  const framesMode = options.frames === true;
+  const outputHome = options.outputMount ?? mount;
+  mount.append(heading, count, actions, noProxy, list);
+  outputHome.append(output);
+  if (framesMode) {
+    list.classList.add("worksheet-frames");
+    heading.className = "visually-hidden";
+  }
   actions.hidden = adapter === undefined;
   noProxy.hidden = adapter !== undefined;
+  if (framesMode) {
+    recoverAll.hidden = true;
+    noProxy.hidden = true;
+  }
 
   let text = "";
   let results: LookupResult[] = [];
   let controller: AbortController | null = null;
   let embeds = new Map<string, RecoveredEmbed>();
   let rows = new Map<string, HTMLElement>();
+  /** Frames mode: shows the "open" button of a frame that came back. */
+  let openers = new Map<string, () => void>();
   let token = 0;
 
   const recoverable = (): LookupResult[] => {
@@ -169,13 +213,14 @@ export function mountWorksheet(options: WorksheetOptions): Worksheet {
     const row = rows.get(key);
     if (row === undefined) return;
     const word = row.querySelector(".worksheet-state");
-    if (word !== null) word.textContent = PHASE_WORDS[s.phase] + (s.reason !== undefined && s.phase !== "cancelled" ? `: ${s.reason}` : "");
+    const words = framesMode ? FRAME_WORDS : PHASE_WORDS;
+    if (word !== null) word.textContent = words[s.phase] + (s.reason !== undefined && s.phase !== "cancelled" ? `: ${s.reason}` : "");
     row.dataset.state = s.phase;
   }
 
   function copyRow(label: string, value: string): HTMLElement {
     const box = el(doc, "div", "worksheet-box");
-    const id = `worksheet-${label.toLowerCase().replace(/[^a-z]+/g, "-")}`;
+    const id = `${framesMode ? "first-run-" : ""}worksheet-${label.toLowerCase().replace(/[^a-z]+/g, "-")}`;
     const lab = el(doc, "label", undefined, label);
     lab.htmlFor = id;
     const area = el(doc, "textarea");
@@ -190,7 +235,7 @@ export function mountWorksheet(options: WorksheetOptions): Worksheet {
     note.setAttribute("role", "status");
     button.addEventListener("click", () => {
       void copyToClipboard(value, clipboard).then((ok) => {
-        note.textContent = ok ? `${label} copied.` : `Could not use the clipboard. The text is selected in the box: copy it by hand.`;
+        note.textContent = ok ? `${label} copied.` : `Couldn't use the clipboard. The text is selected in the box: copy it by hand.`;
         if (!ok) area.select();
         announce(note.textContent);
       });
@@ -216,7 +261,7 @@ export function mountWorksheet(options: WorksheetOptions): Worksheet {
       seenAddress.add(r.address);
       const embed = embeds.get(r.key);
       if (embed?.offer !== undefined) entries.push({ address: r.address, replacementUrl: embed.offer.url, snippet: embed.offer.snippet });
-      else entries.push({ address: r.address, note: embed?.note ?? "this embed has no capture, or was not fetched; use its lesson panel if it has one" });
+      else entries.push({ address: r.address, note: embed?.note ?? "this embed has no capture, or wasn't fetched; use its lesson panel if it has one" });
     }
     // A recovered embed that was pasted as a bare ID has no address in the text: it is listed by its ID.
     const inRanges = new Set(ranges.map((r) => r.key));
@@ -270,7 +315,14 @@ export function mountWorksheet(options: WorksheetOptions): Worksheet {
       ...(options.sleep !== undefined ? { sleep: options.sleep } : {}),
       fetchOne: async (item) => {
         const { outcome, embed } = await recoverOne(item.result, adapter, state, baseUrl);
-        if (mine === token) embeds.set(item.key, embed);
+        if (mine === token) {
+          embeds.set(item.key, embed);
+          if (outcome.ok) {
+            options.onRead?.(item.result, embed);
+            openers.get(item.key)?.();
+          }
+          options.onOutcome?.(item.result, outcome, todo.indexOf(item.result));
+        }
         return outcome;
       },
       onState: (item, s) => {
@@ -309,6 +361,7 @@ export function mountWorksheet(options: WorksheetOptions): Worksheet {
       results = [...nextResults];
       embeds = new Map();
       rows = new Map();
+      openers = new Map();
       list.replaceChildren();
       output.replaceChildren();
       output.hidden = true;
@@ -322,6 +375,33 @@ export function mountWorksheet(options: WorksheetOptions): Worksheet {
       count.textContent = worksheetCountText(distinct, todo.length);
       recoverAll.disabled = todo.length === 0;
       for (const r of todo) {
+        if (framesMode) {
+          const key = referenceKey(r.reference);
+          const li = el(doc, "li", "worksheet-frame");
+          li.dataset.state = "idle";
+          const address = el(doc, "span", "worksheet-id");
+          const dead = el(doc, "s", undefined, r.reference.trinketId);
+          address.append(dead);
+          const day = formatCaptureTimestamp(r.entry?.newestCaptureTimestamp ?? "")?.slice(0, 10);
+          const when = el(doc, "span", "worksheet-when", day !== undefined ? `capture ${day}` : "capture found");
+          const word = el(doc, "span", "worksheet-state", FRAME_WORDS.waiting);
+          const open = el(doc, "button", undefined, "Open");
+          open.type = "button";
+          open.setAttribute("aria-label", `Open lesson ${r.reference.trinketId}`);
+          open.hidden = true;
+          open.addEventListener("click", () => {
+            const embed = embeds.get(key);
+            if (embed !== undefined) options.onOpen?.(r, embed);
+          });
+          openers.set(key, () => {
+            open.hidden = false;
+            dead.replaceWith(doc.createTextNode(r.reference.trinketId));
+          });
+          li.append(address, when, word, open);
+          list.append(li);
+          rows.set(key, li);
+          continue;
+        }
         const li = el(doc, "li");
         const label = el(doc, "span", "worksheet-id", `${r.reference.typeSegment === "unrecognized" ? (r.reference.rawTypeSegment ?? "unrecognized") : r.reference.typeSegment} ${r.reference.trinketId}`);
         const word = el(doc, "span", "worksheet-state", PHASE_WORDS.waiting);
@@ -331,6 +411,10 @@ export function mountWorksheet(options: WorksheetOptions): Worksheet {
         list.append(li);
         rows.set(referenceKey(r.reference), li);
       }
+    },
+    start: runAll,
+    abort() {
+      controller?.abort();
     },
     dispose() {
       token++;

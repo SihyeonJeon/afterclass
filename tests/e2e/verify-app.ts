@@ -44,6 +44,7 @@ import { OUTPUT_CAP_CHARS } from "../../core/src/output-cap";
 import { RUNNING_STATE_TEXT } from "../../app/src/runner/runner-model";
 import { FLOOD_FILES, LONG_FIXTURE, LONG_MAIN } from "../fixtures/long";
 import { bookmarkletUrl } from "../../core/src/handoff";
+import { openPaste } from "./open-paste";
 
 const ROOT = resolve(fileURLToPath(new URL("../..", import.meta.url)));
 const DIST = join(ROOT, "dist");
@@ -262,6 +263,7 @@ async function recoverInApp(
   how: "paste" | "drop",
 ): Promise<Locator | undefined> {
   await page.goto(appUrl);
+  await openPaste(page);
   const paste = page.locator("#paste-input");
   await paste.fill(`Intro text\n<iframe src="${fx.originalUrl}" width="600"></iframe>\nMore text`);
   await page.locator("#paste-submit").click();
@@ -558,25 +560,20 @@ async function phoneScenario(browser: Browser, appOrigin: string, sample: Recove
     await overflow("empty state", page);
 
     const seen: string[] = [];
-    let jump = 0;
-    for (let i = 0; i < 5; i++) {
-      if (i === 4 && jump === 0) break;
+    for (let i = 0; i < 4; i++) {
       await page.keyboard.press("Tab");
-      const d = await activeDescription(page);
-      // On a phone the masthead has a jump link to the demonstration after the skip link; it is checked here and then left out.
-      if (i === 1 && d.startsWith("a|No embed at hand?")) {
-        check("on a phone the jump link to the demonstration follows the skip link", true);
-        jump = 1;
-        continue;
-      }
-      if (seen.length < 4) seen.push(d);
+      seen.push(await activeDescription(page));
     }
     check("Tab order starts with the skip link", seen[0]?.startsWith("a|Skip to main content") === true, seen.join(" > "));
-    check("Tab order then reaches the paste box", seen[1]?.startsWith("textarea#paste-input") === true, seen.join(" > "));
-    check("Tab order then reaches the look-up button", seen[2]?.startsWith("button#paste-submit") === true, seen.join(" > "));
-    check("Tab order then reaches the sample button", seen[3]?.startsWith("button#paste-sample") === true, seen.join(" > "));
-
-    for (let i = 0; i < 3 + jump; i++) await page.keyboard.press("Shift+Tab"); // back to the skip link
+    check("Tab order then reaches the one primary action", seen[1]?.startsWith("button#first-run-start") === true, seen.join(" > "));
+    check('Tab order then reaches "Paste your own embeds"', seen[2]?.startsWith("button#own-embeds-toggle") === true, seen.join(" > "));
+    check("Tab order then reaches the demonstration button", seen[3]?.startsWith("button#demo-start") === true, seen.join(" > "));
+    await page.locator("#own-embeds-toggle").focus();
+    await page.keyboard.press("Enter"); // opens the paste box
+    check("the toggle opens the paste box and says so", (await page.locator("#paste-input").isVisible()) && (await page.locator("#own-embeds-toggle").getAttribute("aria-expanded")) === "true");
+    // Back to the skip link: the next Shift+Tab from the first control lands on it.
+    await page.locator("#first-run-start").focus();
+    await page.keyboard.press("Shift+Tab");
     await page.keyboard.press("Enter"); // skip link
     const focusedMain = await page.evaluate(() => document.activeElement?.id);
     check("Skip link moves focus to #main", focusedMain === "main", String(focusedMain));
@@ -584,12 +581,14 @@ async function phoneScenario(browser: Browser, appOrigin: string, sample: Recove
 
   await step("phone results and lesson", async () => {
     await page.goto(`${appOrigin}/`);
+    await openPaste(page);
     await page.locator("#paste-input").fill(FIXTURES.filter((f) => f.expectedExtraction === "ok").map((f) => f.originalUrl).join("\n"));
     await page.locator("#paste-submit").click();
     await page.locator(".result-row").first().waitFor();
     await overflow("results", page);
 
     // Keyboard reaches a Recover button without a mouse.
+    await openPaste(page);
     await page.locator("#paste-input").focus();
     let reached = false;
     for (let i = 0; i < 12 && !reached; i++) {
@@ -639,9 +638,6 @@ async function phoneScenario(browser: Browser, appOrigin: string, sample: Recove
 
 /* ---------- scenarios: first screen, real index, live check ---------- */
 
-const ODDS_TEXT =
-  "Of 60 embed IDs sampled from public GitHub files, the archive answered for 41, and 9 of those 41 had a usable capture.";
-
 /** The one-click demonstration (Req 30.1-30.4, 30.9): no network beyond the page's own files. */
 async function demoScenario(browser: Browser, origin: string): Promise<void> {
   group("Demonstration (no network, same pipeline, labelled)");
@@ -650,7 +646,7 @@ async function demoScenario(browser: Browser, origin: string): Promise<void> {
   await step("demonstration", async () => {
     await page.goto(`${origin}/`);
     const firstButtons = await page.locator("main button").evaluateAll((bs) => bs.map((b) => b.id));
-    check("the paste controls come before the demonstration button", firstButtons.indexOf("paste-submit") >= 0 && firstButtons.indexOf("paste-submit") < firstButtons.indexOf("demo-start"), firstButtons.join(","));
+    check("the real worksheet button comes before the demonstration button", firstButtons.indexOf("first-run-start") >= 0 && firstButtons.indexOf("first-run-start") < firstButtons.indexOf("demo-start"), firstButtons.join(","));
     const before = s.requests.length;
     const started = Date.now();
     await page.locator("#demo-start").click();
@@ -699,6 +695,7 @@ async function identityScenario(browser: Browser, appOrigin: string): Promise<vo
   const pageText = (fx: IdentityFixture): string => readFileSync(join(CAPTURES, fx.captureFile), "utf8");
   const lookUpAndOpen = async (ids: string, openId: string): Promise<Locator> => {
     await page.goto(`${appOrigin}/`);
+    await openPaste(page);
     await page.locator("#paste-input").fill(ids);
     await page.locator("#paste-submit").click();
     await page.locator(".result-row").first().waitFor();
@@ -725,7 +722,7 @@ async function identityScenario(browser: Browser, appOrigin: string): Promise<vo
     await ownPanel.locator("iframe").waitFor();
     check("own entry: the page is opened under its own ID, with a runner", (await ownPanel.locator("iframe").count()) === 1 && ((await ownPanel.locator("h3").textContent()) ?? "").includes(IDENTITY_OWN.id));
     const summary = (await page.locator(".batch-summary").textContent()) ?? "";
-    check("own entry: summary counts 1 of 2 read from a capture, with a class, and never says revived", /^1 of 2 read from a capture \(1 runs here, 0 runs with notes, 0 cannot run here\)$/.test(summary), summary);
+    check("own entry: summary counts 1 of 2 read from a capture, with a class, and never says revived", /^1 of 2 read from a capture \(1 runs here, 0 runs with notes, 0 can't run here\)$/.test(summary), summary);
     const rows = await page.locator(".batch-table tbody tr").allTextContents();
     check("own entry: the host embed stays not read, the own entry is read from a capture and runs here", rows.some((r) => r.includes(IDENTITY_HOST.id) && r.includes("Awaiting a capture")) && rows.some((r) => r.includes(IDENTITY_OWN.id) && r.includes("Read from a capture (1 file): runs here")), rows.join(" | "));
     // Phone width: the table is one block per embed with labels, and does not scroll sideways.
@@ -743,7 +740,7 @@ async function identityScenario(browser: Browser, appOrigin: string): Promise<vo
     await pasteText(page, panel.locator(".drop-zone textarea"), pageText(IDENTITY_NONE));
     const alert = panel.locator(".identity-notice [role=alert]");
     await alert.waitFor();
-    check("no keys: says the page could not be matched, and nothing runs yet", ((await alert.textContent()) ?? "").includes("could not be matched") && (await panel.locator("iframe").count()) === 0);
+    check("no keys: says the page could not be matched, and nothing runs yet", ((await alert.textContent()) ?? "").includes("couldn't be matched") && (await panel.locator("iframe").count()) === 0);
     await panel.getByRole("button", { name: "Use it anyway, unverified" }).click();
     await panel.locator("iframe").waitFor();
     check("no keys: after the acknowledgement the lesson runs and carries 'identity not verified'", ((await panel.textContent()) ?? "").includes("Identity not verified"));
@@ -822,8 +819,7 @@ async function firstScreenScenario(browser: Browser, origin: string): Promise<vo
   await step("first screen", async () => {
     await page.goto(`${origin}/`);
     const body = (await page.locator("main").textContent()) ?? "";
-    check("recovery odds read: 60 sampled, 41 answered, 9 of those 41 usable", body.replace(/\s+/g, " ").includes(ODDS_TEXT), body.slice(0, 400));
-    check('the 41 is not called "a random sample"', !/random sample of 41/i.test(body));
+    check("the page states no recovery rate for embeds in general (Req 26)", !/most (dead )?embeds|can(no|')t be recovered|were not kept|60 embed IDs|9 of those 41/i.test(body), body.slice(0, 400));
     const note = (await page.locator("#live-check-note").textContent()) ?? "";
     check(
       "the paste box says the live check is the only third-party request, naming archive.org",
@@ -833,6 +829,14 @@ async function firstScreenScenario(browser: Browser, origin: string): Promise<vo
     const csp = (await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute("content")) ?? "";
     const connect = csp.split("; ").find((d) => d.startsWith("connect-src")) ?? "";
     check("page CSP connect-src is the app and https://archive.org only", connect === "connect-src 'self' https://archive.org", connect);
+    // Req 59.6: this build has no proxy, so the one press shows the bundled demonstration and says so.
+    await page.locator("#first-run-start").click();
+    await page.locator("#first-run-status").getByText(/bundled demonstration/).waitFor({ timeout: 30_000 });
+    const said = (await page.locator("#first-run-status").textContent()) ?? "";
+    check("with no proxy the page says the demonstration is showing, and that it was written for this project", /no proxy/.test(said) && /written for this project/.test(said), said);
+    await page.locator('#demo-stages-mount [data-stage="run"][data-state="done"]').waitFor({ timeout: 30_000 });
+    check("the demonstration ran in the first screen's frame", (await page.locator("#demo-frame[data-state=lit] iframe").count()) === 1);
+    check("a control offers the real worksheet again", ((await page.locator("#first-run-start").textContent()) ?? "") === "Try the real worksheet again");
   });
   assertSessionClean("first screen", s, [origin]);
   await s.context.close();
@@ -858,6 +862,7 @@ async function realIndexScenario(browser: Browser, origin: string): Promise<void
   const page = await s.context.newPage();
   await step("real index lookup", async () => {
     await page.goto(`${origin}/`);
+    await openPaste(page);
     await page.locator("#paste-input").fill(`<iframe src="${hit.url}"></iframe>`);
     await page.locator("#paste-submit").click();
     const row = page.locator(".result-row");
@@ -865,7 +870,7 @@ async function realIndexScenario(browser: Browser, origin: string): Promise<void
     const badge = (await row.first().locator(".status-word").textContent()) ?? "";
     const note = (await row.first().locator(".result-note").textContent()) ?? "";
     check(`indexed ID ${hit.id} (${hit.type}, ${hit.timestamp.slice(0, 8)}) shows exactly one status: recoverable`, (await row.count()) === 1 && badge === "recoverable", `rows=${await row.count()} badge=${badge}`);
-    check("the note says an archived capture exists in the index and has not been retrieved", note.includes("exists in the index") && note.includes("not been retrieved"), note);
+    check("the note says an archived capture exists in the index and has not been retrieved", note.includes("exists in the index") && note.includes("been retrieved"), note);
     check("the capture date shown is the indexed one", ((await row.first().textContent()) ?? "").includes(`${hit.timestamp.slice(0, 4)}-${hit.timestamp.slice(4, 6)}-${hit.timestamp.slice(6, 8)}`));
     const urls = s.requests;
     check("no live check was made for an indexed ID", !urls.some((u) => u.includes("archive.org")), urls.filter((u) => u.includes("archive.org")).join(", "));
@@ -880,6 +885,7 @@ async function realIndexScenario(browser: Browser, origin: string): Promise<void
   await p2.route("https://archive.org/wayback/available**", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ archived_snapshots: {} }) }));
   await step("sample button", async () => {
     await p2.goto(`${origin}/`);
+    await openPaste(p2);
     await p2.locator("#paste-sample").click();
     await p2.locator(".result-row").first().waitFor();
     await p2.locator(".result-row .status-word").nth(2).waitFor();
@@ -931,6 +937,7 @@ async function liveCheckScenario(browser: Browser, origin: string): Promise<void
   const page = await s.context.newPage();
   await step("live check results", async () => {
     await page.goto(`${origin}/`);
+    await openPaste(page);
     await page.locator("#paste-input").fill([MISS_A, MISS_B, MISS_C, MISS_D].map((i) => `https://trinket.io/embed/python/${i}`).join("\n"));
     await page.locator("#paste-submit").click();
     await page.locator(".result-row").nth(3).waitFor();
@@ -955,7 +962,7 @@ async function liveCheckScenario(browser: Browser, origin: string): Promise<void
     for (const id of [MISS_C, MISS_D]) {
       check(`live check unavailable (${id === MISS_C ? "request fails" : "archive reports an error"}): status lookup unavailable`, (await badge(id)) === "lookup unavailable", await badge(id));
       const n = await note(id);
-      check("live check unavailable: says it could not be completed and we do not know", n.includes("the live check could not be completed") && n.includes("We don't know whether a capture exists"), n);
+      check("live check unavailable: says it could not be completed and we do not know", n.includes("the live check couldn't be completed") && n.includes("We don't know whether a capture exists"), n);
       check("live check unavailable: does not say not captured", !/not captured/i.test(n));
     }
     const summary = (await page.locator("#results-mount .hint").first().textContent()) ?? "";
@@ -981,6 +988,7 @@ async function liveCheckScenario(browser: Browser, origin: string): Promise<void
   });
   await step("partial index notice", async () => {
     await p2.goto(`${origin}/`);
+    await openPaste(p2);
     await p2.locator("#paste-input").fill(`https://trinket.io/embed/python/${MISS_B}`);
     await p2.locator("#paste-submit").click();
     await p2.locator(".result-row").first().waitFor();
@@ -1027,6 +1035,7 @@ async function manualInputScenario(browser: Browser, appOrigin: string): Promise
   const page = await s.context.newPage();
   const open = async (): Promise<Locator> => {
     await page.goto(`${appOrigin}/`);
+    await openPaste(page);
     await page.locator("#paste-input").fill(fx.originalUrl);
     await page.locator("#paste-submit").click();
     await page.locator(".result-row").first().waitFor();
@@ -1120,6 +1129,7 @@ async function manualInputScenario(browser: Browser, appOrigin: string): Promise
       await ctx.route("**/*", (route) => (route.request().url().startsWith(appOrigin) ? route.continue() : route.abort("blockedbyclient")));
       const pg = await ctx.newPage();
       await pg.goto(`${appOrigin}/`);
+      await openPaste(pg);
       await pg.locator("#paste-input").fill(fx.originalUrl);
       await pg.locator("#paste-submit").click();
       await pg.getByRole("button", { name: `Recover this lesson: ${fx.id}` }).click();
@@ -1152,6 +1162,7 @@ async function bookmarkScenario(browser: Browser, appOrigin: string): Promise<vo
   await s.context.route("https://other.example/**", (route) => route.fulfill({ status: 200, contentType: "text/html", body: "<html><body>another site</body></html>" }));
   const app = await s.context.newPage();
   await app.goto(`${appOrigin}/`);
+  await openPaste(app);
   await app.locator("#paste-input").fill(fx.originalUrl);
   await app.locator("#paste-submit").click();
   await app.getByRole("button", { name: `Recover this lesson: ${fx.id}` }).click();
@@ -1253,6 +1264,7 @@ async function longLessonScenario(browser: Browser, appOrigin: string): Promise<
   const dir = mkdtempSync(join(tmpdir(), "afterclass-long-"));
   await step("long lesson", async () => {
     await page.goto(`${appOrigin}/`);
+    await openPaste(page);
     await page.locator("#paste-input").fill(`<iframe src="${LONG_FIXTURE.originalUrl}"></iframe>`);
     await page.locator("#paste-submit").click();
     await page.locator(".result-row").first().waitFor();

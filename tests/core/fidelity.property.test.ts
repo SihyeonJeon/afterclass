@@ -10,7 +10,7 @@ import {
 } from "../../core/src/fidelity";
 import { SUPPORTED_CALLS } from "../../app/src/runner/sense-hat";
 
-const CLASSES = ["runs here", "runs with notes", "cannot run here"];
+const CLASSES = ["runs here", "runs with notes", "can't run here"];
 
 // Plain lines that change nothing about how a lesson classifies.
 const filler = fc.constantFrom("x = 1", "print('hello')", "for i in range(3):\n    print(i)", "import turtle", "import random", "# note");
@@ -73,7 +73,7 @@ describe("Property 23: fidelity classification rules", () => {
       fc.property(shapeArb, (s) => {
         const r = classifyLessonFidelity(lessonOf(s));
         if (s.missing !== null) {
-          expect(r.fidelityClass).toBe("cannot run here");
+          expect(r.fidelityClass).toBe("can't run here");
           expect(r.causes).toContain(s.missing);
           expect(cannotRunMessage(r)).toContain(s.missing);
           expect(r.runOffered).toBe(false);
@@ -98,18 +98,18 @@ describe("Property 23: fidelity classification rules", () => {
     fc.assert(
       fc.property(fc.constantFrom("html", "java", "blocks", "pygame", "glowscript", "R", "music", "unrecognized"), (type) => {
         const r = classifyLessonFidelity({ files: [{ name: "a", content: "x" }] }, { type });
-        expect(r.fidelityClass).toBe("cannot run here");
+        expect(r.fidelityClass).toBe("can't run here");
         expect(r.causes.join(" ")).toContain(type);
       }),
     );
   });
 
-  it("a non-ASCII literal is `cannot run here` when the chosen engine is recorded as rejecting it, and not otherwise", () => {
+  it("a non-ASCII literal is `can't run here` when the chosen engine is recorded as rejecting it, and not otherwise", () => {
     const lesson: ClassifiableLesson = { files: [{ name: "main.py", content: "print('party \u{1F389}')\n" }], language: "python" };
     expect(classifyLessonFidelity(lesson).fidelityClass).toBe("runs here");
     const facts = { ...ENGINE_FACTS, rejectedConstructs: { stock: ["emoji-literal"], fork: ["emoji-literal"] } };
     const r = classifyLessonFidelity(lesson, { facts });
-    expect(r.fidelityClass).toBe("cannot run here");
+    expect(r.fidelityClass).toBe("can't run here");
     expect(r.causes.join(" ")).toContain("non-ASCII");
   });
 
@@ -119,7 +119,7 @@ describe("Property 23: fidelity classification rules", () => {
     expect(r.fidelityClass).toBe("runs here");
   });
 
-  it("a processing lesson is `cannot run here` and names the module when no engine provides it", () => {
+  it("a processing lesson is `can't run here` and names the module when no engine provides it", () => {
     const lesson: ClassifiableLesson = { files: [{ name: "main.py", content: "from processing import *\nrun()\n" }], language: "python" };
     expect(classifyLessonFidelity(lesson).fidelityClass).toBe("runs here");
     const facts = {
@@ -127,7 +127,7 @@ describe("Property 23: fidelity classification rules", () => {
       rejectedModules: { stock: ENGINE_FACTS.rejectedModules.stock, fork: [...ENGINE_FACTS.rejectedModules.fork, "processing"] },
     };
     const r = classifyLessonFidelity(lesson, { facts, causes: { processing: "the Runner could not create the Processing canvas" } });
-    expect(r.fidelityClass).toBe("cannot run here");
+    expect(r.fidelityClass).toBe("can't run here");
     expect(r.causes).toEqual(["processing"]);
     const message = cannotRunMessage(r);
     expect(message).toContain("processing");

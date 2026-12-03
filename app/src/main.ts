@@ -14,7 +14,8 @@ import { runLiveChecks } from './adapters/live-check';
 import { needsLiveCheck } from '../../core/src/live-check';
 import { announce } from './ui/live-region';
 import { mountPaste } from './ui/paste';
-import { mountDemo } from './ui/demo';
+import { mountDemo, type DemoHandle } from './ui/demo';
+import { mountFirstRun, type FirstRun } from './ui/first-run';
 import { renderBringBack } from './ui/bring-back';
 import { batchState, referenceKey } from './ui/batch-state';
 import { mountBatchSummary } from './ui/batch';
@@ -22,6 +23,9 @@ import { createLessonWorkspace } from './ui/lesson';
 import { mountWorksheet, type Worksheet } from './ui/worksheet';
 import { proxyAdapterFromConfig } from './adapters/proxy';
 import { PROXY_URL } from './config';
+
+/** The first run waits at most this long for one capture before it shows the bundled demonstration. */
+const FIRST_RUN_TIMEOUT_MS = 25_000;
 import { PARTIAL_INDEX_ADVICE, partialIndexSentence, renderResults, summarizeStatuses } from './ui/results';
 
 /** Called when the visitor picks a recoverable result. Set in boot() to the lesson workspace. */
@@ -52,7 +56,7 @@ function boot(): void {
     let [found] = await resolveReferences(refs, source);
     if (found !== undefined && needsLiveCheck(found)) [found] = await runLiveChecks([found]);
     if (found === undefined || found.status !== 'recoverable' || found.entry === undefined) {
-      const why = found?.status === 'lookup unavailable' ? 'The lookup could not be completed.' : 'It has no capture in the index and the live check found none.';
+      const why = found?.status === 'lookup unavailable' ? 'The lookup couldn\'t be completed.' : 'It has no capture in the index and the live check found none.';
       return { ok: false, message: `${why} So there is no capture address to cite for ${id}, and the page wasn't used.` };
     }
     const key = batchState.add(found);
@@ -78,22 +82,52 @@ function boot(): void {
   const summaryMount = document.getElementById('batch-summary-mount');
   if (summaryMount) mountBatchSummary({ mount: summaryMount, state: batchState });
 
-  const demoStart = document.getElementById('demo-start-mount');
+  // The first run (Req 59) and the bundled demonstration it falls back to. They share the first screen's frame.
+  const firstRunMounts = {
+    actions: document.getElementById('first-run'),
+    status: document.getElementById('first-run-status'),
+    worksheetMount: document.getElementById('first-run-worksheet'),
+    frame: document.getElementById('demo-frame'),
+    slot: document.getElementById('demo-slot'),
+    firstScreen: document.getElementById('first-screen'),
+    panel: document.getElementById('first-run-panel'),
+    lessonMount: document.getElementById('first-run-lesson'),
+    outputMount: document.getElementById('first-run-output'),
+    credit: document.getElementById('first-run-credit'),
+    compare: document.getElementById('first-run-compare'),
+    ownEmbeds: document.getElementById('own-embeds'),
+  };
   const demoSection = document.getElementById('demo-section');
   const demoStages = document.getElementById('demo-stages-mount');
   const demoPanel = document.getElementById('demo-mount');
-  const demoFrame = document.getElementById('demo-frame');
-  const demoSlot = document.getElementById('demo-slot');
-  if (demoStart && demoSection && demoStages && demoPanel && demoFrame && demoSlot) {
-    mountDemo({
-      startMount: demoStart,
+  let demoHandle: DemoHandle | null = null;
+  let firstRun: FirstRun | null = null;
+  if (
+    firstRunMounts.actions && firstRunMounts.status && firstRunMounts.worksheetMount && firstRunMounts.frame && firstRunMounts.slot &&
+    firstRunMounts.firstScreen && firstRunMounts.panel && firstRunMounts.lessonMount && firstRunMounts.outputMount &&
+    firstRunMounts.credit && firstRunMounts.compare && firstRunMounts.ownEmbeds && demoSection && demoStages && demoPanel
+  ) {
+    firstRun = mountFirstRun({
+      mounts: { ...firstRunMounts, actions: firstRunMounts.actions, status: firstRunMounts.status, worksheetMount: firstRunMounts.worksheetMount, frame: firstRunMounts.frame, slot: firstRunMounts.slot, firstScreen: firstRunMounts.firstScreen, panel: firstRunMounts.panel, lessonMount: firstRunMounts.lessonMount, outputMount: firstRunMounts.outputMount, credit: firstRunMounts.credit, compare: firstRunMounts.compare, ownEmbeds: firstRunMounts.ownEmbeds, onOwnEmbedsOpened: () => paste.focus() },
+      adapter: proxyAdapterFromConfig(PROXY_URL, { timeoutMs: FIRST_RUN_TIMEOUT_MS }),
+      source,
+      baseUrl: document.baseURI,
+      demo: () => demoHandle as DemoHandle,
+    });
+    demoHandle = mountDemo({
+      startMount: firstRun.secondary,
       section: demoSection,
       stagesMount: demoStages,
       panelMount: demoPanel,
-      frame: demoFrame,
-      slot: demoSlot,
-      firstScreen: document.getElementById('first-screen'),
+      frame: firstRunMounts.frame,
+      slot: firstRunMounts.slot,
+      firstScreen: firstRunMounts.firstScreen,
     });
+    // The demonstration button stops a run of the real worksheet before it starts (capture phase: first).
+    const stopFirstRun = firstRun;
+    firstRun.secondary.addEventListener('click', (e) => {
+      if ((e.target as HTMLElement | null)?.id === 'demo-start') stopFirstRun.stop();
+    }, true);
   }
 
   // What the page can bring back, per type: the words are fixed, the numbers come from the manifest.
@@ -189,6 +223,7 @@ function boot(): void {
 
   async function takeHandoff(): Promise<void> {
     if (!location.hash.startsWith(`#${HANDOFF_KEY}`)) return;
+    firstRun?.openOwnEmbeds();
     const hash = location.hash;
     history.replaceState(null, '', `${location.pathname}${location.search}`);
     resultsMount!.hidden = false;
@@ -206,7 +241,7 @@ function boot(): void {
       return say(`The bookmark sent a page with no lesson in it. ${describeDiagnosis(diagnoseInput(page.text, page.container), `${steps.copyStep} ${steps.saveStep}`)}`);
     }
     const id = pageOwnId(read.lesson);
-    if (id === undefined) return say('The bookmark sent a lesson, but the page names no embed ID, so this page cannot look up where it came from. Paste the embed address in the box above first, then paste or drop the page.');
+    if (id === undefined) return say('The bookmark sent a lesson, but the page names no embed ID, so this page can\'t look up where it came from. Paste the embed address in the box above first, then paste or drop the page.');
     say(`Reading the page the bookmark sent: ${id}...`);
     const opened = await openOwnEntry(id, read.lesson);
     say(opened.ok ? `The bookmark sent the page for ${id}. It was read and is shown below as its own entry.` : opened.message);

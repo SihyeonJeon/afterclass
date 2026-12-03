@@ -31,7 +31,7 @@ describe('imageFailureNote (Req 23.2, 23.3)', () => {
   it('with the mode on, names what was requested and what failed', () => {
     const note = imageFailureNote(true, used, ioError, ['badge.png']);
     expect(note).toContain('requested from web.archive.org');
-    expect(note).toContain('These did not load from web.archive.org: badge.png.');
+    expect(note).toContain('These didn\'t load from web.archive.org: badge.png.');
     expect(note).not.toContain('nothing was requested');
   });
 

@@ -34,7 +34,7 @@ export type SkipReason =
   | "after capture cutoff"
   | "not an https://trinket.io/embed/ URL"
   | "no ID in the path"
-  | "ID is not 10, 12 or 24 hex characters"
+  | "ID isn't 10, 12 or 24 hex characters"
   | "path continues after the ID"
   | "type not recognized"
   | "capture URL not valid";
@@ -73,7 +73,7 @@ export function decideRow(row: CdxRow | null): RowDecision {
   if (!TYPE_RE.test(type) || parts.length < 2 || parts[1] === "") return { ok: false, reason: "no ID in the path" };
   if (!(RECOGNIZED_TYPE_SEGMENTS as readonly string[]).includes(type)) return { ok: false, reason: "type not recognized" };
   const id = parts[1] ?? "";
-  if (!isTrinketId(id)) return { ok: false, reason: "ID is not 10, 12 or 24 hex characters" };
+  if (!isTrinketId(id)) return { ok: false, reason: "ID isn't 10, 12 or 24 hex characters" };
   if (parts.length > 2) return { ok: false, reason: "path continues after the ID" };
   try {
     buildWaybackUrl(row.timestamp, row.original);

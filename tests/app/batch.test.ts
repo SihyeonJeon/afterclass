@@ -34,17 +34,17 @@ describe('batch summary from batchState', () => {
     const a = result('aaaaaaaaaa');
     const b = result('bbbbbbbbbb');
     state.reset([a, b, result('cccccccccc', 'not captured')]);
-    expect(buildBatchReport(state.rows()).summaryText).toBe('0 of 3 read from a capture (0 runs here, 0 runs with notes, 0 cannot run here)');
+    expect(buildBatchReport(state.rows()).summaryText).toBe('0 of 3 read from a capture (0 runs here, 0 runs with notes, 0 can\'t run here)');
 
     state.markAwaitingCapture(referenceKey(a.reference));
-    expect(buildBatchReport(state.rows()).summaryText).toBe('0 of 3 read from a capture (0 runs here, 0 runs with notes, 0 cannot run here)');
+    expect(buildBatchReport(state.rows()).summaryText).toBe('0 of 3 read from a capture (0 runs here, 0 runs with notes, 0 can\'t run here)');
 
     state.markFailed(referenceKey(a.reference), { kind: 'malformed-json', message: 'x' });
-    expect(buildBatchReport(state.rows()).summaryText).toBe('0 of 3 read from a capture (0 runs here, 0 runs with notes, 0 cannot run here)');
+    expect(buildBatchReport(state.rows()).summaryText).toBe('0 of 3 read from a capture (0 runs here, 0 runs with notes, 0 can\'t run here)');
 
     const payload = { files: [{ name: 'main.py', content: SECRET }], name: 'n', language: 'python', ...META };
     state.markRecovered(referenceKey(b.reference), payload, 'frag');
-    expect(buildBatchReport(state.rows()).summaryText).toBe('1 of 3 read from a capture (1 runs here, 0 runs with notes, 0 cannot run here)');
+    expect(buildBatchReport(state.rows()).summaryText).toBe('1 of 3 read from a capture (1 runs here, 0 runs with notes, 0 can\'t run here)');
   });
 
   it('serialises a report with no lesson file content, and it round-trips', () => {
@@ -89,8 +89,8 @@ describe('row descriptions', () => {
     expect(describeRowOutcome({ ...base, status: 'not captured', extraction: 'not-attempted', lessonState: 'not read yet' })).toBe('No capture to read');
     expect(describeRowOutcome({ ...base, extraction: 'awaiting-capture', lessonState: 'awaiting a capture' })).toBe('Awaiting a capture');
     expect(
-      describeRowOutcome({ ...base, extraction: { ok: true, fileCount: 2 }, lessonState: 'read from a capture', fidelityClass: 'cannot run here' }),
-    ).toBe('Read from a capture (2 files): cannot run here');
+      describeRowOutcome({ ...base, extraction: { ok: true, fileCount: 2 }, lessonState: 'read from a capture', fidelityClass: 'can\'t run here' }),
+    ).toBe('Read from a capture (2 files): can\'t run here');
     expect(
       describeRowOutcome({ ...base, extraction: { ok: true, fileCount: 1 }, lessonState: 'read from a capture', fidelityClass: 'runs here', identity: 'unverified' }),
     ).toBe('Read from a capture (1 file): runs here, identity not verified');
@@ -111,8 +111,8 @@ describe('row descriptions', () => {
     const payload = { files: [{ name: 'main.py', content: 'import numpy\n' }], name: 'n', language: 'python', ...META };
     state.markRecovered(referenceKey(r.reference), payload, 'frag');
     const report = buildBatchReport(state.rows());
-    expect(report.rows[0]!.fidelityClass).toBe('cannot run here');
-    expect(report.summaryText).toBe('1 of 1 read from a capture (0 runs here, 0 runs with notes, 1 cannot run here)');
+    expect(report.rows[0]!.fidelityClass).toBe('can\'t run here');
+    expect(report.summaryText).toBe('1 of 1 read from a capture (0 runs here, 0 runs with notes, 1 can\'t run here)');
     expect(report.summaryText).not.toMatch(/revived/);
   });
 });

@@ -7,13 +7,13 @@ const BANNED = /recovered|revived|restored/i;
 const text = (els: HTMLElement[]): string => els.map((e) => e.textContent ?? '').join('\n');
 
 describe('fidelity display (Req 21.6, 21.7)', () => {
-  it('cannot run here: class, named cause, read-only files, no Run control, no banned words', () => {
+  it('can\'t run here: class, named cause, read-only files, no Run control, no banned words', () => {
     const lesson = { files: [{ name: 'main.py', content: 'import numpy as np\nprint(np.zeros(3))\n' }], language: 'python' };
     const v = classifyLessonFidelity(lesson);
-    expect(v.fidelityClass).toBe('cannot run here');
+    expect(v.fidelityClass).toBe('can\'t run here');
     const els = fidelityElements(document, v, 'Type note.');
     const t = text(els);
-    expect(t).toContain('Fidelity class: cannot run here');
+    expect(t).toContain('Fidelity class: can\'t run here');
     expect(t).toContain('numpy');
     expect(t).not.toMatch(BANNED);
     const box = readOnlyFiles(document, lesson);

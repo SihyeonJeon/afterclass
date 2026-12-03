@@ -681,7 +681,7 @@ export function assembleHtml(files: readonly LessonFile[], page?: string, option
       notes: a.notes,
     };
   } catch {
-    return { ...empty, notes: ["The page could not be read, so nothing is shown."] };
+    return { ...empty, notes: ["The page couldn't be read, so nothing is shown."] };
   }
 }
 

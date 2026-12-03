@@ -262,7 +262,7 @@ export function createReplacementPanel(doc: Document, options: ReplacementPanelO
             button.disabled = false;
           },
           (e: unknown) => {
-            const message = e instanceof Error ? e.message : "The download could not be made.";
+            const message = e instanceof Error ? e.message : "The download couldn't be made.";
             status.textContent = ` ${message}`;
             announce(message);
             button.disabled = false;
@@ -313,7 +313,7 @@ export function createReplacementPanel(doc: Document, options: ReplacementPanelO
           } else {
             field.focus();
             field.select();
-            message = `Could not use the clipboard. The ${labelText.toLowerCase()} is selected in the box above: copy it by hand.`;
+            message = `Couldn't use the clipboard. The ${labelText.toLowerCase()} is selected in the box above: copy it by hand.`;
           }
           status.textContent = message;
           announce(message);
@@ -330,7 +330,7 @@ export function createReplacementPanel(doc: Document, options: ReplacementPanelO
         doc,
         "p",
         "hint",
-        `Paste the snippet where the dead iframe was. It uses sandbox="${SNIPPET_SANDBOX}" so the lesson's code cannot reach your page. The lesson is stored in the link itself, so it needs no server or account.`,
+        `Paste the snippet where the dead iframe was. It uses sandbox="${SNIPPET_SANDBOX}" so the lesson's code can't reach your page. The lesson is stored in the link itself, so it needs no server or account.`,
       ),
     );
   };

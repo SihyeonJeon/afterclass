@@ -76,7 +76,7 @@ describe('the live address and the stale-text rules for the judge documents (Req
   it('the first screen of README.md says what the page does and gives the steps to try it', () => {
     const top = read('README.md').split('\n').slice(0, 30).join('\n');
     expect(top).toMatch(/static\s+web page/);
-    expect(top).toContain('## Try it (under a minute)');
-    expect(top).toContain('Watch a demonstration');
+    expect(top).toContain('## Try it (one press)');
+    expect(top).toContain('Bring back a real worksheet');
   });
 });

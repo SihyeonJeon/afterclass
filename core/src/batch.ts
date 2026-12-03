@@ -68,13 +68,13 @@ export interface BatchReport {
 }
 
 /**
- * "R of T read from a capture (a runs here, b runs with notes, c cannot run here)" (Req 34.2).
+ * "R of T read from a capture (a runs here, b runs with notes, c can't run here)" (Req 34.2).
  * The word "revived" is not used: a lesson that cannot run is read, not revived.
  */
 export function summarize(readCount: number, totalCount: number, counts?: ClassCounts): string {
   const base = `${readCount} of ${totalCount} read from a capture`;
   if (counts === undefined) return base;
-  return `${base} (${counts["runs here"]} runs here, ${counts["runs with notes"]} runs with notes, ${counts["cannot run here"]} cannot run here)`;
+  return `${base} (${counts["runs here"]} runs here, ${counts["runs with notes"]} runs with notes, ${counts["can't run here"]} can't run here)`;
 }
 
 function toReportExtraction(e: BatchRow["extraction"]): ReportExtraction {
@@ -117,7 +117,7 @@ export function buildBatchReport(rows: readonly BatchRow[]): BatchReport {
     }
     return row;
   });
-  const classCounts: ClassCounts = { "runs here": 0, "runs with notes": 0, "cannot run here": 0 };
+  const classCounts: ClassCounts = { "runs here": 0, "runs with notes": 0, "can't run here": 0 };
   for (const r of out) if (r.fidelityClass !== undefined) classCounts[r.fidelityClass]++;
   const readCount = out.filter((r) => r.lessonState === "read from a capture").length;
   const totalCount = out.length;

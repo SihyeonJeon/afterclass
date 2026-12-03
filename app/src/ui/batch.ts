@@ -1,6 +1,6 @@
 /**
  * Batch summary (Req 9.2, 9.3, 9.4, 9.7, 34): "R of T read from a capture (a runs here, b runs
- * with notes, c cannot run here)", a per-reference table and a JSON download of the report. The
+ * with notes, c can't run here)", a per-reference table and a JSON download of the report. The
  * text comes from core's buildBatchReport, which counts a reference as read only when its lesson
  * was extracted, and never calls a lesson that cannot run revived. The report holds no
  * lesson file content. All text reaches the DOM through textContent.

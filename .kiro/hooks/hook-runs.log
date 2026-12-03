@@ -690,3 +690,173 @@
 2026-12-03T13:38:17.044Z after-shell PostToolUse changed=12 removed=0 tests=none-related
 2026-12-03T13:38:42.937Z after-shell PostToolUse changed=2 removed=3 tests=none-related
 2026-12-03T13:39:00.059Z typecheck-on-stop Stop typecheck: PASS
+2026-12-03T13:40:01.857Z guard-staged pre-commit allowed staged=23
+2026-12-03T17:39:18.098Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T17:39:18.610Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T17:39:21.265Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T17:39:28.106Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T17:39:32.152Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T17:39:39.931Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T17:39:43.169Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T17:39:48.154Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T17:39:53.722Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T17:39:54.096Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T17:39:56.717Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T17:39:59.212Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T17:40:01.975Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T17:40:43.993Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T17:40:50.005Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T17:40:56.606Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T17:41:02.004Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T17:41:10.875Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T17:41:23.496Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T17:41:30.435Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T17:42:17.388Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T17:42:25.200Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T17:43:14.480Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T17:43:21.935Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T17:43:34.433Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T17:44:00.586Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T17:44:09.128Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T17:44:20.891Z after-shell PostToolUse changed=2 removed=0 tests=none-related
+2026-12-03T17:44:42.883Z after-shell PostToolUse changed=2 removed=0 tests=none-related
+2026-12-03T17:44:50.465Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T17:44:53.992Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T17:45:12.124Z after-shell PostToolUse changed=3 removed=0 tests=none-related
+2026-12-03T17:45:17.829Z after-shell PostToolUse changed=2 removed=0 tests=none-related
+2026-12-03T17:45:28.798Z after-shell PostToolUse changed=3 removed=0 tests=none-related
+2026-12-03T17:45:39.842Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T17:45:57.088Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T17:46:21.306Z after-shell PostToolUse pass changed=2 removed=0 files=core/src/recovery-facts.ts ran=tests/core tests=446 passed (446)
+2026-12-03T17:46:44.123Z after-shell PostToolUse pass changed=3 removed=0 files=core/src/recovery-facts.ts,core/src/worksheet-sample.ts ran=tests/core tests=446 passed (446)
+2026-12-03T17:47:08.411Z after-shell PostToolUse pass changed=2 removed=0 files=tests/app/wording-rules.ts ran=tests/app tests=361 passed (361)
+2026-12-03T17:47:17.881Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T17:47:55.429Z after-shell PostToolUse pass changed=3 removed=0 files=app/src/ui/how-it-came-back.ts,app/src/ui/lesson.ts ran=tests/app tests=362 passed (362)
+2026-12-03T17:48:27.352Z after-shell PostToolUse pass changed=2 removed=0 files=app/src/ui/worksheet.ts ran=tests/app/worksheet.test.ts tests=8 passed (8)
+2026-12-03T17:48:36.541Z after-shell PostToolUse pass changed=2 removed=0 files=app/src/ui/worksheet.ts ran=tests/app/worksheet.test.ts tests=8 passed (8)
+2026-12-03T17:49:10.532Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T17:49:26.836Z after-shell PostToolUse changed=2 removed=0 tests=none-related
+2026-12-03T17:50:26.287Z after-shell PostToolUse FAIL changed=3 removed=0 files=app/src/ui/demo.ts,app/src/ui/first-run.ts ran=tests/app tests=1 failed | 362 passed (363)
+2026-12-03T17:50:54.973Z after-shell PostToolUse FAIL changed=2 removed=0 files=app/src/main.ts ran=tests/app tests=1 failed | 362 passed (363)
+2026-12-03T17:51:39.379Z after-shell PostToolUse FAIL changed=2 removed=0 files=app/src/theme/base.css ran=tests/app tests=1 failed | 362 passed (363)
+2026-12-03T17:51:59.960Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T17:52:09.617Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T17:53:35.772Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T17:54:03.539Z after-shell PostToolUse FAIL changed=4 removed=0 files=app/src/ui/first-run.ts,app/src/ui/lesson.ts,app/src/ui/worksheet.ts ran=tests/app tests=1 failed | 362 passed (363)
+2026-12-03T17:54:13.214Z after-shell PostToolUse pass changed=2 removed=0 files=app/src/ui/worksheet.ts ran=tests/app/worksheet.test.ts tests=8 passed (8)
+2026-12-03T17:56:00.526Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T17:56:30.790Z after-shell PostToolUse FAIL changed=3 removed=0 files=app/src/theme/base.css,app/src/ui/worksheet.ts ran=tests/app tests=1 failed | 362 passed (363)
+2026-12-03T17:57:31.746Z after-shell PostToolUse pass changed=2 removed=0 files=app/src/ui/worksheet.ts ran=tests/app/worksheet.test.ts tests=8 passed (8)
+2026-12-03T17:57:57.055Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T17:58:04.976Z after-shell PostToolUse changed=2 removed=0 tests=no-automatic-target files=tests/e2e/serve-dist.ts
+2026-12-03T17:58:16.557Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T17:58:30.486Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T17:58:39.979Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T17:59:08.314Z guard-trinket-capture PreToolUse allowed tool=fs_write path=tests/e2e/verify-first-run.ts
+2026-12-03T17:59:23.888Z after-shell PostToolUse changed=3 removed=0 tests=no-automatic-target files=tests/e2e/verify-first-run.ts
+2026-12-03T18:00:26.509Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T18:00:39.202Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T18:01:05.945Z after-shell PostToolUse FAIL changed=4 removed=0 files=app/src/ui/first-run.ts,tests/e2e/verify-first-run.ts ran=tests/app tests=1 failed | 362 passed (363)
+2026-12-03T18:01:34.138Z after-shell PostToolUse FAIL changed=2 removed=0 files=tests/app/wording.test.ts ran=tests/app/wording.test.ts tests=25 failed | 72 passed (97)
+2026-12-03T18:01:43.464Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T18:01:52.853Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T18:01:59.996Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T18:02:36.259Z after-shell PostToolUse FAIL changed=28 removed=0 files=app/src/adapters/demo.ts,app/src/adapters/manual.ts,app/src/adapters/proxy.ts,app/src/main.ts,+21 ran=tests/app,tests/core tests=62 failed | 750 passed (812)
+2026-12-03T18:02:57.532Z after-shell PostToolUse FAIL changed=6 removed=0 files=app/src/runner/engine-loader.ts,app/src/runner/sense-hat.ts,app/src/runner/skulpt-wrapper.ts,core/src/engine-report.ts,+1 ran=tests/app,tests/core/engine-report.property.test.ts,tests/core/engine-report.test.ts,tests/core/handoff.test.ts tests=16 failed | 365 passed (381)
+2026-12-03T18:03:08.178Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T18:03:23.895Z after-shell PostToolUse FAIL changed=32 removed=0 files=app/src/ui/batch.ts,app/src/ui/worksheet.ts,core/src/batch.ts,core/src/fidelity.ts,+15 ran=tests/app/batch.test.ts,tests/app/fidelity-ui.test.ts,tests/app/html-runner.test.ts,tests/app/lesson.test.ts,tests/app/worksheet.test.ts,tests/core/batch.property.test.ts,tests/core/engine-report.test.ts,tests/core/fidelity-agreement.test.ts,tests/core/fidelity.property.test.ts,tests/core/fidelity.test.ts,tests/core/html-lesson.property.test.ts,tests/core/html-lesson.test.ts,tests/core/type-fixtures.test.ts tests=149 passed (149)
+2026-12-03T18:03:28.949Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T18:04:07.172Z after-shell PostToolUse FAIL changed=6 removed=0 files=app/src/main.ts,tests/app/batch.test.ts,tests/app/fidelity-ui.test.ts,tests/app/html-runner.test.ts,+1 ran=tests/app tests=11 failed | 355 passed (366)
+2026-12-03T18:04:30.541Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T18:04:40.460Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T18:04:52.440Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T18:05:28.301Z after-shell PostToolUse FAIL changed=7 removed=0 files=app/src/ui/first-run.ts,tests/app/image-failure.test.ts,tests/app/long-lesson.test.ts,tests/app/proxy-fallback.test.ts,+2 ran=tests/app,tests/scripts/build-index.test.ts tests=3 failed | 387 passed (390)
+2026-12-03T18:05:36.838Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T18:05:45.885Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T18:05:55.149Z after-shell PostToolUse changed=2 removed=0 tests=none-related
+2026-12-03T18:06:06.184Z after-shell PostToolUse changed=2 removed=0 tests=none-related
+2026-12-03T18:06:10.748Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T18:06:20.484Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T18:06:38.288Z after-shell PostToolUse changed=8 removed=0 tests=no-automatic-target files=tests/e2e/open-paste.ts,tests/e2e/recover.spec.ts,tests/e2e/screenshots.ts,tests/e2e/verify-app.ts,tests/e2e/verify-deployed-proxy.ts,tests/e2e/verify-types.ts,tests/e2e/verify-worksheet.ts
+2026-12-03T18:06:44.829Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T18:06:54.424Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T18:07:06.501Z after-shell PostToolUse changed=2 removed=0 tests=no-automatic-target files=tests/e2e/verify-app.ts
+2026-12-03T18:07:14.415Z after-shell PostToolUse changed=2 removed=0 tests=no-automatic-target files=tests/e2e/verify-app.ts
+2026-12-03T18:07:22.935Z after-shell PostToolUse changed=2 removed=0 tests=no-automatic-target files=tests/e2e/verify-app.ts
+2026-12-03T18:07:46.511Z after-shell PostToolUse changed=2 removed=0 tests=no-automatic-target files=tests/e2e/verify-first-run.ts
+2026-12-03T18:07:56.440Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T18:08:08.613Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T18:08:34.517Z after-shell PostToolUse FAIL changed=2 removed=0 files=tests/app/first-run.test.ts ran=tests/app/first-run.test.ts tests=4 failed | 2 passed (6)
+2026-12-03T18:08:42.029Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T18:08:53.498Z after-shell PostToolUse FAIL changed=2 removed=0 files=tests/app/first-run.test.ts ran=tests/app/first-run.test.ts tests=1 failed | 5 passed (6)
+2026-12-03T18:09:23.086Z after-shell PostToolUse FAIL changed=5 removed=0 files=app/src/ui/first-run.ts,tests/app/first-run.test.ts,tests/core/recovery-facts.test.ts,tests/core/worksheet-sample.test.ts ran=tests/app/first-run.test.ts,tests/core/recovery-facts.test.ts,tests/core/worksheet-sample.test.ts tests=1 failed | 17 passed (18)
+2026-12-03T18:09:54.061Z after-shell PostToolUse pass changed=3 removed=0 files=tests/core/recovery-facts.test.ts ran=tests/core/recovery-facts.test.ts tests=9 passed (9)
+2026-12-03T18:10:03.354Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T18:10:48.341Z after-shell PostToolUse FAIL changed=66 removed=0 files=app/src/adapters/demo.ts,app/src/adapters/manual.ts,app/src/adapters/proxy.ts,app/src/main.ts,+44 ran=tests/app,tests/core,tests/scripts/build-index.test.ts tests=4 failed | 851 passed (855)
+2026-12-03T18:11:01.316Z after-shell PostToolUse pass changed=3 removed=0 files=tests/app/readme.test.ts ran=tests/app/readme.test.ts tests=7 passed (7)
+2026-12-03T18:11:07.903Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T18:12:53.314Z after-shell PostToolUse changed=5 removed=0 tests=none-related
+2026-12-03T18:14:00.944Z after-shell PostToolUse changed=2 removed=0 tests=none-related
+2026-12-03T18:14:06.811Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T18:14:27.027Z after-shell PostToolUse FAIL changed=2 removed=0 files=app/src/theme/base.css ran=tests/app tests=3 failed | 371 passed (374)
+2026-12-03T18:15:03.053Z after-shell PostToolUse pass changed=2 removed=0 files=app/src/ui/lesson.ts ran=tests/app/lesson.test.ts tests=10 passed (10)
+2026-12-03T18:15:10.717Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T18:15:15.973Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T18:15:26.486Z after-shell PostToolUse pass changed=3 removed=0 files=tests/app/proxy-docs.test.ts ran=tests/app/proxy-docs.test.ts tests=8 passed (8)
+2026-12-03T18:15:33.860Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T18:15:45.002Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T18:16:41.917Z after-shell PostToolUse changed=4 removed=0 tests=none-related
+2026-12-03T18:17:04.641Z after-shell PostToolUse changed=3 removed=0 tests=none-related
+2026-12-03T18:17:19.037Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T18:17:38.154Z after-shell PostToolUse changed=3 removed=0 tests=none-related
+2026-12-03T18:19:46.833Z after-shell PostToolUse changed=2 removed=0 tests=none-related
+2026-12-03T18:21:23.180Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T18:21:35.877Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T18:22:17.011Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T18:22:46.895Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T18:23:32.394Z after-shell PostToolUse FAIL changed=8 removed=0 files=app/src/main.ts,app/src/theme/base.css,app/src/ui/engine-compare.ts,app/src/ui/first-run.ts,+2 ran=tests/app,tests/core/worksheet-sample.test.ts tests=2 failed | 377 passed (379)
+2026-12-03T18:23:47.265Z after-shell PostToolUse pass changed=2 removed=0 files=tests/app/first-run.test.ts ran=tests/app/first-run.test.ts tests=7 passed (7)
+2026-12-03T18:25:52.813Z after-shell PostToolUse changed=8 removed=0 tests=no-automatic-target files=tests/e2e/verify-first-run.ts
+2026-12-03T18:26:01.485Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T18:27:59.924Z after-shell PostToolUse changed=8 removed=0 tests=no-automatic-target files=tests/e2e/verify-first-run.ts
+2026-12-03T18:28:35.709Z after-shell PostToolUse FAIL changed=4 removed=0 files=app/src/theme/base.css,app/src/ui/engine-compare.ts ran=tests/app tests=2 failed | 374 passed (376)
+2026-12-03T18:28:49.176Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T18:29:06.198Z after-shell PostToolUse changed=4 removed=0 tests=none-related
+2026-12-03T18:29:19.580Z after-shell PostToolUse changed=4 removed=0 tests=none-related
+2026-12-03T18:29:53.440Z after-shell PostToolUse changed=2 removed=0 tests=no-automatic-target files=tests/e2e/verify-published.ts
+2026-12-03T18:30:01.015Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T18:30:12.612Z after-shell PostToolUse changed=4 removed=0 tests=none-related
+2026-12-03T18:30:22.170Z after-shell PostToolUse changed=2 removed=0 tests=none-related
+2026-12-03T18:30:32.577Z after-shell PostToolUse changed=2 removed=0 tests=none-related
+2026-12-03T18:30:56.386Z after-shell PostToolUse changed=3 removed=0 tests=none-related
+2026-12-03T18:32:47.460Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T18:33:57.222Z after-shell PostToolUse changed=3 removed=0 tests=none-related
+2026-12-03T18:35:53.598Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T18:37:55.278Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T18:38:03.608Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T18:38:13.328Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T18:38:25.747Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T18:38:34.990Z after-shell PostToolUse changed=4 removed=0 tests=no-automatic-target files=tests/e2e/archive-image-checks.ts,tests/e2e/verify-app.ts,tests/e2e/verify-types.ts
+2026-12-03T18:40:23.490Z after-shell PostToolUse changed=3 removed=0 tests=none-related
+2026-12-03T18:40:30.040Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T18:40:37.949Z after-shell PostToolUse changed=4 removed=0 tests=none-related
+2026-12-03T18:42:40.742Z after-shell PostToolUse changed=21 removed=0 tests=none-related
+2026-12-03T18:42:47.422Z after-shell PostToolUse changed=2 removed=0 tests=none-related
+2026-12-03T18:42:53.428Z after-shell PostToolUse changed=4 removed=0 tests=none-related
+2026-12-03T18:43:03.216Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T18:43:09.748Z after-shell PostToolUse changed=3 removed=0 tests=no-automatic-target files=tests/e2e/verify-deployed-proxy.ts,tests/e2e/verify-worksheet.ts
+2026-12-03T18:44:58.304Z after-shell PostToolUse changed=7 removed=0 tests=none-related
+2026-12-03T18:45:04.936Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T18:45:18.457Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T18:47:26.411Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T18:49:30.977Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T18:51:07.404Z after-shell PostToolUse changed=3 removed=0 tests=none-related
+2026-12-03T18:53:04.015Z after-shell PostToolUse changed=3 removed=0 tests=none-related
+2026-12-03T18:54:26.076Z after-shell PostToolUse changed=5 removed=0 tests=none-related
+2026-12-03T18:55:20.836Z after-shell PostToolUse changed=2 removed=0 tests=none-related
+2026-12-03T18:55:48.643Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T18:55:56.455Z after-shell PostToolUse changed=2 removed=0 tests=none-related
+2026-12-03T18:56:29.214Z after-shell PostToolUse changed=2 removed=0 tests=none-related
+2026-12-03T18:56:39.511Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T18:56:47.088Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T18:57:08.423Z typecheck-on-stop Stop typecheck: PASS

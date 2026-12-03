@@ -15,34 +15,37 @@
     <header class="masthead haunted">
       <p class="eyebrow">Trinket shut down on 31 August 2026</p>
       <h1>__PRODUCT_NAME__</h1>
-      <p class="lead">Lesson pages that embedded a Trinket now show an empty box. If the Internet Archive kept a copy of the embed, this page can read it, run it in your browser if it is a Python or web page lesson, and give you a replacement to paste where the dead iframe was. Most embeds were not kept, and the page tells you which.</p>
-      <p class="jump"><a href="#demo-start-mount">No embed at hand? Watch a demonstration first.</a></p>
+      <p class="lead">Dead lesson embeds, read back from the Internet Archive and run again in your browser.</p>
     </header>
 
     <main id="main" tabindex="-1">
       <div class="first-screen" id="first-screen">
-        <section id="paste-mount" class="first-main" aria-labelledby="paste-heading">
-          <h2 id="paste-heading">Paste your embeds</h2>
-          <!-- Paste area is mounted here by main.ts. -->
+        <section id="first-run" class="first-main" aria-labelledby="first-run-heading">
+          <h2 id="first-run-heading" class="visually-hidden">Bring a worksheet back</h2>
+          <!-- The primary action and the two secondary controls are mounted here by main.ts. -->
         </section>
 
         <section id="demo-start-mount" class="first-side dead-screen" aria-labelledby="demo-start-heading">
-          <h2 id="demo-start-heading">See a lesson come back</h2>
-          <div id="demo-frame" class="tombstone frame" data-state="dead" role="group" aria-label="The demonstration frame. It shows no signal until the demonstration lesson comes back in it.">
+          <h2 id="demo-start-heading" class="visually-hidden">The frame where a lesson comes back</h2>
+          <p id="first-run-status" class="first-run-status" role="status"></p>
+          <div id="first-run-worksheet" class="first-run-worksheet" hidden></div>
+          <div id="demo-frame" class="tombstone frame" data-state="dead" role="group" aria-label="The frame where the lesson comes back. It shows no signal until a lesson is read.">
             <div class="tomb-dead">
               <p class="tomb-label">No signal</p>
-              <p class="tomb-address"><s>trinket.io/embed/python/dead000001</s></p>
+              <p class="tomb-address"><s>trinket.io/embed/python/5cab63c3da</s></p>
             </div>
             <div id="demo-slot" class="runner-mount demo-slot"></div>
           </div>
-          <!-- The demonstration button is mounted here by main.ts. -->
-          <div class="bring-back" aria-labelledby="bring-back-heading">
-            <h3 id="bring-back-heading">What this page can bring back</h3>
-            <ul id="bring-back-list"></ul>
-            <p id="bring-back-summary" class="hint"></p>
-          </div>
         </section>
       </div>
+
+      <section id="first-run-panel" aria-labelledby="first-run-panel-heading" hidden>
+        <h2 id="first-run-panel-heading" class="visually-hidden">The lesson in the frame</h2>
+        <div id="first-run-lesson"></div>
+        <div id="first-run-compare"></div>
+        <div id="first-run-output"></div>
+        <p id="first-run-credit" class="hint" hidden></p>
+      </section>
 
       <section id="demo-section" aria-labelledby="demo-heading" hidden>
         <h2 id="demo-heading">Demonstration</h2>
@@ -50,40 +53,53 @@
         <div id="demo-mount"></div>
       </section>
 
-      <section id="empty-state" class="empty-state haunted" aria-labelledby="empty-heading">
-        <h2 id="empty-heading">Nothing summoned yet</h2>
-        <p>Paste a dead embed address, a bare Trinket ID, or a whole page of HTML or Markdown. Each embed found is checked against the archive, and you are told plainly whether it can be recovered.</p>
+      <section id="own-embeds" class="own-embeds" aria-labelledby="paste-heading" hidden>
+        <div id="paste-mount" class="first-main">
+          <h2 id="paste-heading">Paste your embeds</h2>
+          <!-- Paste area is mounted here by main.ts. -->
+        </div>
+
+        <section id="empty-state" class="empty-state haunted" aria-labelledby="empty-heading">
+          <h2 id="empty-heading">Nothing summoned yet</h2>
+          <p>Paste a dead embed address, a bare Trinket ID, or a whole page of HTML or Markdown. Each embed found is checked against the archive, and the page says what it found for that embed.</p>
+        </section>
+
+        <section id="batch-summary-mount" aria-labelledby="summary-heading" hidden>
+          <h2 id="summary-heading">Summary</h2>
+        </section>
+
+        <section id="worksheet-mount" class="worksheet" aria-labelledby="worksheet-heading" hidden>
+          <!-- The count, "Recover all" (only with a proxy) and the block are mounted here by main.ts. -->
+        </section>
+
+        <section id="results-mount" aria-labelledby="results-heading" hidden>
+          <h2 id="results-heading">Embeds found</h2>
+        </section>
+
+        <section id="lesson-mount" aria-labelledby="lesson-heading" hidden>
+          <h2 id="lesson-heading">Lesson</h2>
+        </section>
       </section>
 
-      <section id="batch-summary-mount" aria-labelledby="summary-heading" hidden>
-        <h2 id="summary-heading">Summary</h2>
-      </section>
-
-      <section id="worksheet-mount" class="worksheet" aria-labelledby="worksheet-heading" hidden>
-        <!-- The count, "Recover all" (only with a proxy) and the block are mounted here by main.ts. -->
-      </section>
-
-      <section id="results-mount" aria-labelledby="results-heading" hidden>
-        <h2 id="results-heading">Embeds found</h2>
-      </section>
-
-      <section id="lesson-mount" aria-labelledby="lesson-heading" hidden>
-        <h2 id="lesson-heading">Lesson</h2>
-      </section>
-
-      <section class="odds" aria-labelledby="honesty-heading">
+      <details class="odds" id="odds">
+        <summary>What to expect</summary>
+        <div class="bring-back" aria-labelledby="bring-back-heading">
+          <h2 id="bring-back-heading">What this page can bring back</h2>
+          <ul id="bring-back-list"></ul>
+          <p id="bring-back-summary" class="hint"></p>
+        </div>
         <h2 id="honesty-heading">What to expect</h2>
-        <p>Most dead embeds cannot be recovered. Of 60 embed IDs sampled from public GitHub files, the archive answered for 41, and 9 of those 41 had a usable capture. That is one small sample, not a promise for your lesson.</p>
-        <p>Of seven real recovered <code>python</code> lessons run through this page on four successive builds, 2, then 4, then 5, then 6 finished. The seventh stops on its own circular import. That is one convenience sample of seven lessons, not a rate.</p>
-        <p>A second, separate check drew 55 captures at random from this site's index (40 of type <code>python</code>, 15 of <code>python3</code>) and ran each in the built runner for 15 seconds. All 55 held a lesson. On the first build, 19 of the 40 <code>python</code> lessons finished and 5 of the 15 <code>python3</code> lessons finished. The same 55 were run again after fixes (build fa036f3). Of the 40 <code>python</code> lessons, 25 finished, 9 were still running at 15 seconds (sketches and loops), 4 need modules this runner lacks, none stopped with a syntax error and 2 with a NameError that is an undefined name in the lesson. Of the 15 <code>python3</code> lessons, the result was the same as before: 5 finished, 4 need modules this runner lacks, 4 stopped with a syntax error (invalid Python as archived), 1 with a NameError and 1 with <code>NotImplementedError</code> for <code>base64</code>. That is one random sample, measured twice on one machine. "Finished" means the program ended without an error, not that its output matches what Trinket showed.</p>
-        <p>Lessons of type <code>python</code>, <code>python3</code> and <code>html</code> run here. Lessons of type <code>glowscript</code>, <code>blocks</code>, <code>pygame</code>, <code>music</code>, <code>java</code> and <code>R</code> are read from the capture and offered as files with their source, and the page says they aren't run here. An <code>html</code> lesson runs in a sandboxed frame that makes no network request unless you allow each one. An outside look at 10 random <code>html</code> captures found a lesson in all 10, with images in 4 and an external host in 1. That is a look at 10, not a rate, and no figure exists for how many of the 1,103 <code>html</code> captures show their lesson here.</p>
+        <p>Each embed is checked on its own, and its result says exactly what was found for it. A found capture can still hold no lesson, and the page says so when it reads it.</p>
+        <p>Of seven real recovered <code>python</code> lessons run through this page on four successive builds, 2, then 4, then 5, then 6 finished. The seventh stops on its own circular import. That is one convenience sample of seven lessons, and it shows no rate.</p>
+        <p>A second, separate check drew 55 captures at random from this site's index (40 of type <code>python</code>, 15 of <code>python3</code>) and ran each in the built runner for 15 seconds. All 55 held a lesson. On the first build, 19 of the 40 <code>python</code> lessons finished and 5 of the 15 <code>python3</code> lessons finished. The same 55 ran again after fixes (build fa036f3). Of the 40 <code>python</code> lessons, 25 finished, 9 were still running at 15 seconds (sketches and loops), 4 needed modules this runner lacks, none stopped with a syntax error and 2 with a NameError that is an undefined name in the lesson. Of the 15 <code>python3</code> lessons, the result stayed the same: 5 finished, 4 needed modules this runner lacks, 4 stopped with a syntax error (invalid Python as archived), 1 with a NameError and 1 with <code>NotImplementedError</code> for <code>base64</code>. That is one random sample, measured twice on one machine. "Finished" means the program ended without an error. It doesn't show that the output matches what Trinket showed.</p>
+        <p>Lessons of type <code>python</code>, <code>python3</code> and <code>html</code> run here. Lessons of type <code>glowscript</code>, <code>blocks</code>, <code>pygame</code>, <code>music</code>, <code>java</code> and <code>R</code> are read from the capture and offered as files with their source, and the page says they aren't run here. An <code>html</code> lesson runs in a sandboxed frame that makes no network request unless you allow each one. An outside look at 10 random <code>html</code> captures found a lesson in all 10, with images in 4 and an external host in 1. That is a look at 10, and no figure exists for how many of the 1,103 <code>html</code> captures show their lesson here.</p>
         <p id="index-facts">Each embed is checked on its own, and the result for it says exactly what was found.</p>
-      </section>
+      </details>
     </main>
 
     <footer class="site-footer">
-      <p>Open source under the MIT licence. No accounts, no tracking, no analytics. Lesson code stays with its original authors; recovered copies are archived copies, and the original source is always shown.</p>
-      <p><a href="./THIRD_PARTY_NOTICES.md">Third-party notices</a> (Skulpt runs the lessons in your browser; the typefaces are Fraunces and Atkinson Hyperlegible).</p>
+      <p>Open source (MIT). No accounts, no tracking, no analytics. Authors keep their lessons; the source is always shown.</p>
+      <p><a href="./THIRD_PARTY_NOTICES.md">Third-party notices</a></p>
     </footer>
   </div>
 

@@ -24,7 +24,7 @@ export function validateProxyUrl(raw: string | undefined, options: { strictHttps
   try {
     url = new URL(value);
   } catch {
-    return { ok: false, message: "The proxy address is not a URL. Use the Worker address, for example https://afterclass-proxy.example.workers.dev/." };
+    return { ok: false, message: "The proxy address isn't a URL. Use the Worker address, for example https://afterclass-proxy.example.workers.dev/." };
   }
   if (url.username !== "" || url.password !== "") {
     return { ok: false, message: "The proxy address has a username or password in it. Remove it; the proxy needs no credentials." };
@@ -74,7 +74,7 @@ export function proxyBlocks(proxyUrl: string | undefined): Record<ProxyBlockName
       readme:
         "`proxy/` holds an optional fetch proxy that would fetch captures for the visitor. **It isn't\ndeployed and the published site doesn't use it.** `proxy/README.md` describes how to run it locally and how\nsomeone could deploy it. Without a proxy address the page uses the manual step for every lesson.",
       submission:
-        "The proxy in `proxy/` is not deployed for this entry, and the page makes no request to it. Every lesson goes through the manual step.",
+        "The proxy in `proxy/` isn't deployed for this entry, and the page makes no request to it. Every lesson goes through the manual step.",
       usage:
         "The fetch proxy is in the repository and was run locally; it isn't deployed, and the submitted build has no proxy address.",
       adapter:

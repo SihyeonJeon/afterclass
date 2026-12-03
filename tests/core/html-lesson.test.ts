@@ -251,13 +251,13 @@ describe("the class of an html lesson", () => {
     expect(text).toContain("nope.js");
     expect(text).toContain("1 link leads out");
   });
-  it("cannot run here without a page, with the cause named", () => {
+  it("can't run here without a page, with the cause named", () => {
     const none = cls([f("main.py", "print(1)")]);
-    expect(none.fidelityClass).toBe("cannot run here");
+    expect(none.fidelityClass).toBe("can't run here");
     expect(none.causes).toEqual(["no .html file in the lesson"]);
     expect(none.runOffered).toBe(false);
     const empty = cls([f("index.html", "  \n"), f("other.html", "")]);
-    expect(empty.fidelityClass).toBe("cannot run here");
+    expect(empty.fidelityClass).toBe("can't run here");
     expect(empty.causes).toEqual(["every .html file is empty"]);
   });
   it("agrees with the scan the runner page reads", () => {

@@ -63,7 +63,7 @@ describe("batch properties", () => {
           report.readCount <= count("recoverable") &&
           report.readCount === Object.values(report.classCounts).reduce((a, b) => a + b, 0) &&
           report.summaryText ===
-            `${report.readCount} of ${report.totalCount} read from a capture (${report.classCounts["runs here"]} runs here, ${report.classCounts["runs with notes"]} runs with notes, ${report.classCounts["cannot run here"]} cannot run here)`
+            `${report.readCount} of ${report.totalCount} read from a capture (${report.classCounts["runs here"]} runs here, ${report.classCounts["runs with notes"]} runs with notes, ${report.classCounts["can't run here"]} can't run here)`
         );
       }),
       { numRuns: 100 },

@@ -223,7 +223,7 @@ function extractAt(captureText: string, markerIndex: number): ExtractionResult |
   try {
     parsed = JSON.parse(scan.json);
   } catch {
-    return fail("malformed-json", "The lesson object is not valid JSON.");
+    return fail("malformed-json", "The lesson object isn't valid JSON.");
   }
   const checked = validate(parsed);
   if (!checked.ok) {
@@ -251,7 +251,7 @@ export function extractLesson(captureText: string): ExtractionResult {
     return firstError ?? fail("no-lesson-object", NO_LESSON_OBJECT_MESSAGE);
   } catch {
     // Defensive: the contract is "never throw".
-    return fail("malformed-json", "The capture could not be read.");
+    return fail("malformed-json", "The capture couldn't be read.");
   }
 }
 

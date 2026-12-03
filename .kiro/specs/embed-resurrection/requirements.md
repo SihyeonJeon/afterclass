@@ -5,12 +5,13 @@
 Trinket (trinket.io) shut down on 31 August 2026. Lesson pages, course sites and open textbooks still contain iframes pointing at `https://trinket.io/embed/<type>/<id>`, and those iframes are dead. Afterclass is a static web app that takes a dead embed URL, a bare Trinket ID, or a block of page text containing several embeds. For each reference it checks a prebuilt index of Internet Archive Wayback captures, recovers the lesson from the capture when one exists, runs the lesson in the browser, and produces a server-free replacement that a teacher can paste where the iframe was.
 
 Context (measured or unknown, not a guarantee):
-- Measured: in a random sample of embeds found in public GitHub files, 9 of 41 (22 %) had an HTTP-200 capture, and all 9 contained the lesson object. Most dead embeds cannot be recovered.
+- Measured: one sample of 60 embed IDs from public GitHub files, 41 of which the archive answered for, 9 of those 41 with a usable capture (HTTP 200, lesson object present). That is one observation with its scope. It supports no statement about all embeds, so no requirement, text or test here generalizes it. What the page says about an embed is that embed's own state.
+- Measured: a real public worksheet (the Raspberry Pi Foundation Sense HAT guides, 14 distinct embeds) was read through the deployed proxy, 14 of 14, and its lessons ran in the Runner. That is one worksheet.
 - Measured: a GitHub code search on 3 December 2026 found 4,536 public files containing `trinket.io/embed/python`.
 - Measured: one recovered lesson ran offline with Skulpt 1.2.0 and its printed output matched CPython exactly. That is one lesson.
 - Unknown: how many of the 4,536 files point to distinct embeds, how many of those embeds are captured, and the fidelity of `python3` lessons in a browser runtime.
 
-The requirements below do not assume any of the unknown figures.
+The requirements below do not assume any of the unknown figures, and they state no rate of recovery for embeds in general.
 
 ## Glossary
 
@@ -50,7 +51,7 @@ The requirements below do not assume any of the unknown figures.
 - **Engine_Choice**: The decision which Skulpt engine (Stock_Engine, Fork_Engine, or each for named lesson types or features) the Runner uses.
 - **Fidelity_Fixture**: A lesson written for this project, wrapped in the `trinketObject` page shape under `tests/fixtures/`, that exercises exactly one construct named in Requirement 16. A Fidelity_Fixture contains no code from any real Trinket lesson.
 - **Engine_Table**: The table in `docs/runtime-fidelity.md` that records, for each Fidelity_Fixture, the observed result under the Stock_Engine and under the Fork_Engine in a real browser.
-- **Fidelity_Class**: Exactly one of `runs`, `runs with notes` or `cannot run here`, predicted for a Lesson by the Fidelity_Classifier.
+- **Fidelity_Class**: Exactly one of `runs`, `runs with notes` or `can't run here`, predicted for a Lesson by the Fidelity_Classifier.
 - **Fidelity_Classifier**: The component in `core/fidelity.ts` that predicts the Fidelity_Class of a Lesson from its files, language, assets and the Engine_Choice, without running it.
 - **Observed_Result**: The outcome of running a Fidelity_Fixture in a real browser: finished normally, finished with a failure (with the error type and message), or did not finish.
 - **Sense_HAT_Emulator**: The Runner component that supplies the `sense_hat` module, an 8x8 LED matrix shown on the page, and fixed sensor readings.
@@ -104,7 +105,7 @@ The requirements below do not assume any of the unknown figures.
 6. WHEN an Embed_Reference has an unspecified Type_Segment and the Capture_Index entry names a type, THE Index_Lookup SHALL use the type from the entry.
 7. IF the Type_Segment of an Embed_Reference differs from the type in the Capture_Index entry for the same Trinket_ID, THEN THE Index_Lookup SHALL assign the Reference_Status `not captured`.
 8. THE App SHALL display the Reference_Status of each Embed_Reference as text and not by colour alone.
-9. THE App SHALL display for each `not captured` Embed_Reference a plain statement of what was checked (the index, and the Live_Check under Requirement 25), and SHALL not state that no archived copy exists. It SHALL say the lesson cannot be recovered by the App from what was found.
+9. THE App SHALL display for each `not captured` Embed_Reference a plain statement of what was checked (the index, and the Live_Check under Requirement 25), and SHALL not state that no archived copy exists. It SHALL say that the App found nothing to recover this embed from.
 10. THE Index_Lookup SHALL not call the CDX endpoint at runtime.
 11. THE Index_Lookup SHALL assign the Reference_Status `recoverable` only for an Embed_Reference whose Capture_Index entry exists, and SHALL not use `recoverable` to mean that the lesson has been retrieved or run.
 12. FOR ALL Embed_References, the number of Reference_Status values assigned SHALL equal one (invariant).
@@ -227,7 +228,7 @@ The requirements below do not assume any of the unknown figures.
 #### Acceptance Criteria
 
 1. WHEN pasted text contains more than one Embed_Reference, THE App SHALL list every Embed_Reference with its Reference_Status.
-2. WHEN all Embed_References in a paste have been processed, THE Batch_Report SHALL show a summary of the form "R of T read from a capture (a runs here, b runs with notes, c cannot run here)" (Requirement 34.2 replaced the earlier form "X of Y revived"), where T is the number of distinct Embed_References and R is the number whose Lesson was extracted successfully.
+2. WHEN all Embed_References in a paste have been processed, THE Batch_Report SHALL show a summary of the form "R of T read from a capture (a runs here, b runs with notes, c can't run here)" (Requirement 34.2 replaced the earlier form "X of Y revived"), where T is the number of distinct Embed_References and R is the number whose Lesson was extracted successfully.
 3. THE Batch_Report SHALL list, for each Embed_Reference, the Type_Segment, the Trinket_ID, the occurrence count, the Reference_Status, the extraction outcome and the Replacement_URL when one exists.
 4. WHEN the visitor activates the download control, THE App SHALL save the Batch_Report as a file in JSON format.
 5. WHILE some Embed_References in a batch have no Capture pasted, THE App SHALL show those Embed_References as awaiting a capture and SHALL keep the other Embed_References usable.
@@ -365,7 +366,7 @@ Measured background: a check outside the repository ran seven real recovered `py
 5. WHEN the Sense_HAT_Emulator returns a sensor reading or the LED matrix is shown, THE Runner SHALL label the reading and the matrix "emulated values" in text.
 6. WHEN a Lesson calls a Sense HAT function that the Sense_HAT_Emulator does not support, THE Runner SHALL name that function in the output pane and in the per-lesson fidelity report and SHALL not return an invented value.
 7. WHEN the fidelity report is shown for a Lesson that imports `sense_hat`, THE App SHALL list every unsupported Sense HAT call found in the Lesson source before the run and every unsupported call reached during the run.
-8. IF no engine in the Engine_Choice provides the `sense_hat` module, THEN THE App SHALL classify a Lesson that imports `sense_hat` as `cannot run here` and SHALL state that the emulator is not available, as already required by Requirement 6.11.
+8. IF no engine in the Engine_Choice provides the `sense_hat` module, THEN THE App SHALL classify a Lesson that imports `sense_hat` as `can't run here` and SHALL state that the emulator is not available, as already required by Requirement 6.11.
 9. THE Sense_HAT_Emulator SHALL render the LED matrix using text assignment and DOM property assignment and SHALL not use `innerHTML`.
 10. FOR ALL colour triples of three integers from 0 to 255 passed to `set_pixel`, `get_pixel` for the same cell SHALL return the same triple (round-trip property).
 
@@ -380,8 +381,8 @@ Measured background: one real lesson using the `processing` module failed on the
 1. WHEN a Lesson imports `processing` and the Engine_Choice for that Lesson provides the `processing` module, THE Runner SHALL create the Processing_Canvas inside the Runner sandbox before the program starts and pass it to the module.
 2. WHEN a Processing sketch calls `size`, `frameRate`, `run`, or defines `setup`, `draw` and mouse handler functions, THE Runner SHALL run the sketch on the Processing_Canvas.
 3. WHEN the visitor activates the Stop control during a Processing sketch, THE Runner SHALL stop the draw loop within 2 seconds.
-4. IF the Processing_Canvas cannot be provided in the sandbox, THEN THE App SHALL classify a Lesson that imports `processing` as `cannot run here` and SHALL show a message naming the `processing` module and stating the cause measured in the Engine_Table.
-5. IF no engine in the Engine_Choice provides the `processing` module, THEN THE App SHALL classify a Lesson that imports `processing` as `cannot run here` and SHALL name the module in the message.
+4. IF the Processing_Canvas cannot be provided in the sandbox, THEN THE App SHALL classify a Lesson that imports `processing` as `can't run here` and SHALL show a message naming the `processing` module and stating the cause measured in the Engine_Table.
+5. IF no engine in the Engine_Choice provides the `processing` module, THEN THE App SHALL classify a Lesson that imports `processing` as `can't run here` and SHALL name the module in the message.
 6. THE Engine_Table SHALL contain the Observed_Result of the `processing` Fidelity_Fixture under each engine.
 
 ### Requirement 19: Offer archived image assets on opt-in
@@ -418,11 +419,11 @@ Measured background: a real lesson registered turtle shapes from 21 PNG assets, 
 1. WHEN a Lesson is extracted, THE Fidelity_Classifier SHALL assign exactly one Fidelity_Class to the Lesson.
 2. WHEN the Engine_Choice runs the Lesson with no unsupported construct and no assets, THE Fidelity_Classifier SHALL assign `runs`.
 3. WHEN the Lesson has assets, or uses an emulated module (`sense_hat`), or contains a construct recorded in `docs/runtime-fidelity.md` as running with a difference, THE Fidelity_Classifier SHALL assign `runs with notes` and SHALL list each note.
-4. WHEN the Lesson imports a module or uses a construct that no engine in the Engine_Choice runs, THE Fidelity_Classifier SHALL assign `cannot run here` and SHALL name the module or construct.
-5. WHEN the Lesson contains a non-ASCII string literal and the selected engine is recorded in the Engine_Table as rejecting it, THE Fidelity_Classifier SHALL assign `cannot run here` and SHALL name the construct.
+4. WHEN the Lesson imports a module or uses a construct that no engine in the Engine_Choice runs, THE Fidelity_Classifier SHALL assign `can't run here` and SHALL name the module or construct.
+5. WHEN the Lesson contains a non-ASCII string literal and the selected engine is recorded in the Engine_Table as rejecting it, THE Fidelity_Classifier SHALL assign `can't run here` and SHALL name the construct.
 6. WHEN the Lesson language is `python3`, THE Fidelity_Classifier SHALL assign at most `runs with notes` and the note SHALL state that fidelity is unknown, as required by Requirement 6.3.
 7. THE repository SHALL contain a test that, for every Fidelity_Fixture, compares the Fidelity_Class predicted by the Fidelity_Classifier with the Observed_Result recorded by the Verify_Script, and fails when they disagree.
-8. THE agreement test SHALL treat a predicted `runs` or `runs with notes` as agreeing only with an Observed_Result of finished normally, and a predicted `cannot run here` as agreeing only with an Observed_Result of finished with a failure.
+8. THE agreement test SHALL treat a predicted `runs` or `runs with notes` as agreeing only with an Observed_Result of finished normally, and a predicted `can't run here` as agreeing only with an Observed_Result of finished with a failure.
 9. IF the Observed_Result for a Fidelity_Fixture is not available, THEN THE agreement test SHALL fail for that fixture and not skip it.
 10. FOR ALL arbitrary Lesson source strings, THE Fidelity_Classifier SHALL return exactly one Fidelity_Class and SHALL not throw an error.
 11. FOR ALL Lessons, THE Fidelity_Classifier SHALL return the same Fidelity_Class and notes when called twice with the same input (idempotence property).
@@ -438,7 +439,7 @@ Measured background: a real lesson registered turtle shapes from 21 PNG assets, 
 3. THE Verify_Script report SHALL include the count of fixtures that finished normally, the count that finished with a failure and the count that did not finish, and the three counts SHALL sum to the number of fixtures run.
 4. IF a Fidelity_Fixture fails to run, THEN THE Verify_Script SHALL include it in the report with its failure and SHALL continue with the remaining fixtures.
 5. IF any Fidelity_Fixture is not run, THEN THE Verify_Script SHALL list it as not run and SHALL exit with a non-zero status.
-6. WHEN a Lesson is classified `cannot run here`, THE App SHALL show the Fidelity_Class, the named cause, and the extracted files as read-only text, and SHALL not use the words "recovered", "revived" or "restored" for that Lesson's run.
+6. WHEN a Lesson is classified `can't run here`, THE App SHALL show the Fidelity_Class, the named cause, and the extracted files as read-only text, and SHALL not use the words "recovered", "revived" or "restored" for that Lesson's run.
 7. THE App SHALL not state or imply that any Lesson runs correctly on the basis of a Fidelity_Fixture result, and SHALL state that fixture results describe the fixtures only.
 8. THE Verify_Script report SHALL not contain code or text from any real Trinket lesson.
 
@@ -500,12 +501,13 @@ Measured background: an outside re-check ran seven real lessons through the buil
 7. THE App SHALL state beside the paste box that the live check is the only third-party request the page makes, and the `connect-src` of the page SHALL list `https://archive.org` for it and no other new host.
 8. THE App SHALL limit the Live_Check to 100 references per paste, 4 in flight, 10 seconds each, and SHALL report a reference beyond the limit as `lookup unavailable` with that reason.
 
-### Requirement 26: State the recovery odds as measured
+### Requirement 26: Report each embed's own state, and no rate for embeds in general
 
 #### Acceptance Criteria
 
-1. THE first screen SHALL state: of 60 embed IDs sampled from public GitHub files, the archive answered for 41, and 9 of those 41 had a usable capture.
-2. THE first screen and `README.md` SHALL not describe the 41 as a random sample and SHALL not give 22 % without the 60, 41 and 9.
+1. THE page SHALL state for each embed what was found for that embed (its Reference_Status and the note under it). IT SHALL NOT state or imply how many dead embeds in general are recoverable, on the first screen or anywhere else on the page.
+2. THE 60 / 41 / 9 observation of the Context MAY stay in `README.md` in its measured section and in `docs/submission.md`, each time as one observation with its scope (60 sampled, 41 answered, 9 usable; the 41 are not a random sample). IT SHALL NOT appear on the first screen and no test SHALL require it there. `README.md` SHALL NOT give 22 % without the 60, 41 and 9.
+3. THE steering file `product.md`, this document and the README template SHALL carry no sentence that says most embeds are or aren't recoverable.
 
 ### Requirement 27: Extend the fetch proxy and the browser verification
 
@@ -559,14 +561,14 @@ Measured background: the index build saw 6,021 distinct 24-character IDs that th
 7. THE App SHALL use one typeface vendored under `app/public/fonts/` with its licence text, listed in `THIRD_PARTY_NOTICES.md`, and SHALL load no font or style from another origin.
 8. THE theme SHALL keep body text at contrast 4.5:1 or more and control boundaries at 3:1 or more (checked by the contrast test), a visible focus indicator, a 320 px wide layout without horizontal scrolling, and no animation under `prefers-reduced-motion: reduce`.
 9. THE only animation SHALL be a "frame coming back to life" transition on the demonstration and recovery result (a frame drawn dead, then lit), and it SHALL not run when a lesson is merely listed.
-10. THE verification SHALL save screenshots at 1280x800 and 390x844 under `docs/screens/` of the first screen, the finished demonstration, a real indexed ID waiting for the manual paste, a lesson that cannot run here, and the standalone Runner opened from a Replacement_URL.
+10. THE verification SHALL save screenshots at 1280x800 and 390x844 under `docs/screens/` of the first screen, the finished demonstration, a real indexed ID waiting for the manual paste, a lesson that can't run here, and the standalone Runner opened from a Replacement_URL.
 
 ### Requirement 31: Documentation, one product name, CI, and the end-to-end check
 
 #### Acceptance Criteria
 
 1. THE product name SHALL be defined in one configuration constant that the UI and the docs build read, and the live URL SHALL appear in exactly one marked line of `README.md`.
-2. THE `README.md` SHALL state what the project is and for whom; the measured numbers with their scope (60 sampled, 41 answered, 9 usable; index totals per type and the Capture_Cutoff; the fixture-based engine table, with no claim about real lessons beyond what is measured); how to use it (manual path first); what leaves the browser; how to run, test, rebuild the index and deploy the proxy; the licence and third-party notices; that recovered lessons belong to their authors, that the Internet Archive's terms of use govern its captures, that whoever recovers a lesson is responsible for having the right to reuse it; and a credit to the Internet Archive's Wayback Machine.
+2. THE `README.md` SHALL state what the project is and for whom; the measured numbers with their scope (the one sample of 60 sampled, 41 answered, 9 usable, as one observation; the worksheet of 14; index totals per type and the Capture_Cutoff; the fixture-based engine table, with no claim about real lessons beyond what is measured); how to use it (manual path first); what leaves the browser; how to run, test, rebuild the index and deploy the proxy; the licence and third-party notices; that recovered lessons belong to their authors, that the Internet Archive's terms of use govern its captures, that whoever recovers a lesson is responsible for having the right to reuse it; and a credit to the Internet Archive's Wayback Machine.
 3. THE CI workflow SHALL run typecheck, test and build on push and pull request, and the Pages workflow SHALL deploy `dist/` from `main` with the official Pages actions, every action pinned to a version.
 4. THE single Playwright check SHALL paste a fixture embed, see `recoverable`, supply the fixture capture, run the lesson, read the Replacement_URL, open it in a fresh page and confirm no request for lesson data, and SHALL be excluded from `npm test`.
 
@@ -602,8 +604,8 @@ Measured background (outside check of build c5f3112 with a real Processing lesso
 
 #### Acceptance Criteria
 
-1. THE App SHALL describe a Lesson with exactly one of: "read from a capture" (the Extractor returned a Lesson), and, within that, the Fidelity_Class "runs here", "runs with notes" or "cannot run here". The Fidelity_Class `runs` of Requirement 6 is renamed "runs here" everywhere (types, text, docs).
-2. THE App SHALL NOT use the word "revived" in the interface, the report or the documentation. The summary SHALL read "R of T read from a capture" followed by the counts of each Fidelity_Class, for example "2 of 5 read from a capture (1 runs here, 1 runs with notes, 0 cannot run here)".
+1. THE App SHALL describe a Lesson with exactly one of: "read from a capture" (the Extractor returned a Lesson), and, within that, the Fidelity_Class "runs here", "runs with notes" or "can't run here". The Fidelity_Class `runs` of Requirement 6 is renamed "runs here" everywhere (types, text, docs).
+2. THE App SHALL NOT use the word "revived" in the interface, the report or the documentation. The summary SHALL read "R of T read from a capture" followed by the counts of each Fidelity_Class, for example "2 of 5 read from a capture (1 runs here, 1 runs with notes, 0 can't run here)".
 3. THE Batch_Report row SHALL carry the lesson state (not read yet, awaiting a capture, failed with the error kind, read from a capture) and, for a read Lesson, its Fidelity_Class and the identity result of Requirement 35.
 4. WHEN the Fidelity_Note of a lesson would state the same sentence twice (the python3 sentence as the type note and as a lesson note), THE App SHALL state it once, in the panel and in the Runner.
 5. AT 390 px wide THE batch table SHALL show one block per embed with a label for each value, and SHALL not need sideways scrolling.
@@ -653,19 +655,20 @@ Measured background (outside re-check of build 0add28f, a real Processing lesson
 #### Acceptance Criteria
 
 1. THE documents `README.md`, `docs/README.template.md`, `docs/kiro-usage.md`, the other `docs/*.md` files the README links, `docs/submission.md`, `.kiro/steering/*.md` and every string the app and the Runner show SHALL follow these rules. Code identifiers, quoted error messages, licence texts and the generated engine tables are exempt.
-2. Negatives SHALL be contractions or recast as what the thing does. At most 2 of "does not", "is not", "are not", "was not", "do not", "it is not" per document or screen.
+2. Negatives SHALL be contractions or recast as what the thing does. In the page (the source and the built page), `README.md`, `docs/submission.md`, `docs/kiro-usage.md` and every string the app and the Runner show, there SHALL be none of "does not", "is not", "are not", "was not", "were not", "do not", "did not", "has not", "have not", "had not", "will not", "would not", "could not", "should not", "must not", "can not" and "cannot". In the other listed documents at most 2 of the first six per document.
 3. A contrast SHALL be two plain statements. "not X but Y" and "X rather than Y" SHALL NOT appear. Cause and consequence SHALL be two sentences or joined with "so"; "which is why" SHALL NOT appear.
 4. The words usually, typically, generally, roughly, mainly, commonly, widely, slightly and gradually SHALL appear at most 2 times per document. "tends to" and "depends on" SHALL appear at most 2 times per document in total.
 5. "genuinely", "reliable", "worth knowing", "non-negotiable" and "built around" SHALL NOT appear. A product, file or object SHALL NOT be the subject of "carries".
 6. A question SHALL NOT be answered in the next word. En dashes SHALL NOT appear. Em dashes SHALL appear at most 3 times per 1000 words.
 7. A test SHALL enforce these rules on the listed documents and on the UI strings.
+8. THE test SHALL also read the built page: `dist/index.html`, built by the test when it is missing or older than its sources, with the same rules and the zero allowance of 38.2. A check that opens the built page in a browser (Requirement 61) SHALL apply the same rules to the visible text it reads.
 
 ### Requirement 39: Submission text
 
 #### Acceptance Criteria
 
 1. `docs/submission.md` SHALL have five sections ready to paste into the Devpost form: name, category and a tagline under 140 characters; description of features and functionality; how Kiro was used, one answer per organizer prompt; third-party code and data with licences; testing instructions for judges.
-2. THE description SHALL quote only short phrases of Trinket's shutdown notice, give the measured figures with their scope (60 sampled, 41 answered, 9 usable; seven real lessons checked), and state the limits: manual copy step, `python3` and server-side types, images only if the archive kept them.
+2. THE description SHALL quote only short phrases of Trinket's shutdown notice, give the measured figures with their scope (the one sample of 60 sampled, 41 answered, 9 usable, as one observation and not a rate; the worksheet of 14; seven real lessons checked), and state the limits: manual copy step, `python3` and server-side types, images only if the archive kept them.
 3. THE Kiro section SHALL say Kiro CLI was the only surface used and that no Kiro power was used.
 4. THE third-party section SHALL state that no recovered lesson is in the repository.
 5. THE file SHALL follow Requirement 38.
@@ -755,7 +758,7 @@ Measured background (outside re-check of build 0add28f, a real Processing lesson
 
 #### Acceptance Criteria
 
-1. THE block between `<!-- measurement-3:pending -->` and `<!-- measurement-3:end -->` in `docs/runtime-fidelity.md` SHALL hold the outcome table of the same 55 captures run on build fa036f3 beside the outcome table of build a41aa12: per type the lessons that finished, were still running at 15 seconds, got the class "cannot run here", stopped with a `SyntaxError`, stopped with a `NameError`, and any other outcome. THE markers SHALL be replaced by the table and the "not yet measured" text SHALL be removed.
+1. THE block between `<!-- measurement-3:pending -->` and `<!-- measurement-3:end -->` in `docs/runtime-fidelity.md` SHALL hold the outcome table of the same 55 captures run on build fa036f3 beside the outcome table of build a41aa12: per type the lessons that finished, were still running at 15 seconds, got the class "can't run here", stopped with a `SyntaxError`, stopped with a `NameError`, and any other outcome. THE markers SHALL be replaced by the table and the "not yet measured" text SHALL be removed.
 2. THE figures SHALL be given as the user measured them: `python` (40) 25, 9, 4, 0, 2 (build fa036f3) against 19, 8, 4, 6, 3 (build a41aa12); `python3` (15) 5, 0, 4, 4, 1 and 1 `NotImplementedError` (base64) on both builds.
 3. THE documents SHALL say what the measurement is: one random sample of 55 captures from the index, measured twice, on one machine; "finished" means the program ended without an error within 15 seconds and does not mean that its output matches what Trinket showed. THE documents SHALL NOT call it a rate for the index, for the 4,536 files or for embeds with no capture.
 4. THE documents SHALL name the seven lessons that changed (the five print-statement lessons, the `raw_input` lesson and the entity-escaped lesson now finish; the 50,050-character lesson now starts and was still running at 15 seconds), the causes of what remains (two `python` `NameError`s that are undefined names in the lessons; three `python3` lessons that begin with a bare web address on line 1 and one with an unfinished assignment, all invalid Python as archived), and that the original seven lessons were re-run on fa036f3 with images off and are unchanged.
@@ -774,7 +777,7 @@ Measured background (outside re-check of build 0add28f, a real Processing lesson
 5. BY default the frame SHALL make no network request. `lesson-frame.html` SHALL receive the assembled page and a Content-Security-Policy from `html-runner.html`, add that policy as a `<meta>` element before any lesson content is written, check with a request to a blocked address that the browser reports a violation (`securitypolicyviolation`), and only then write the lesson. IF the browser does not report the violation THE frame SHALL write nothing and SHALL say so. `core/src/html-lesson.ts` SHALL build the policy: `default-src 'none'`; scripts and styles inline; `img-src`, `font-src`, `media-src`, `connect-src`, `frame-src` and `script-src` each with only the origins the visitor allowed, and `web.archive.org` in `img-src` only while archived images are on and at least one loaded; `object-src 'none'`, `base-uri 'none'`, `form-action 'none'`.
 6. THE documents SHALL state what each layer stops, as measured. A form submission is stopped by `form-action 'none'` and `window.open` by the sandbox. A script in the lesson that sets the frame's own address is not stopped by the lesson page's policy; it is stopped by the policy of the page that holds the frame: `html-runner.html` sets `frame-src 'self'`, and a frame's navigations are checked against its embedder's `frame-src`. A control (the same frame held by a page with no `frame-src`) SHALL show that the request is made without it. An `<a>` that leads out SHALL be made inert, a `<meta http-equiv="refresh">` and a `<base>` SHALL be removed, and the page SHALL say that a link out was not followed. `docs/html-lessons.md` SHALL give the security position in full: what the sandbox stops, what the lesson page's policy stops, what the embedder's policy stops, what none of them stops, and that it was measured in Chromium only.
 7. THE lesson view SHALL list, before anything is requested, the external hosts the page refers to and the Trinket-hosted images it needs. Each external host SHALL have its own control, off at the start, that allows requests to that host and no other. Trinket-hosted images SHALL have the archived image mode of Requirement 19 and 32 (off at the start, the same attempt rule, the same limits and the same stall question). Changing a control SHALL show the page again. Neither choice SHALL be carried in a Replacement_URL.
-8. THE class of an `html` lesson SHALL be one of `runs here`, `runs with notes` or `cannot run here`. `runs with notes` applies when the page needs images, refers to external hosts, refers to files the lesson lacks or has links that lead out, and the notes SHALL name them. `cannot run here` applies when the lesson has no `.html` file or every `.html` file is empty, and the cause SHALL be named. The Fidelity_Classifier and the page SHALL use the same function, so they cannot disagree.
+8. THE class of an `html` lesson SHALL be one of `runs here`, `runs with notes` or `can't run here`. `runs with notes` applies when the page needs images, refers to external hosts, refers to files the lesson lacks or has links that lead out, and the notes SHALL name them. `can't run here` applies when the lesson has no `.html` file or every `.html` file is empty, and the cause SHALL be named. The Fidelity_Classifier and the page SHALL use the same function, so they cannot disagree.
 9. THE page SHALL have the same editor (every file of the lesson, editable), the same provenance text, the same "What to expect" caveat, a Refresh control in place of Run and Stop, and a way to choose the page when the lesson has several `.html` files. Refresh SHALL read the editor again and show the page again from the start. THE lesson panel SHALL offer the same replacement link, iframe snippet and, for a lesson over the link limit, the zip and the one-page download. THE one-page download of an `html` lesson SHALL hold the assembled page inside a sandboxed frame with the policy of requirement 49.5 and no allowed host.
 10. FIXTURES written for this project SHALL cover: a page alone; a page with a style sheet; a page with a script; a page with a script of about 12 kB; a lesson with an empty extra file; a page with 3 and a page with 11 image assets (the asset address shape of the python fixtures); a page that refers to a video embed host and a blog image host; a lesson of several pages that link to each other; a lesson whose original address has a query string; and a page whose scripts try to reach the network in every way the policy covers.
 11. FOR ALL file sets, `assembleHtml` SHALL NOT throw, SHALL be the same on a second run, and SHALL leave text that has no reference unchanged; FOR ALL origin lists the policy SHALL name no origin the list lacks.
@@ -784,7 +787,7 @@ Measured background (outside re-check of build 0add28f, a real Processing lesson
 #### Acceptance Criteria
 
 1. `core/src/type-support.ts` SHALL state, for each of the nine recognized types, whether the App runs it and with which runner (`python` and `python3` on the Python runner, `html` on the HTML runner) or reads it and offers its files without running it (`glowscript`, `blocks`, `music`, `java`, `R`, `pygame`). Every place that says which types run SHALL take the answer from that one table.
-2. FOR `glowscript`, `blocks`, `music`, `java`, `R` and `pygame` THE App SHALL read the lesson from the capture, show its files as read-only text with the capture date, the Wayback link and the archived-copy statement, say "cannot run here" with the type as the cause, offer no Run or Refresh control, and offer the files as a zip. A lesson of type `blocks` or `music` stores one plain text that is not Python and SHALL be shown as that text under a name that does not say `.py`.
+2. FOR `glowscript`, `blocks`, `music`, `java`, `R` and `pygame` THE App SHALL read the lesson from the capture, show its files as read-only text with the capture date, the Wayback link and the archived-copy statement, say "can't run here" with the type as the cause, offer no Run or Refresh control, and offer the files as a zip. A lesson of type `blocks` or `music` stores one plain text that is not Python and SHALL be shown as that text under a name that does not say `.py`.
 3. A fixture capture SHALL exist for each of those six types, and a test and a browser check SHALL show the behaviour of requirement 50.2 for each.
 4. THE index wording, the per-type tables (`README.md` from its template, `docs/index-build.md`, `docs/index-format.md`, `docs/fidelity.md`, `docs/submission.md`), the first-screen text and the demonstration list of what the App can bring back SHALL give exact numbers per type from `app/public/index/manifest.json`: 7,601 `python`, 4,457 `python3` and 1,103 `html` captured IDs that run (13,161 in all), and 1,122 `glowscript`, 113 `blocks`, 329 `pygame`, 220 `music`, 456 `java` and 98 `R` that are read and offered as files only (2,338 in all). THE README table SHALL be written from the manifest and the type table, so it cannot drift, and a test SHALL check it.
 5. THE documents SHALL say that a capture in the index can still hold no lesson, and that "runs" for `html` is measured on fixtures only: no figure exists for how many of the 1,103 `html` captures show their lesson here. THE outside look at 10 random `html` captures (all 10 held a lesson with an `index.html`; `style.css` in 5; a script file in 2; 3 to 11 images in 4; external hosts in 1; a query string in 7) SHALL be reported as that look and not as a rate.
@@ -867,14 +870,52 @@ Measured background (outside re-check of build 0add28f, a real Processing lesson
 6. `README.md` and `docs/submission.md` SHALL hold an outside observation of the deployed proxy (one worksheet of 14 embeds under CC BY-SA 4.0, Chromium, one run: "Recover all" read 14 of 14 with 0 failed in about 75 s; the only requests outside the page's origin were 14 answers from the Worker, all 200; in the Runner 10 of 14 finished, 4 are display or sensor loops that run by design, none stopped with an error; an address outside the archive answered 403) labelled as an outside observation and kept apart from figures a script in the repository reproduces.
 7. A script, `npm run verify:deployed` (`tests/e2e/verify-deployed-proxy.ts`), SHALL reproduce the part that doesn't depend on that worksheet: against the deployed address, with a seeded sample of 14 `python` embeds from the shipped index, it SHALL run "Recover all" in Chromium and report how many were read, how many failed, the elapsed time, and the origins of the requests the page made outside its own origin with their statuses; and it SHALL send one address outside the archive and one archived-image address directly and report the statuses. It SHALL print counts and statuses only and write no lesson text anywhere. It SHALL NOT run the lessons in the Runner, and the documents SHALL say so.
 8. `docs/submission.md` SHALL write the live address from `LIVE_URL` in `core/src/product.ts` through a marked block (`<!-- live-url -->`) written by `npm run build:docs`, as `README.md` does. A test SHALL fail when either differs from `LIVE_URL`.
-9. THE first screen of `README.md` SHALL say what the page does and give the steps to try it, which SHALL take under a minute and need no archive request by hand (the demonstration). `README.md`, `docs/submission.md` and `docs/kiro-usage.md` SHALL hold no commit identifier, and no count of sessions or commits; a test SHALL fail when one appears.
+9. THE first screen of `README.md` SHALL say what the page does and give the steps to try it, which SHALL take one press and need no archive request by hand ("Bring back a real worksheet", Requirement 59; the bundled demonstration is its fallback). `README.md`, `docs/submission.md` and `docs/kiro-usage.md` SHALL hold no commit identifier, and no count of sessions or commits; a test SHALL fail when one appears.
 10. THE note beside the paste box (Requirement 25.7) SHALL, in a build with a proxy address, keep its sentence that the live check is the only third-party request before a lesson is recovered, and SHALL add that recovering a lesson asks the proxy at its origin, which fetches the capture from the Internet Archive and receives the capture address and the visitor's IP address, and that the manual step is available. A build with no proxy address SHALL show the note unchanged. A unit test SHALL cover both states.
 11. A build SHALL be able to have no proxy while the constant is set: `VITE_PROXY_URL=none` makes `resolveProxyUrl` return `undefined` (and no proxy origin in the Content-Security-Policy). `scripts/check-proxy-url.ts` SHALL refuse `none`, so the published site can't be built that way by the workflow. The browser checks that need the manual-only build (`verify-worksheet.ts` part 1, `verify-app.ts`, the Playwright check) SHALL build with it.
 12. `docs/kiro-usage.md` SHALL describe this session: what the spec caught, what it missed, each place the source corrected the brief, and what stays unverified.
 
+### Requirement 59: The first screen brings a real worksheet back
+
+**User Story:** As a visitor who has been told nothing, I want one press to show a real dead lesson coming back and running, so that I see what the page does before I read anything.
+
+#### Acceptance Criteria
+
+1. BEFORE any action THE first screen SHALL show at 1440x810 and at 390x844 under 80 visible words in the viewport, one primary action ("Bring back a real worksheet"), and one control that opens the paste box ("Paste your own embeds"). THE counts by type, the sentences about checks and samples, and "What to expect" SHALL sit below the first screen or behind a control. THE page SHALL NOT state how many dead embeds are recoverable (Requirement 26).
+2. `core/src/worksheet-sample.ts` SHALL hold the addresses of the 14 embeds of the Raspberry Pi Foundation Sense HAT worksheets and their attribution (author, licence CC BY-SA 4.0, source addresses), and nothing else from them: no lesson text, no title text, no worksheet prose. A test SHALL fail when a file there holds more than addresses and attribution.
+3. WHEN the action is pressed THE page SHALL look the 14 addresses up in the shipped index like pasted ones, show each embed as a dead frame (struck address, "no signal") and bring them back one at a time through the Requirement 56 queue: dead, capture found with its date, fetching, read, or failed with the reason. THE fetch SHALL be the proxy's, at press time.
+4. THE first embed read SHALL open in the first-screen frame and run without a second press. THE sample SHALL order its Sense HAT random-sparkles lesson first. Each other embed read SHALL open by pressing its frame.
+5. AT the end THE page SHALL show the block of replacements and the rewritten worksheet document of Requirement 56.3, built from the 14 addresses, and the attribution.
+6. IF the build has no proxy, or the first embed fails (no copy, timeout, refusal, unreadable capture), THEN THE page SHALL stop the real run, start the bundled demonstration (Requirement 30) and say in words which one is showing and why: the real worksheet couldn't be read, so the demonstration lesson written for this project is shown. A control SHALL offer the real worksheet again. A frame that fails later keeps its failed state and reason.
+7. THE bundled demonstration SHALL keep its label (Requirement 30.2) and SHALL stay one control away ("Watch the bundled demonstration").
+8. THE state of each embed SHALL be a word, never colour alone, and the progress SHALL be announced to a live region. Under `prefers-reduced-motion: reduce` there SHALL be no animation.
+
+### Requirement 60: Two stages, shown with their evidence
+
+**User Story:** As a judge, I want to see that finding a capture and running the lesson in it are two pieces of work, so that the page doesn't read as an archive lookup.
+
+#### Acceptance Criteria
+
+1. FOR each lesson read, THE lesson panel SHALL show a compact "How it came back" card in two groups. Group "Capture found": the capture date, the capture address and the files read (names and sizes). Group "Lesson run again": the Python engine chosen and the reason (the Engine_Table entry that decided it, or the type's default and why), the language rules applied, what ran it (the Sense HAT emulator, the turtle canvas, the Processing canvas, text output, or the sandboxed web page frame), and the replacement's length against the link limit.
+2. `core/src/recovery-facts.ts` (pure) SHALL build the card from the entry, the lesson, the classification and the fragment. A test SHALL check each row against the sources it reads (`fidelity.ts`, `language-rules.ts`, `fragment.ts`) for the sparkles-shape lesson, a turtle lesson that needs the fork, an f-string lesson that needs the stock engine, and a `python3` lesson.
+3. FOR the bundled demonstration THE card SHALL be shown with the demonstration label and no archive address.
+4. THE page SHALL show one demonstration that running a found lesson is work of its own: the orientation lesson of the sample (the lit pixel follows Yaw) answers the emulator's orientation controls. A browser check (`npm run verify:first-run`) SHALL set Yaw in the emulator and compare the lit pixels before and after, and the page SHALL say the values are emulated.
+5. THE page SHALL offer the same lesson on both Python engines side by side, and only for a lesson of the sample that was observed to differ: lesson `89715091e4` stops on stock Skulpt 1.2.0 (`TypeError: a float is required`, line 7) and finishes on Trinket's fork 0.11.1.34 (`npm run audit:lesson` on the 14 lessons of the sample, headless Chromium, 4 December 2026; 11 of the 14 ended the same way on both engines, 2 ended differently, and 1 more finished on both but printed `0.0` on stock and `0` on the fork). Each column SHALL load the lesson into a runner forced to one engine and SHALL write only what that runner reports. THE check `npm run verify:first-run` SHALL read the output of each column. The Engine_Table rows stay the evidence for the other constructs and are labelled as fixtures.
+
+### Requirement 61: Measure the first screen
+
+#### Acceptance Criteria
+
+1. `tests/e2e/verify-first-run.ts` (`npm run verify:first-run`) SHALL open the built page at 1440x810 and 390x844 and report: the visible words in the first viewport, the number of actions (presses and keystrokes) and the seconds from load to a recovered lesson running, and the words of the first viewport after the press.
+2. THE script SHALL fail when the first viewport holds 80 words or more, when more than one action is needed, or when no recovered lesson runs.
+3. THE script SHALL take `--legacy --dist <folder>` and measure the same figures on a build of the page before this change (commit cc70e0b, built outside the tree: 227 words at 1440x810, 3 actions). It SHALL use the deployed proxy and the live archive, and SHALL run the fallback (Requirement 59.6) with the proxy refused, the two-engine comparison (Requirement 60.5) and the orientation lesson (Requirement 60.4).
+4. THE script SHALL check the visible text it read with the wording rules (Requirement 38.8).
+5. THE seconds are figures from one run on one machine against a live service. Documents SHALL give them with that scope.
+
+
 ## Non-Goals
 
-- The App does not promise that any given embed can be recovered. Most dead embeds have no capture, and the App states this per embed.
+- The App doesn't promise that any given embed can be recovered. It states what it found for each embed, and says nothing about embeds in general.
 - The App does not provide accounts, saved lesson storage, sharing services or classroom management.
 - The App does not use analytics, tracking or any language-model call at runtime.
 - The App does not recreate Trinket's editor, courses, assignments or account data.

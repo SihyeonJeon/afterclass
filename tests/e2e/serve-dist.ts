@@ -34,12 +34,15 @@ export interface DistServer {
 export interface ServeOptions {
   /** Serve this folder's files under /index/ instead of the built index (the fixtures' made-up IDs). */
   indexDir?: string;
+  /** Serve this folder instead of `dist/` (a build of another commit, for a before-and-after measurement). */
+  distDir?: string;
   /** Fixed port, for the Playwright web server. Default: any free port. */
   port?: number;
 }
 
 export async function serveDist(options: ServeOptions = {}): Promise<DistServer> {
-  if (!existsSync(join(DIST, "index.html"))) throw new Error("dist/index.html is missing; run `npm run build` first");
+  const dist = options.distDir ?? DIST;
+  if (!existsSync(join(dist, "index.html"))) throw new Error(`${dist}/index.html is missing; run \`npm run build\` first`);
   const requested: string[] = [];
   const server: Server = createServer((req, res) => {
     void (async () => {
@@ -47,7 +50,7 @@ export async function serveDist(options: ServeOptions = {}): Promise<DistServer>
       requested.push(path0);
       const path = path0.endsWith("/") ? path0 + "index.html" : path0;
       const overlay = options.indexDir !== undefined && path.startsWith("/index/");
-      const root = overlay ? (options.indexDir as string) : DIST;
+      const root = overlay ? (options.indexDir as string) : dist;
       const file = normalize(join(root, overlay ? path.slice("/index/".length) : path));
       res.setHeader("Access-Control-Allow-Origin", "*");
       res.setHeader("Cache-Control", "no-store");

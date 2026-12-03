@@ -54,6 +54,7 @@ p { margin: 0.5rem 0; }
 /* Layout */
 .shell { max-width: 68rem; margin: 0 auto; padding: 0 1.25rem 2.5rem; }
 main > section { margin: 2rem 0; }
+main > #first-run-panel { margin: 1rem 0; }
 main > .first-screen { margin: 2rem 0; }
 
 /* Controls */
@@ -323,3 +324,80 @@ label { display: block; font-weight: 700; margin-bottom: 0.25rem; }
 .worksheet-box { margin: 0.75rem 0; }
 .worksheet-box label { display: block; font-weight: 700; margin-bottom: 0.25rem; }
 .worksheet-box textarea { display: block; width: 100%; font: 0.9rem/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; margin-bottom: 0.5rem; }
+
+/* ---------- First run: one press, a real worksheet ---------- */
+.link-button {
+  display: inline-block;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.25rem;
+  border: 0;
+  border-bottom: 2px solid var(--accent);
+  border-radius: 0;
+  background: transparent;
+  color: var(--accent);
+  font-weight: 700;
+}
+.link-button:hover { background: transparent; border-bottom-width: 4px; }
+.first-run-secondary { display: flex; flex-wrap: wrap; gap: 0.25rem 1.5rem; margin-top: 0.25rem; }
+.first-main .hint { max-width: 26rem; }
+.first-main .primary { font-size: 1.15rem; padding: 0.75rem 1.4rem; }
+.first-run-status { margin: 0 0 0.75rem; min-height: 1.55em; font-weight: 700; }
+.first-run-status:empty { display: none; }
+.first-run-worksheet { margin: 0 0 1rem; }
+.first-run-worksheet h2 { font-size: 1.15rem; }
+.first-run-worksheet .worksheet-count { margin: 0.25rem 0; }
+.worksheet-frames {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.4rem, 1fr));
+  gap: 0.5rem;
+  margin: 0.5rem 0;
+}
+.worksheet-frames li { position: relative; padding: 0.3rem 0.45rem; border: 2px dashed var(--dead); background: var(--haunt-bg); font-size: 0.85rem; line-height: 1.35; }
+.worksheet-frames li .worksheet-id { display: block; font-size: 0.85rem; overflow-wrap: anywhere; color: var(--dead); }
+.worksheet-frames li .worksheet-id s { text-decoration-color: var(--danger); }
+.worksheet-frames li .worksheet-when { display: block; color: var(--muted); white-space: nowrap; }
+.worksheet-frames li .worksheet-state { display: inline-block; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; font-size: 0.75rem; color: var(--dead); }
+.worksheet-frames li[data-state="fetching"] { border-color: var(--accent); }
+.worksheet-frames li[data-state="fetching"] .worksheet-state { color: var(--accent); }
+.worksheet-frames li[data-state="read"] { border-style: solid; border-color: var(--haunt-glow); }
+.worksheet-frames li[data-state="read"] .worksheet-id { color: var(--fg); }
+.worksheet-frames li[data-state="failed"] { border-color: var(--danger); }
+.worksheet-frames li button { min-height: 2.25rem; min-width: 2.75rem; padding: 0.1rem 0.5rem; font-size: 0.8rem; margin-left: 0.4rem; width: auto; vertical-align: middle; }
+.first-run-worksheet .worksheet-count, .first-run-worksheet .worksheet-actions { display: inline-block; margin: 0 1rem 0 0; }
+@media (max-width: 40rem) {
+  .first-side { display: flex; flex-direction: column; }
+  .first-side .first-run-status { order: -2; }
+  .first-side #demo-frame { order: -1; margin-bottom: 1rem; }
+  .worksheet-frames { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* "How it came back": two stages side by side on a wide screen. Plain working styles. */
+.how { margin: 1rem 0; }
+.how h4 { margin-top: 0; }
+.how-stages { display: grid; gap: 0.75rem 1.5rem; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 56rem) { .how-stages { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); } }
+.how-stage { padding: 0.5rem 0.75rem; border-left: 3px solid var(--border); }
+.how-stage:first-child { border-left-color: var(--dead); }
+.how-stage:last-child { border-left-color: var(--accent); }
+.how-stage h5 { margin: 0 0 0.35rem; font: 800 0.8rem/1.2 var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.how-stage dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.2rem 0.9rem; margin: 0; }
+.how-stage dt { font-weight: 700; }
+.how-stage dd { margin: 0; overflow-wrap: anywhere; }
+@media (max-width: 480px) { .how-stage dl { grid-template-columns: 1fr; } }
+
+/* The paste box and the notes sit one step away from the first screen. */
+.own-embeds { margin: 2rem 0; }
+details.odds { margin: 2rem 0; padding: 0.75rem 1rem; border: 1px solid var(--border); border-radius: var(--radius); }
+details.odds > summary { cursor: pointer; font-weight: 700; min-height: 2.75rem; display: flex; align-items: center; }
+details.odds h2 { margin-top: 1.25rem; font-size: 1.2rem; }
+
+/* The same lesson on both engines: two columns on a wide screen. Plain working styles. */
+.engine-compare { margin: 1rem 0; }
+.engine-columns { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 56rem) { .engine-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.engine-column h4 { margin-top: 0; }
+.engine-status { font-weight: 700; min-height: 1.55em; }
+.engine-status[data-state="error"] { color: var(--danger); }
+.engine-status[data-state="finished"] { color: var(--haunt-glow); }
+.engine-slot iframe { min-height: 40rem; }
+@media (min-width: 56rem) { .engine-column h4 { min-height: 2.6em; } }

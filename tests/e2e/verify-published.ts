@@ -35,6 +35,8 @@ async function main(): Promise<void> {
     check(response?.status() === 200, `${LIVE_URL} answers 200 (${response?.status()})`);
     check((await page.title()).startsWith("Afterclass"), "the page title starts with the product name");
     check((await page.locator("textarea").count()) >= 1, "the paste box is present");
+    // The note about the proxy sits beside the paste box, which opens from "Paste your own embeds" on a page with the one-press first screen.
+    if (await page.locator("#own-embeds-toggle").count()) await page.locator("#own-embeds-toggle").click();
     const text = await page.locator("body").innerText();
     check(text.includes(PROXY_URL), `the page names the proxy ${PROXY_URL} (so the build has it configured)`);
     check(!text.includes("127.0.0.1"), "the page names no local address");

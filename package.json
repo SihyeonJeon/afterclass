@@ -29,6 +29,7 @@
     "verify:board": "npm run build:manual && tsx tests/e2e/verify-board.ts",
     "verify:worksheet": "tsx tests/e2e/verify-worksheet.ts",
     "verify:deployed": "tsx tests/e2e/verify-deployed-proxy.ts",
+    "verify:first-run": "tsx tests/e2e/verify-first-run.ts",
     "verify:published": "tsx tests/e2e/verify-published.ts",
     "verify:inputs": "npm run build:manual && tsx tests/e2e/verify-app.ts --manual"
   },

@@ -85,7 +85,7 @@ captures that exist. It says nothing about the 4,536 files found on GitHub or ab
 
 **Run outcomes at 15 seconds**
 
-| Type | Lessons | Finished | Still running | Class "cannot run here" | `SyntaxError: bad input` | `NameError` | Other |
+| Type | Lessons | Finished | Still running | Class "can't run here" | `SyntaxError: bad input` | `NameError` | Other |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
 | `python` | 40 | 19 | 8 | 4 | 6 | 3 | none |
 | `python3` | 15 | 5 | 0 | 4 | 4 | 1 | 1 `NotImplementedError: base64 is not yet implemented in Skulpt` |
@@ -127,11 +127,11 @@ files or for embeds with no capture.
 | --- | --- | ---: | ---: |
 | `python` (40) | finished | 19 | 25 |
 | `python` (40) | still running at 15 seconds | 8 | 9 |
-| `python` (40) | class "cannot run here" | 4 | 4 |
+| `python` (40) | class "can't run here" | 4 | 4 |
 | `python` (40) | stopped: `SyntaxError` | 6 | 0 |
 | `python` (40) | stopped: `NameError` | 3 | 2 |
 | `python3` (15) | finished | 5 | 5 |
-| `python3` (15) | class "cannot run here" | 4 | 4 |
+| `python3` (15) | class "can't run here" | 4 | 4 |
 | `python3` (15) | stopped: `SyntaxError` | 4 | 4 |
 | `python3` (15) | stopped: `NameError` | 1 | 1 |
 | `python3` (15) | stopped: `NotImplementedError` (`base64`) | 1 | 1 |
@@ -414,9 +414,9 @@ fork 14, the old rule (stock unless the scan names a fork-only construct) 14, th
 - **turtle-handlers** (turtle-handlers): either engine finished it, so the Runner uses the default for the lesson type (fork for `python`, stock for `python3`). turtle-handlers: both engines finished normally, so the default for the lesson type decides. Engine_Table rows: turtle-handlers/stock: finished normally; turtle-handlers/fork: finished normally.
 - **emoji-print** (emoji-literal): Runner uses the **stock** engine. emoji-print: both engines finished, but only the stock engine printed the expected text. In a string literal that has both non-ASCII characters and a backslash escape the fork printed mis-decoded bytes (café as cafÃ©); without the escape it printed them correctly. The scan flags every non-ASCII literal, which is wider than that measurement. Under a Python 2 flag the fork failed outright (SyntaxError). Engine_Table rows: emoji-print/stock: finished normally; emoji-print/fork: finished with a failure: OutputMismatch: printed "party ð time, cafÃ© \\ â\n" instead of the expected text.
 - **fstring-print** (fstring-literal): Runner uses the **stock** engine. fstring-print: stock printed the expected text; the fork stopped with SyntaxError: bad input. Engine_Table rows: fstring-print/stock: finished normally; fstring-print/fork: finished with a failure: SyntaxError: bad input.
-- **turtle-color-variables** (turtle-color-variable-form): Runner uses the **fork** engine. turtle-color-variables (integers through variables, in a sibling module): stock failed (ValueError: bad color sequence), fork finished. The line scan cannot see this form, so for type python the fork is the default. Engine_Table rows: turtle-color-variables/stock: finished with a failure: ValueError: bad color sequence; turtle-color-variables/fork: finished normally.
-- **turtle-color-tuple-variable** (turtle-color-tuple-variable): Runner uses the **fork** engine. turtle-color-tuple-variable (a tuple variable passed to color): stock failed (ValueError: bad color sequence), fork finished. The line scan cannot see this form either. Engine_Table rows: turtle-color-tuple-variable/stock: finished with a failure: ValueError: bad color sequence; turtle-color-tuple-variable/fork: finished normally.
-- **processing-loadimage** (loadimage-asset): Runner uses the **fork** engine. processing-loadimage: stock cannot run the processing module (ExternalError); the fork ran it and loaded the archived image once archived image mode was on. Engine_Table rows: processing-loadimage/stock: finished with a failure: ExternalError: TypeError: Cannot set properties of undefined (setting 'logger'); processing-loadimage/fork: finished with a failure: IOError: [Errno 2] No such file or directory: 'badge.png'.
+- **turtle-color-variables** (turtle-color-variable-form): Runner uses the **fork** engine. turtle-color-variables (integers through variables, in a sibling module): stock failed (ValueError: bad color sequence), fork finished. The line scan can't see this form, so for type python the fork is the default. Engine_Table rows: turtle-color-variables/stock: finished with a failure: ValueError: bad color sequence; turtle-color-variables/fork: finished normally.
+- **turtle-color-tuple-variable** (turtle-color-tuple-variable): Runner uses the **fork** engine. turtle-color-tuple-variable (a tuple variable passed to color): stock failed (ValueError: bad color sequence), fork finished. The line scan can't see this form either. Engine_Table rows: turtle-color-tuple-variable/stock: finished with a failure: ValueError: bad color sequence; turtle-color-tuple-variable/fork: finished normally.
+- **processing-loadimage** (loadimage-asset): Runner uses the **fork** engine. processing-loadimage: stock can't run the processing module (ExternalError); the fork ran it and loaded the archived image once archived image mode was on. Engine_Table rows: processing-loadimage/stock: finished with a failure: ExternalError: TypeError: Cannot set properties of undefined (setting 'logger'); processing-loadimage/fork: finished with a failure: IOError: [Errno 2] No such file or directory: 'badge.png'.
 - **sensehat-basic** (sense-hat-module): either engine finished it, so the Runner uses the default for the lesson type (fork for `python`, stock for `python3`). sensehat-basic: neither engine's own sense_hat ran in the Runner's configuration (stock ImportError, fork ExternalError); the Runner's emulator is registered with either engine and the Runner row finished normally under both. Engine_Table rows: sensehat-basic/stock: finished with a failure: ImportError: No module named sense_hat; sensehat-basic/fork: finished with a failure: ExternalError: TypeError: Cannot read properties of undefined (reading 'tp$name').
 - **print-statement** (print-statement): either engine finished it, so the Runner uses the default for the lesson type (fork for `python`, stock for `python3`). print-statement: both engines finished it under the language rules the Runner applies (a print statement with a format operator and one with two items), so the default for the lesson type decides. Engine_Table rows: print-statement/stock: finished normally; print-statement/fork: finished normally.
 - **raw-input** (raw-input): either engine finished it, so the Runner uses the default for the lesson type (fork for `python`, stock for `python3`). raw-input: both engines finished it under the language rules the Runner applies (raw_input() into a variable), so the default for the lesson type decides. Engine_Table rows: raw-input/stock: finished normally; raw-input/fork: finished normally.
@@ -442,7 +442,7 @@ Runner pick it. Written by `npm run verify:runtime`.
 | no third-party requests by default | stock | passed |
 | open() of a lesson file | stock | passed |
 | input() prompting | stock | passed |
-| Stop within 2000 ms (measured 203 ms) | stock | passed |
+| Stop within 2000 ms (measured 202 ms) | stock | passed |
 | imports between lesson files | fork | passed |
 | runner uses the fork engine (Trinket's Skulpt fork 0.11.1.34 (skulpt-dist)) | fork | passed |
 | sandbox attribute is allow-scripts only | fork | passed |
@@ -450,7 +450,7 @@ Runner pick it. Written by `npm run verify:runtime`.
 | no third-party requests by default | fork | passed |
 | open() of a lesson file | fork | passed |
 | input() prompting | fork | passed |
-| Stop within 2000 ms (measured 203 ms) | fork | passed |
+| Stop within 2000 ms (measured 202 ms) | fork | passed |
 | processing: canvas created inside the sandboxed Runner | fork | passed |
 | processing: Stop ends the draw loop within 2000 ms (measured 2 ms) | fork | passed |
 | archived images: mode starts off and no request goes to web.archive.org or an asset address | fork | passed |
@@ -473,7 +473,7 @@ Runner pick it. Written by `npm run verify:runtime`.
 | 21 assets: the program starts only after every image has settled, and finishes | fork | passed |
 | 21 assets: it took a few seconds, not one request after the other (21 x 250 ms in series would be 5.25 s) | fork | passed |
 | runner page: no Content Security Policy violation for a turtle lesson with archived images | fork | passed |
-| an image that never answers is given up after its time (waited 45089 ms, between 44 and 52 s), the other 20 load, the program runs | fork | passed |
+| an image that never answers is given up after its time (waited 45087 ms, between 44 and 52 s), the other 20 load, the program runs | fork | passed |
 | an image that never answers is named as not loaded in the asset list, the summary line and the output | fork | passed |
 | 21 assets that all fail: after 3 assets the question names the rest and no request is made for a new asset while it is open | fork | passed |
 | 21 assets that all fail, skip: no request for the skipped assets, the program starts, and they are reported as skipped | fork | passed |
@@ -786,7 +786,7 @@ available to run there.
 - **runs with notes**: the lesson has assets, imports `sense_hat` (emulated), contains a
   construct recorded as running with a difference, or has language `python3` (the note says
   its fidelity in a browser runtime is unknown). Each reason is listed.
-- **cannot run here**: the lesson imports a module neither engine provides (the measured list
+- **can't run here**: the lesson imports a module neither engine provides (the measured list
   `SKULPT_MISSING_MODULES`, probed with `import <name>` under both engines: for example `json`,
   `os`, `numpy`, `socket`), uses a construct the chosen engine is recorded as rejecting, has a
   type other than `python`/`python3`, or imports `processing` when the Processing canvas
@@ -805,9 +805,9 @@ the program). It doesn't show that a lesson prints what it printed on Trinket.
 
 ## What still fails or isn't verified
 
-- **No fixture is classified `cannot run here`.** The sixteen Fidelity_Fixtures all run, so the
+- **No fixture is classified `can't run here`.** The sixteen Fidelity_Fixtures all run, so the
   agreement test checks the `runs here` and `runs with notes` branches against browser results. The
-  `cannot run here` branch is checked by property and unit tests, and by the raw engine probes
+  `can't run here` branch is checked by property and unit tests, and by the raw engine probes
   for the missing-module list, not by a browser run of the Runner.
 - **The agreement check covers sixteen original lessons.** It says nothing about the rate at which
   real lessons run. The outside check (seven lessons of type `python`, 2, 4, 5, then 6 finished

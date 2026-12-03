@@ -415,7 +415,7 @@ Trinket's own emulator (confirmed by the Raspberry Pi Foundation's own documenta
 `COMPONENTS.md` names `trinketapp/processing.sk` as the component providing `processing` support on `/embed/python`, i.e. a Skulpt-level Python module (not a DOM graphics library) that itself expects a `<canvas>` element. The Runner therefore has two possible outcomes per lesson, decided once per run, not guessed from the module name alone:
 
 1. **Supported path**: `runner.html`'s sandbox creates a dedicated `<canvas>` (the `Processing_Canvas`) before Skulpt starts, and — only if the Fork_Engine or an equivalent `.sk` Processing module is adopted per the Engine_Table — passes that canvas to the module exactly as the vendored `processing.sk` expects it to be supplied, so `size`, `frameRate`, `run`, `setup`, `draw` and the mouse handlers drive drawing on it. The Stop control reuses the existing iframe-reload mechanism (same 2-second bound as any other running program, Req 18.3), which also tears down any running Processing draw loop because the whole browsing context reloads.
-2. **Unsupported path**: if the Processing_Canvas cannot be created in the sandbox, or no engine in the Engine_Choice provides the `processing` module (the outside check's own `Processing module: Canvas element not specified` failure on the Stock_Engine is exactly this case today, absent further vendoring), the Lesson is classified `cannot run here` by the same `Fidelity_Classifier` rules used for any other unsupported construct (see "Classifier rules" below), naming `processing` and citing the Engine_Table's measured cause rather than inventing a new error message.
+2. **Unsupported path**: if the Processing_Canvas cannot be created in the sandbox, or no engine in the Engine_Choice provides the `processing` module (the outside check's own `Processing module: Canvas element not specified` failure on the Stock_Engine is exactly this case today, absent further vendoring), the Lesson is classified `can't run here` by the same `Fidelity_Classifier` rules used for any other unsupported construct (see "Classifier rules" below), naming `processing` and citing the Engine_Table's measured cause rather than inventing a new error message.
 
 Both outcomes are recorded as one more Engine_Table row (Req 18.6) so the choice between them is traceable to measurement rather than to this design document's assumption.
 
@@ -500,7 +500,7 @@ export function buildRunnerCsp(dev = false): string {
 `classifyFidelity` (existing, in `core/src/fidelity.ts`) is extended from a `TypeSegment`-only function to one that also looks at the Lesson body, becoming the `Fidelity_Classifier`:
 
 ```ts
-export type FidelityClass = "runs" | "runs with notes" | "cannot run here";
+export type FidelityClass = "runs" | "runs with notes" | "can't run here";
 
 export function classifyLessonFidelity(
   lesson: Lesson,
@@ -512,13 +512,13 @@ export function classifyLessonFidelity(
 Rules (Req 17.2-17.6, 20.1-20.6 — the two requirements describe the same function, so one rule set satisfies both):
 - No unsupported construct, no missing module, no assets, language is `python`: `runs`.
 - Has assets, or imports an emulated module (`sense_hat`), or contains a construct the Engine_Table records as "runs with a difference" under the selected engine: `runs with notes`, one note per reason.
-- Imports a module, or uses a construct, that no engine in the Engine_Choice runs (per `SKULPT_MISSING_MODULES` or the Engine_Table): `cannot run here`, naming the module/construct.
-- Contains a non-ASCII string literal and the selected engine's Engine_Table row records it as rejected: `cannot run here`, naming the construct.
+- Imports a module, or uses a construct, that no engine in the Engine_Choice runs (per `SKULPT_MISSING_MODULES` or the Engine_Table): `can't run here`, naming the module/construct.
+- Contains a non-ASCII string literal and the selected engine's Engine_Table row records it as rejected: `can't run here`, naming the construct.
 - Language is `python3`: capped at `runs with notes` regardless of the above, with the existing Req 6.3 "fidelity is unknown" note always included.
 
 This is a strict superset of the existing `classifyFidelity`; `classifyFidelity` becomes a thin wrapper kept for callers that only have a type segment and no lesson body yet (e.g., before extraction).
 
-**Agreement with the browser.** `tests/core/fidelity-agreement.test.ts` is not a property test: it iterates the fixed, finite Fidelity_Fixture list, looks up each fixture's Observed_Result from the Engine_Table data `docs/runtime-fidelity.md` records (loaded as a small typed JSON/TS table alongside the doc, not re-parsed from prose), computes `classifyLessonFidelity` on the fixture's own source, and asserts agreement under the rule Req 20.8 states (`runs`/`runs with notes` agrees only with "finished normally"; `cannot run here` agrees only with "finished with a failure"). A fixture with no recorded Observed_Result fails the test rather than being skipped (Req 20.9). This is deliberately not PBT: the Observed_Result values are measured facts about specific fixtures in a real browser, not a space to generate over.
+**Agreement with the browser.** `tests/core/fidelity-agreement.test.ts` is not a property test: it iterates the fixed, finite Fidelity_Fixture list, looks up each fixture's Observed_Result from the Engine_Table data `docs/runtime-fidelity.md` records (loaded as a small typed JSON/TS table alongside the doc, not re-parsed from prose), computes `classifyLessonFidelity` on the fixture's own source, and asserts agreement under the rule Req 20.8 states (`runs`/`runs with notes` agrees only with "finished normally"; `can't run here` agrees only with "finished with a failure"). A fixture with no recorded Observed_Result fails the test rather than being skipped (Req 20.9). This is deliberately not PBT: the Observed_Result values are measured facts about specific fixtures in a real browser, not a space to generate over.
 
 ### `docs/runtime-fidelity.md`
 
@@ -602,7 +602,7 @@ Gutter: the gutter is a flex item of the same row as the scroller, so it grew to
 
 ### Exact states (Req 34)
 
-`FidelityClass` becomes `"runs here" | "runs with notes" | "cannot run here"`. `BatchRow` gains `fidelityClass?` and `identity?: "matched" | "unverified"`. `buildBatchReport` returns `readCount` (extracted rows), `classCounts`, `totalCount` and `summaryText` "R of T read from a capture (a runs here, b runs with notes, c cannot run here)". The python3 type sentence is shown once: `typeTextFor(verdict, typeNote)` returns "" when the verdict's notes already contain it. The batch table sets `data-label` on each cell; below 40 rem the CSS shows rows as blocks.
+`FidelityClass` becomes `"runs here" | "runs with notes" | "can't run here"`. `BatchRow` gains `fidelityClass?` and `identity?: "matched" | "unverified"`. `buildBatchReport` returns `readCount` (extracted rows), `classCounts`, `totalCount` and `summaryText` "R of T read from a capture (a runs here, b runs with notes, c can't run here)". The python3 type sentence is shown once: `typeTextFor(verdict, typeNote)` returns "" when the verdict's notes already contain it. The batch table sets `data-label` on each cell; below 40 rem the CSS shows rows as blocks.
 
 ### Identity (Req 35)
 
@@ -853,7 +853,7 @@ For any list of strings, `htmlFramePolicy` names only those that are `http` or `
 **Validates: Requirements 49.5, 49.11**
 
 ### Property 29: The classifier and the assembler agree
-For any lesson of type `html`, the class is `cannot run here` exactly when the lesson has no non-empty `.html` file, and `runs here` exactly when the assembly reports no assets, hosts, missing files or links out.
+For any lesson of type `html`, the class is `can't run here` exactly when the lesson has no non-empty `.html` file, and `runs here` exactly when the assembly reports no assets, hosts, missing files or links out.
 
 **Validates: Requirements 49.8**
 
@@ -869,7 +869,7 @@ Reviewed all properties above for redundancy before finalizing:
 - Requirements 17 and 20 describe the same `Fidelity_Classifier` function from two angles (17 frames it around Sense HAT/assets/emulated modules, 20 frames it around the browser-agreement check); their shared "exactly one class," "never throws" and "idempotent" criteria (17.1/20.1-20.6, 17.10/20.10, 17.11/20.11) were merged into one property (Property 23) with one generator branch per classification rule, rather than duplicated across two properties.
 - Req 19.1 (asset url returned by the extractor) was not given a standalone property: it is an added field on the existing extraction round-trip generators (Property 10), the same way Req 4.12's asset *names* already are, since "the url round-trips through extraction" is exactly what that property already checks once the generator produces `assetReferences`.
 - Req 7.11 and 19.15 (fragment round trip including the new optional fields) were written as one property (Property 22) that extends Property 13's existing scope rather than restating Property 13's Unicode generators; Property 22 only needs to vary `assetReferences`/`archivedImageMode`, since string-field Unicode coverage is already Property 13's job.
-- Req 18.4 and 18.5 (classify `processing` as `cannot run here` when the canvas or the module is unavailable) were not given a standalone property: they are one more generator branch of the classifier rules property (Property 23) — "a construct/module no engine runs" already covers `processing` without a separate statement.
+- Req 18.4 and 18.5 (classify `processing` as `can't run here` when the canvas or the module is unavailable) were not given a standalone property: they are one more generator branch of the classifier rules property (Property 23) — "a construct/module no engine runs" already covers `processing` without a separate statement.
 - Requirement 20's criteria 7-9 (the fixed-fixture agreement test) were deliberately left out of the property list: they compare a pure function's output against externally measured, non-generated Observed_Result data for a small fixed fixture set, which is an agreement test over fixed data, not a property over generated input (see "Classifier rules and the classifier-vs-browser agreement test" above).
 
 ## Revision: the proxy as a build input, Sense HAT coverage, the board, a whole worksheet (Requirements 52-57)
@@ -913,6 +913,28 @@ For any string, `validateProxyUrl` accepts exactly the `https` URLs without cred
 What the code shows about visitors: `worker.ts` passes `CF-Connecting-IP` to the in-memory limiter as the bucket key; the limiter holds `{start, count}` per key in a `Map` and drops expired keys when the map passes 10,000 entries; nothing writes the key to storage and neither file logs. The cache key is the capture URL. The `User-Agent` sent to the archive names the project and `CONTACT_URL` and holds nothing of the caller. The code can't speak for Cloudflare's platform logs or analytics. The deployed Worker answers `Access-Control-Allow-Origin: *`, so `ALLOW_ORIGIN` isn't set on it (an observation of the response, 3 December 2026, not something the source shows).
 
 `scripts/build-docs.ts` also writes `<!-- live-url -->` blocks in `docs/submission.md` (`liveUrlLine` already exists for the README). `tests/e2e/verify-deployed-proxy.ts` builds with the constant, serves `dist/` with the real index, draws 14 `python` entries from it with a seeded generator, pastes their original addresses, presses "Recover all" and records `page.on("request")` for every request outside the page's origin and its response status; then it sends two direct requests (an address outside the archive, an `im_` address). Output is counts and statuses.
+
+## Revision: a first screen that performs a recovery (Requirements 26, 59, 60, 61)
+
+**Where the generalization came from.** The first brief stated "most dead embeds cannot be recovered" from one sample of 60 IDs. The sentence went into `product.md`, then Requirement 26 and the Context, then the first screen, and `tests/app/readme.test.ts` and `verify-app.ts` required it. Requirement 26 now says the page reports each embed's own state and states no rate; the sample stays in the README's measured section as one observation with its scope.
+
+**First run.** `app/src/ui/first-run.ts` mounts the primary action and the "Paste your own embeds" control into the first screen. The paste box and the type counts move into `#own-embeds` and "What this page can bring back", both closed until asked for. On press the module builds a Markdown document from `core/src/worksheet-sample.ts` (14 embed addresses; the attribution is shown next to it, not inside lesson text), runs the page's own lookup on it, and drives the existing Worksheet component (`mountWorksheet`) in a mode with no "Recover all" button: its queue (one request in flight, 2 s pause) fetches through the Proxy_Adapter. `recoverOne` also returns the lesson it read; the module gets it through the `onRead` option and opens the first one in the first-screen frame through the lesson workspace (`place` option: the frame and slot that the demonstration already uses, but with real provenance). Rows of the worksheet list become frames: dead, found (capture date), fetching, read (a button that opens it), failed with the reason. The output (block and rewritten document) is mounted by `outputMount` below the lesson.
+
+**Fallback.** `recoverOne` for the first item returning `ok: false`, or a build with no proxy, aborts the queue, hides the frames, starts the bundled demonstration (`mountDemo`'s `start`) and writes one sentence naming which one is showing and why. "Try the real worksheet again" restarts. A later failure only marks its own frame.
+
+**How it came back.** `core/src/recovery-facts.ts` returns `{capture: Row[], rerun: Row[]}` from the entry, the lesson, `classifyLessonFidelity`, `chooseEngine`, `languageRulesFor` and the fragment length. The engine reason is the first sentence of the deciding `ENGINE_CHOICE` entry, or for a type default the type's measured reason. `lesson.ts` renders it as a two-group `<dl>` before the provenance block. No new data: every row is read from a module that already decides it.
+
+**Two engines.** `app/src/ui/engine-compare.ts` loads one lesson's fragment into two runner frames, `runner.html?engine=stock` and `runner.html?engine=fork` (the runner's existing switch), starts both and writes each frame's reported state; the check reads each frame's output pane. It is offered for lesson `89715091e4` only, which the audit of the 14 lessons showed to end differently on the two engines (Requirement 60.5). The orientation lesson stays the demonstration of work done after the find.
+
+**Measurement.** `tests/e2e/verify-first-run.ts` counts visible words in the viewport (text nodes whose box intersects it, excluding hidden elements), counts actions, and times load to a running recovered lesson (the lesson frame reports `running`). `tests/app/wording.test.ts` reads `dist/index.html` besides the source page, and the check applies `checkWording` to the visible text it read.
+
+**Wording.** `checkWording` takes `{ strict: true }`: zero of the extended list of uncontracted negatives. The test uses it for the page, README, submission, usage write-up and UI strings, and the old allowance of 2 for the other documents.
+
+### Property 33: The recovery card is built for any lesson shape
+
+For any type string, any list of files and any fragment length, `describeRecovery` never throws, returns at least the capture date and the files read for stage one and at least one row for stage two, and every row has a label and a text.
+
+**Validates: Requirements 60.1, 60.2**
 
 ## Error Handling
 

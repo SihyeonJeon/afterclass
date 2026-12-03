@@ -25,6 +25,8 @@ import {
   type Platform,
 } from "../../../core/src/capture-input";
 import { decodeSavedPage, type Container } from "../../../core/src/saved-page";
+import { describeRecovery } from "../../../core/src/recovery-facts";
+import { renderHowItCameBack } from "./how-it-came-back";
 import { extractLesson } from "../../../core/src/extract";
 import { checkIdentity, describePageIdentity, pageOwnId, type IdentityVerdict } from "../../../core/src/identity";
 import {
@@ -74,7 +76,7 @@ export function describeExtractionError(error: ExtractionError): string {
         "Open the capture link above exactly as given, including everything after the question mark, and copy that page."
       );
     case "malformed-json":
-      return "The lesson data in that text could not be read because it isn't valid JSON (error: malformed JSON). The copy may have been changed when it was saved.";
+      return "The lesson data in that text couldn't be read because it isn't valid JSON (error: malformed JSON). The copy may have been changed when it was saved.";
     case "invalid-shape": {
       const where = error.field !== undefined ? ` The problem is with the field "${error.field}".` : "";
       return `The lesson data was found, but it doesn't have the expected shape (error: invalid shape).${where}`;
@@ -97,7 +99,7 @@ export function describeUnmatched(selectedId: string, page: Pick<Lesson, "shortC
   const has = describePageIdentity(page);
   const key = selectedId.length === 24 ? "id" : "shortCode";
   return (
-    `This page could not be matched to ${selectedId}: it has no ${key} to compare${has !== "" ? ` (it has ${has})` : ""}. ` +
+    `This page couldn't be matched to ${selectedId}: it has no ${key} to compare${has !== "" ? ` (it has ${has})` : ""}. ` +
     "It may be the right lesson or a different one. Use it only if you opened the capture link for this embed yourself."
   );
 }
@@ -106,13 +108,13 @@ export function describeUnmatched(selectedId: string, page: Pick<Lesson, "shortC
 export function describeFetchError(error: CaptureFetchError): string {
   switch (error.kind) {
     case "timeout":
-      return "The proxy did not answer in time.";
+      return "The proxy didn't answer in time.";
     case "not-found":
       return "The archive has no copy at that address.";
     case "proxy-rejected":
       return "The proxy refused the request.";
     case "network-error":
-      return "The proxy could not be reached.";
+      return "The proxy couldn't be reached.";
   }
 }
 
@@ -169,7 +171,7 @@ export function fidelityElements(doc: Document, v: LessonFidelity, typeText: str
   const head = doc.createElement("p");
   head.className = "fidelity-note";
   head.textContent =
-    v.fidelityClass === "cannot run here"
+    v.fidelityClass === "can't run here"
       ? `Fidelity class: ${v.fidelityClass}. ${cannotRunMessage(v)}`
       : v.runner === "html"
         ? `Fidelity class: ${v.fidelityClass}. Runner: a sandboxed frame for web pages. Nothing is requested unless each request is allowed.`
@@ -179,7 +181,7 @@ export function fidelityElements(doc: Document, v: LessonFidelity, typeText: str
   const caveat = doc.createElement("p");
   caveat.className = "hint";
   const once = typeTextFor(v, typeText);
-  caveat.textContent = v.fidelityClass === "cannot run here" ? once : `${once} ${FIXTURE_CAVEAT}`.trim();
+  caveat.textContent = v.fidelityClass === "can't run here" ? once : `${once} ${FIXTURE_CAVEAT}`.trim();
   out.push(caveat);
   return out;
 }
@@ -284,6 +286,12 @@ export interface LessonWorkspaceOptions {
    * is reported. The demonstration never offers the manual steps or an archive link.
    */
   demo?: DemoHooks;
+  /**
+   * A frame on the page, and the slot in it, where a lesson of this workspace runs instead of in
+   * its own panel (the first screen's frame). Unlike `demo`, the lesson is a real recovery:
+   * provenance, notices and the manual steps are the ordinary ones.
+   */
+  place?: { frame: HTMLElement; slot: HTMLElement };
   /**
    * Called when the visitor chooses to treat a page that is for another lesson as its own entry
    * (Req 35.4). The page (not its text) is passed. The host looks the page's ID up and, when it is
@@ -406,6 +414,7 @@ function bookmarkletDetails(doc: Document): HTMLElement {
 export function createLessonWorkspace(options: LessonWorkspaceOptions): LessonWorkspace {
   const { mount, state } = options;
   const demo = options.demo;
+  const place = options.place;
   const doc = mount.ownerDocument;
   const proxy = "proxy" in options ? options.proxy : proxyAdapterFromConfig(PROXY_URL);
   const panels = new Map<string, Panel>();
@@ -422,7 +431,7 @@ export function createLessonWorkspace(options: LessonWorkspaceOptions): LessonWo
   const body = el(doc, "div");
   mount.append(body);
 
-  function createPanel(result: LookupResult, entry: IndexEntry): Panel {
+  function createPanel(result: LookupResult, entry: IndexEntry, lessonGiven = false): Panel {
     const key = referenceKey(result.reference);
     const ref = result.reference;
     let disposed = false;
@@ -469,7 +478,7 @@ export function createLessonWorkspace(options: LessonWorkspaceOptions): LessonWo
       a.addEventListener("click", markOpened);
       a.addEventListener("auxclick", markOpened);
     } else {
-      linkPara.textContent = "The capture address could not be built from the index entry.";
+      linkPara.textContent = "The capture address couldn't be built from the index entry.";
     }
     const adapterLine = el(doc, "p", "hint");
     adapterLine.id = `${headingId}-adapter`;
@@ -586,6 +595,21 @@ export function createLessonWorkspace(options: LessonWorkspaceOptions): LessonWo
 
       const typeNote = classifyFidelity(entry.type);
       const verdict = classifyLessonFidelity(lesson, { type: entry.type });
+      const prov0 = buildProvenance(entry, lesson);
+      resultBox.append(
+        renderHowItCameBack(
+          doc,
+          describeRecovery({
+            type: entry.type,
+            captureDate: prov0.captureDate,
+            captureAddress: prov0.captureUrl,
+            files: lesson.files,
+            fragmentLength: fragment.length,
+            demo: demo !== undefined,
+          }),
+          headingId,
+        ),
+      );
       resultBox.append(...fidelityElements(doc, verdict, typeNote.text));
 
       const avail = runnerAvailability(fragment);
@@ -594,12 +618,13 @@ export function createLessonWorkspace(options: LessonWorkspaceOptions): LessonWo
         resultBox.append(readOnlyFiles(doc, lesson), filesDownload(doc, payload));
       } else if (avail.show) {
         // The demonstration runs in the dead frame of the first screen; a real lesson gets its own frame.
-        const runnerMount = demo !== undefined ? demo.slot : el(doc, "div", "runner-mount frame");
-        const frameEl = demo !== undefined ? demo.frame : runnerMount;
+        const placed = demo !== undefined ? { frame: demo.frame, slot: demo.slot } : place;
+        const runnerMount = placed !== undefined ? placed.slot : el(doc, "div", "runner-mount frame");
+        const frameEl = placed !== undefined ? placed.frame : runnerMount;
         frameEl.dataset.state = "dead";
         const runnerStatus = el(doc, "p", "hint");
         runnerStatus.setAttribute("role", "status");
-        if (demo !== undefined) resultBox.append(runnerStatus);
+        if (placed !== undefined) resultBox.append(runnerStatus);
         else resultBox.append(runnerMount, runnerStatus);
         runnerHost?.destroy();
         runnerHost = createRunnerHost({
@@ -610,6 +635,7 @@ export function createLessonWorkspace(options: LessonWorkspaceOptions): LessonWo
             runnerStatus.textContent = detail !== undefined && detail !== "" ? `Runner: ${s}. ${detail}` : `Runner: ${s}.`;
             // The frame is dead until the lesson has been handed to the Runner, then lit (Req 30.9).
             if (s === "loaded" || s === "running" || s === "finished") frameEl.dataset.state = "lit";
+            if (demo === undefined && place !== undefined && s === "loaded") runnerHost?.run();
             if (demo !== undefined) {
               if (s === "loaded") {
                 demo.onStage("run", "working", "The lesson is loaded. Running it now.");
@@ -617,7 +643,7 @@ export function createLessonWorkspace(options: LessonWorkspaceOptions): LessonWo
               } else if (s === "running") demo.onStage("run", "working", "Running.");
               else if (s === "finished") demo.onStage("run", "done", "The drawing is finished.");
               else if (s === "error") demo.onStage("run", "failed", detail ?? "The program stopped with an error.");
-              else if (s === "damaged") demo.onStage("run", "failed", "The runner could not read the lesson.");
+              else if (s === "damaged") demo.onStage("run", "failed", "The runner couldn't read the lesson.");
             }
           },
         });
@@ -670,7 +696,7 @@ export function createLessonWorkspace(options: LessonWorkspaceOptions): LessonWo
         "Identity check",
         identity === "matched"
           ? `The page's ${ref.trinketId.length === 24 ? "id" : "shortCode"} equals ${ref.trinketId}.`
-          : "Not verified. You chose to use a page that could not be matched to this embed.",
+          : "Not verified. You chose to use a page that couldn't be matched to this embed.",
       );
       if (prov.captureUrl !== undefined) {
         const a = el(doc, "a", undefined, "View the capture on web.archive.org");
@@ -778,7 +804,7 @@ export function createLessonWorkspace(options: LessonWorkspaceOptions): LessonWo
       box.append(buttons, el(doc, "p", "hint", "Or paste or drop a different capture in the box above."));
       resultBox.append(box);
       announce(msg.textContent ?? "");
-      manualStages.set("paste", "failed", verdict.kind === "mismatch" ? "The page is for another lesson." : "The page could not be matched to this embed.");
+      manualStages.set("paste", "failed", verdict.kind === "mismatch" ? "The page is for another lesson." : "The page couldn't be matched to this embed.");
     }
 
     /** The identity check, then the lesson (Req 35.2 to 35.5). */
@@ -848,7 +874,7 @@ export function createLessonWorkspace(options: LessonWorkspaceOptions): LessonWo
         return;
       }
       if (demo !== undefined) {
-        const why = `The bundled capture could not be read (${r.error.message}).`;
+        const why = `The bundled capture couldn't be read (${r.error.message}).`;
         demo.onStage("capture", "failed", why);
         adapterStatus.textContent = why;
         announce(why);
@@ -881,8 +907,12 @@ export function createLessonWorkspace(options: LessonWorkspaceOptions): LessonWo
       root.remove();
     }
 
-    if (demo !== undefined) closeBtn.hidden = true;
-    if (proxy !== undefined) void startProxy();
+    if (demo !== undefined || place !== undefined) closeBtn.hidden = true;
+    // A page that was already read needs neither the proxy nor the manual steps.
+    // On the first screen the capture address is on the card and in "Where this came from"; the open-it-yourself steps are not needed.
+    if (lessonGiven && place !== undefined) captureBox.hidden = true;
+    if (lessonGiven) setAdapterLine(proxy === undefined ? "manual" : "proxy", "The lesson was read already.");
+    else if (proxy !== undefined) void startProxy();
     else startManual();
 
     return { root, heading, destroy, handleLesson };
@@ -899,11 +929,11 @@ export function createLessonWorkspace(options: LessonWorkspaceOptions): LessonWo
         if (init?.lesson !== undefined) existing.handleLesson(init.lesson);
         return;
       }
-      const panel = createPanel(result, result.entry);
+      const panel = createPanel(result, result.entry, init?.lesson !== undefined);
       panels.set(key, panel);
       body.append(panel.root);
       // The demonstration's frame is the thing to look at; the heading is below it, so do not scroll to it.
-      panel.heading.focus({ preventScroll: demo !== undefined });
+      panel.heading.focus({ preventScroll: demo !== undefined || place !== undefined });
       if (init?.lesson !== undefined) panel.handleLesson(init.lesson);
       announce(`Opened lesson ${result.reference.trinketId}.`);
     },

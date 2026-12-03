@@ -22,6 +22,7 @@ import { encodeFragment, type FragmentPayload } from "../../core/src/fragment";
 import { FILES_ONLY_FIXTURES, HTML_FIXTURES, DECOY_TOKEN, BLOG_HOST, VIDEO_HOST, typeFixture, type TypeFixture } from "../fixtures/types";
 import { assembleHtml, htmlFramePolicy } from "../../core/src/html-lesson";
 import { ROOT, serveDist, type DistServer } from "./serve-dist";
+import { openPaste } from "./open-paste";
 
 interface Result {
   group: string;
@@ -188,7 +189,7 @@ async function htmlShapesOff(browser: Browser, origin: string, decoy: Decoy): Pr
           check(`${fx.name}: both hosts are listed, each with its own control, off`, hosts.includes(BLOG_HOST) && hosts.includes(VIDEO_HOST) && (await s.page.locator("#hosts-list input:checked").count()) === 0, hosts);
           check(`${fx.name}: the link out is inert`, (await s.frame.locator("a[data-afterclass-link]").count()) === 1 && (await s.frame.locator('a[href^="https://news"]').count()) === 0);
           await s.frame.locator("a[data-afterclass-link]").click();
-          await s.page.locator("#frame-note").filter({ hasText: "was not followed" }).waitFor({ timeout: TIMEOUT });
+          await s.page.locator("#frame-note").filter({ hasText: "wasn't followed" }).waitFor({ timeout: TIMEOUT });
           check(`${fx.name}: clicking it says the link was not followed`, true);
           break;
         }
@@ -210,7 +211,7 @@ async function htmlShapesOff(browser: Browser, origin: string, decoy: Decoy): Pr
           break;
         }
         case "html-no-page":
-          check(`${fx.name}: class cannot run here, no Refresh, no frame`, fidelity.includes("cannot run here") && !(await s.page.locator("#refresh").isVisible()) && (await s.page.locator("iframe").count()) === 0, fidelity.slice(0, 100));
+          check(`${fx.name}: class can't run here, no Refresh, no frame`, fidelity.includes("can't run here") && !(await s.page.locator("#refresh").isVisible()) && (await s.page.locator("iframe").count()) === 0, fidelity.slice(0, 100));
           break;
       }
       check(`${fx.name}: no request left the app's origin`, s.leaked.length === 0, s.leaked.join(", "));
@@ -366,6 +367,7 @@ async function wholeFlow(browser: Browser, origin: string, decoy: Decoy): Promis
     const fx = typeFixture("html-external");
     const s = await newSession(browser, origin, decoy);
     await s.page.goto(`${origin}/`);
+    await openPaste(s.page);
     await s.page.locator("#paste-input").fill(`Intro\n<iframe src="${fx.originalUrl}"></iframe>\nMore`);
     await s.page.locator("#paste-submit").click();
     const row = s.page.locator(".result-row").first();
@@ -424,6 +426,7 @@ async function longHtml(browser: Browser, origin: string, decoy: Decoy): Promise
     const capture = wrapLessonInCapturePage(lesson, { timestamp: fx.timestamp, originalUrl: fx.originalUrl });
     const s = await newSession(browser, origin, decoy);
     await s.page.goto(`${origin}/`);
+    await openPaste(s.page);
     await s.page.locator("#paste-input").fill(`<iframe src="${fx.originalUrl}"></iframe>`);
     await s.page.locator("#paste-submit").click();
     await s.page.locator(".result-row").first().getByRole("button", { name: /Recover this lesson/ }).click();
@@ -471,6 +474,7 @@ async function filesOnly(browser: Browser, origin: string, decoy: Decoy): Promis
     await step(fx.name, async () => {
       const s = await newSession(browser, origin, decoy);
       await s.page.goto(`${origin}/`);
+      await openPaste(s.page);
       await s.page.locator("#paste-input").fill(`<iframe src="${fx.originalUrl}"></iframe>`);
       await s.page.locator("#paste-submit").click();
       const row = s.page.locator(".result-row").first();
@@ -488,7 +492,7 @@ async function filesOnly(browser: Browser, origin: string, decoy: Decoy): Promis
       await s.page.locator(".lesson-panel").getByText(/Lesson found:/).waitFor({ timeout: TIMEOUT });
       const panel = s.page.locator(".lesson-panel");
       const text = (await panel.textContent()) ?? "";
-      check(`${fx.type}: the class is cannot run here and the cause is the type`, text.includes("Fidelity class: cannot run here") && text.includes(`type ${fx.type}`), text.slice(0, 220));
+      check(`${fx.type}: the class is can't run here and the cause is the type`, text.includes("Fidelity class: can't run here") && text.includes(`type ${fx.type}`), text.slice(0, 220));
       check(`${fx.type}: it says the type isn't run here`, text.includes("isn't run here"));
       const files = await panel.locator("pre.readonly-file").allTextContents();
       check(`${fx.type}: every file is shown as read-only text`, files.length === fx.lesson.files.length && files.every((t, i) => t === fx.lesson.files[i]!.content), `${files.length}`);
@@ -504,9 +508,9 @@ async function filesOnly(browser: Browser, origin: string, decoy: Decoy): Promis
       check(`${fx.type}: its replacement link opens the Python runner page, which shows the files read-only`, link.includes("/runner.html#"));
       const fresh = await newSession(browser, origin, decoy);
       await fresh.page.goto(link);
-      await fresh.page.locator("#fidelity-note").filter({ hasText: "cannot run here" }).waitFor({ timeout: TIMEOUT });
+      await fresh.page.locator("#fidelity-note").filter({ hasText: "can't run here" }).waitFor({ timeout: TIMEOUT });
       const readOnly = await fresh.page.locator(".editor textarea").evaluateAll((els) => els.every((e) => (e as HTMLTextAreaElement).readOnly));
-      check(`${fx.type}: the link's page says cannot run here, has read-only files and no Run control`, readOnly && !(await fresh.page.locator("#run").isVisible()), "");
+      check(`${fx.type}: the link's page says can't run here, has read-only files and no Run control`, readOnly && !(await fresh.page.locator("#run").isVisible()), "");
       check(`${fx.type}: no request left the app's origin`, s.leaked.length === 0 && fresh.leaked.length === 0, `${s.leaked.join(",")} ${fresh.leaked.join(",")}`);
       await fresh.context.close();
       await s.context.close();

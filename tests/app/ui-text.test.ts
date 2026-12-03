@@ -71,7 +71,7 @@ describe('renderResults', () => {
     expect(note).toContain('Not in our index, and the live check found nothing.');
     expect(note).toContain('misses captures whose original address had a query string');
     expect(note).toContain("isn't proof that no capture exists");
-    expect(note).toContain('cannot recover this lesson from what it found');
+    expect(note).toContain('can\'t recover this lesson from what it found');
   });
 
   it('"not captured" without a live check says the live check was not made', () => {
@@ -97,7 +97,7 @@ describe('renderResults', () => {
   it('"lookup unavailable" after a live check that could not finish says we do not know', () => {
     const note = render([{ reference: ref('55ff000066'), status: 'lookup unavailable', basis: 'live check unavailable', liveCheckReason: 'the request failed or timed out' }])
       .querySelector('.result-note')!.textContent!;
-    expect(note).toContain('Not in our index, and the live check could not be completed (the request failed or timed out).');
+    expect(note).toContain('Not in our index, and the live check couldn\'t be completed (the request failed or timed out).');
     expect(note).toContain("We don't know whether a capture exists.");
   });
 
@@ -223,7 +223,7 @@ describe('createReplacementPanel (DOM)', () => {
     root.querySelectorAll('button')[0]!.click();
     await flush();
     expect(document.activeElement).toBe(root.querySelector('#rp-url'));
-    expect(root.querySelector('#rp-url-status')!.textContent).toContain('Could not use the clipboard');
+    expect(root.querySelector('#rp-url-status')!.textContent).toContain('Couldn\'t use the clipboard');
   });
 
   it('over the limit: shows both numbers in an alert, offers no link boxes or state URL, and offers the two downloads', () => {

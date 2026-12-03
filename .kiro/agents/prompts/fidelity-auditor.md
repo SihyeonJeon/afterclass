@@ -31,7 +31,7 @@ The user gives a fixture name (for example `turtle-color-form`), a path to a cap
 
 ## Rules
 - "agrees" means the predicted class is consistent with what the chosen engine did: `runs here` or `runs with notes`
-  and it finished normally, or `cannot run here` and it did not. Otherwise "disagrees". Use "cannot judge" when the
+  and it finished normally, or `can't run here` and it did not. Otherwise "disagrees". Use "cannot judge" when the
   lesson could not be extracted or the browser could not run.
 - The audit covers one lesson in one browser. Never say it shows a rate, and never say the lesson behaves as it did
   on Trinket. For type `python3`, say that fidelity is unknown (Trinket ran it on a server).

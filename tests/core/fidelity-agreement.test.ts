@@ -51,8 +51,8 @@ describe("predicted fidelity class agrees with the browser result for every Fide
     expect(agrees("runs with notes", "finished normally")).toBe(true);
     expect(agrees("runs here", "finished with a failure")).toBe(false);
     expect(agrees("runs with notes", "did not finish")).toBe(false);
-    expect(agrees("cannot run here", "finished with a failure")).toBe(true);
-    expect(agrees("cannot run here", "finished normally")).toBe(false);
-    expect(agrees("cannot run here", "did not finish")).toBe(false);
+    expect(agrees("can't run here", "finished with a failure")).toBe(true);
+    expect(agrees("can't run here", "finished normally")).toBe(false);
+    expect(agrees("can't run here", "did not finish")).toBe(false);
   });
 });

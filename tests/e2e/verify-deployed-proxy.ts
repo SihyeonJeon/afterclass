@@ -20,6 +20,7 @@ import { ROOT, serveDist } from "./serve-dist";
 import { PROXY_URL } from "../../core/src/product";
 import { decodeShard } from "../../core/src/index-lookup";
 import type { IndexEntry } from "../../core/src/types";
+import { openPaste } from "./open-paste";
 
 const COUNT = 14;
 const SEED = 20260903;
@@ -72,14 +73,15 @@ async function main(): Promise<void> {
       if (u.origin !== served.origin) outside.push({ origin: u.origin, status: res.status(), cache: res.headers()["x-proxy-cache"] ?? "" });
     });
     await page.goto(`${served.origin}/`);
+    await openPaste(page);
     await page.locator("#paste-input").fill(sample.map((e) => e.originalUrl).join("\n"));
     await page.locator("#paste-submit").click();
     await page.locator(".result-row").first().waitFor();
     const started = Date.now();
     await page.getByRole("button", { name: "Recover all" }).click();
-    await page.locator(".worksheet-output").waitFor({ state: "visible", timeout: 5 * 60_000 });
+    await page.locator("#worksheet-mount .worksheet-output").waitFor({ state: "visible", timeout: 5 * 60_000 });
     const seconds = Math.round((Date.now() - started) / 1000);
-    const summary = (await page.locator(".worksheet-status").first().innerText()).trim();
+    const summary = (await page.locator("#worksheet-mount .worksheet-status").first().innerText()).trim();
     const read = Number(/(\d+) read/.exec(summary)?.[1] ?? "0");
     const failed = Number(/(\d+) failed/.exec(summary)?.[1] ?? "-1");
     console.log(`Recover all: ${summary} Elapsed ${seconds} s.`);

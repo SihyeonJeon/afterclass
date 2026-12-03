@@ -331,7 +331,7 @@ async function prepareAssets(): Promise<boolean> {
   // The program's output keeps only what went wrong; the summary is in the images section.
   startNotesText =
     imageMode && result.results.length > 0
-      ? failures.map((n) => `[archived images] "${n}" could not be loaded from web.archive.org; the program continues without it.\n`).join("")
+      ? failures.map((n) => `[archived images] "${n}" couldn't be loaded from web.archive.org; the program continues without it.\n`).join("")
       : "";
   return !cancelled;
 }
@@ -359,7 +359,7 @@ function loadPayload(p: FragmentPayload): void {
       ? {}
       : {
           facts: { ...ENGINE_FACTS, rejectedModules: { stock: ENGINE_FACTS.rejectedModules.stock, fork: [...ENGINE_FACTS.rejectedModules.fork, "processing"] } },
-          causes: { processing: "the Runner could not create the Processing canvas in this page" },
+          causes: { processing: "the Runner couldn't create the Processing canvas in this page" },
         },
   );
   fidelity = { ...typeNote, runOffered: typeNote.runOffered && verdict.runOffered };
@@ -368,7 +368,7 @@ function loadPayload(p: FragmentPayload): void {
   editor.setReadOnly(!fidelity.runOffered);
 
   els.fidelity.textContent =
-    verdict.fidelityClass === "cannot run here"
+    verdict.fidelityClass === "can't run here"
       ? `Fidelity class: ${verdict.fidelityClass}. ${typeNote.runOffered ? cannotRunMessage(verdict) : typeNote.text}`
       : `Fidelity class: ${verdict.fidelityClass}. ${typeTextFor(verdict, typeNote.text)} ${FIXTURE_CAVEAT}`.replace("  ", " ");
   els.imports.textContent = verdict.notes.join(" ");
@@ -410,7 +410,7 @@ function loadPayload(p: FragmentPayload): void {
       if (ok) initRuntime();
       if (fidelity?.runOffered) {
         els.run.disabled = !(ok && skulptReady && mainFile !== null);
-        if (!ok) setRunState(`The ${engineLabel(kind)} engine did not load, so this lesson cannot run.`);
+        if (!ok) setRunState(`The ${engineLabel(kind)} engine didn't load, so this lesson can't run.`);
       }
     }
     return ok;
@@ -423,7 +423,7 @@ function loadPayload(p: FragmentPayload): void {
   els.run.disabled = !canRun;
   els.stop.disabled = true;
   if (fidelity.runOffered && !skulptReady) {
-    setRunState("The Python runtime did not load, so this lesson cannot run.");
+    setRunState("The Python runtime didn't load, so this lesson can't run.");
   }
   announce(`Loaded ${title}.`);
   post("loaded");
@@ -539,7 +539,7 @@ async function run(): Promise<void> {
     els.run.disabled = false;
     els.stop.disabled = true;
     setRunState("Stopped");
-    announce("Stopped while loading images. The program did not start.");
+    announce("Stopped while loading images. The program didn't start.");
     post("stopped");
     return;
   }

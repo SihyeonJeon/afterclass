@@ -93,7 +93,7 @@ function commentSafe(text: string): string {
  */
 export function buildStandalonePage(template: string, payload: FragmentPayload): string {
   const parts = template.split(FRAGMENT_PLACEHOLDER);
-  if (parts.length !== 2) throw new RangeError("The page template is not the expected shape.");
+  if (parts.length !== 2) throw new RangeError("The page template isn't the expected shape.");
   const fragment = encodeFragment(payload);
   const prov = provenanceFor(payload);
   const note = commentSafe(
@@ -123,7 +123,7 @@ export function buildHtmlStandalonePage(payload: FragmentPayload): string {
     prov.text,
     prov.url !== null ? `Wayback Machine: ${prov.url}` : "",
     where,
-    "The page runs in a sandboxed frame and makes no network request. Images that Trinket hosted are not included, and links in the page are not followed.",
+    "The page runs in a sandboxed frame and makes no network request. Images that Trinket hosted aren't included, and links in the page aren't followed.",
     `Made by ${PRODUCT_NAME}.`,
   ].filter((t) => t !== "");
   return (
@@ -163,9 +163,9 @@ export async function fetchTemplate(baseUrl: string, fetcher: typeof fetch = fet
   try {
     res = await fetcher(url);
   } catch {
-    throw new Error("The page template could not be loaded, so the single page cannot be made here.");
+    throw new Error("The page template couldn't be loaded, so the single page can't be made here.");
   }
-  if (!res.ok) throw new Error("The page template is missing from this copy of the site, so the single page cannot be made here.");
+  if (!res.ok) throw new Error("The page template is missing from this copy of the site, so the single page can't be made here.");
   return res.text();
 }
 

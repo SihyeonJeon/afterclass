@@ -16,7 +16,7 @@ import { createLessonWorkspace } from "./lesson";
 import { announce } from "./live-region";
 import { createStageList, type StageList } from "./stages";
 
-export const DEMO_BUTTON_LABEL = "Watch a demonstration";
+export const DEMO_BUTTON_LABEL = "Watch the bundled demonstration";
 
 export const DEMO_STAGES = [
   { id: "parse", label: "Read the dead embed address" },
@@ -43,6 +43,8 @@ export interface DemoMounts {
 
 export interface DemoHandle {
   start(): Promise<void>;
+  /** Hides the demonstration and puts its frame back to dead. */
+  stop(): void;
   stages: StageList;
 }
 
@@ -75,15 +77,17 @@ export function mountDemo(mounts: DemoMounts): DemoHandle {
   const button = doc.createElement("button");
   button.type = "button";
   button.id = "demo-start";
-  button.className = "primary";
+  button.className = "link-button";
   button.textContent = DEMO_BUTTON_LABEL;
-  button.setAttribute("aria-describedby", "demo-start-note");
-  const note = doc.createElement("p");
-  note.id = "demo-start-note";
-  note.className = "hint";
-  note.textContent =
-    "Needs no network. It runs a lesson written for this project, labelled as such, through the same steps a real embed goes through. Your own embeds are the main use of this page: paste them on the left.";
-  mounts.startMount.append(button, note);
+  mounts.startMount.append(button);
+
+  function stop(): void {
+    workspace.reset();
+    stages.reset();
+    mounts.section.hidden = true;
+    mounts.frame.dataset.state = "dead";
+    button.textContent = DEMO_BUTTON_LABEL;
+  }
 
   async function start(): Promise<void> {
     button.disabled = true;
@@ -110,8 +114,8 @@ export function mountDemo(mounts: DemoMounts): DemoHandle {
     stages.set("lookup", "working");
     const [result] = await resolveReferences(refs, createDemoIndexSource());
     if (result === undefined || result.status !== "recoverable" || result.entry === undefined) {
-      stages.set("lookup", "failed", "The bundled demo index did not answer. Reload the page and try again.");
-      announce("The demonstration could not start: the bundled demo index did not answer.");
+      stages.set("lookup", "failed", "The bundled demo index didn't answer. Reload the page and try again.");
+      announce("The demonstration couldn't start: the bundled demo index didn't answer.");
       button.disabled = false;
       return;
     }
@@ -119,9 +123,9 @@ export function mountDemo(mounts: DemoMounts): DemoHandle {
     state.reset([result]);
     workspace.select(result);
     button.disabled = false;
-    button.textContent = "Watch it again";
+    button.textContent = "Watch the demonstration again";
   }
 
   button.addEventListener("click", () => void start());
-  return { start, stages };
+  return { start, stop, stages };
 }

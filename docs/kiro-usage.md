@@ -24,21 +24,22 @@ Each row can be recomputed with the command in the last column, run from the rep
 
 | What | Number | Command |
 | --- | --- | --- |
-| Spec requirements | 58 | `grep -c '^### Requirement' .kiro/specs/embed-resurrection/requirements.md` |
-| Correctness properties in the design | 32 | `grep -c '^### Property' .kiro/specs/embed-resurrection/design.md` |
-| Numbered sub-tasks in the task list | 239 | `grep -c '^\s*- \[.\] [0-9]*\.[0-9]* ' .kiro/specs/embed-resurrection/tasks.md` |
-| Tests | 942 in 76 files | `npm test` |
-| Browser assertions on the built app | 445 | `npm run verify:app` |
+| Spec requirements | 61 | `grep -c '^### Requirement' .kiro/specs/embed-resurrection/requirements.md` |
+| Correctness properties in the design | 33 | `grep -c '^### Property' .kiro/specs/embed-resurrection/design.md` |
+| Numbered sub-tasks in the task list | 251 | `grep -c '^\s*- \[.\] [0-9]*\.[0-9]* ' .kiro/specs/embed-resurrection/tasks.md` |
+| Tests | 972 in 79 files | `npm test` |
+| Browser assertions on the built app | 447 | `npm run verify:app` |
 | Browser checks of html lessons and files-only types | 142 | `npm run verify:types` |
 | Browser checks of the board and Sense HAT controls | 41 | `npm run verify:board` |
 | Browser checks of Recover all (local proxy, fixture archive) | 17 | `npm run verify:worksheet` |
+| Browser checks of the first screen (words, actions, seconds, two engines, orientation, fallback; live proxy) | 25 | `npm run verify:first-run` |
 | Fidelity fixtures | 16 (32 engine runs) | `npm run verify:runtime`, `docs/engine-table.json` |
 
 ## How the conversation with Kiro was structured
 
 1. **Steering.** Three files in `.kiro/steering/`. `product.md` holds the problem, the hard rules ("Never imply a lesson
    is recovered when it isn't", "No other people's lesson code in the repo") and the measured figures with their scope
-   (60 sampled, 41 answered, 9 usable). `tech.md` holds the stack, the capture adapter design, extraction safety and the
+   (the one sample of 60 sampled, 41 answered, 9 usable, as one observation). `tech.md` holds the stack, the capture adapter design, extraction safety and the
    Internet Archive politeness rules. `structure.md` holds the folder layout and the dependency direction.
 2. **Spec.** `requirements.md` (user stories and numbered acceptance criteria), `design.md` (components, correctness
    properties), `tasks.md` (tasks that point at requirement numbers). Runtime fidelity was added to the spec in its own
@@ -60,7 +61,7 @@ Each row can be recomputed with the command in the last column, run from the rep
   engine choice and the emulator; the turtle lesson that uses colour integers from 0 to 255 after `python` defaulted
   to Trinket's fork; the Processing sketch after archived images got measured limits (3 of 3 images loaded from the
   latest capture). The seventh stops on its own circular import. It is one convenience sample of seven lessons, not a
-  rate, and the checks of the middle builds aren't recorded in files, because lesson text must not be kept here.
+  rate, and the checks of the middle builds aren't recorded in files, because no lesson text is kept here.
 - **A random sample from the index, measured twice.** 55 captures were drawn at random from the shipped index (40
   `python`, 15 `python3`), fetched one at a time and run for 15 seconds with archived images off, outside the repository.
   The first run found Python 2 print statements and `raw_input` (the Runner chose the language flags differently from
@@ -72,13 +73,13 @@ Each row can be recomputed with the command in the last column, run from the rep
   the code, and the code was written in the session itself. Two things in the spec changed after the browser check ran.
   A frame made from `srcdoc`, `data:` or `blob:` inherits the policy of the page that holds it, so the lesson frame had
   to be a real page (measured before the spec was written, and kept as requirement 49.4). The draft of requirement 49.6
-  said that a script setting its own frame's address could not be stopped. The first run of `npm run verify:types` found
+  said that a script setting its own frame's address couldn't be stopped. The first run of `npm run verify:types` found
   that the request wasn't made, because the page that holds the frame sets `frame-src 'self'`. A control (the same
   frame held by a page with no `frame-src`) made the request. The requirement, the design and `docs/html-lessons.md`
   were changed to say so. This is measured in one browser.
 - **The 100-character asset limit.** The codec dropped every asset address longer than 100 characters, and every real
   address is 133 characters, so no image was ever requested (`docs/fragment-encoding.md`).
-- **24-character IDs.** The index build showed 6,021 distinct 24-character IDs that the parser could not read. After
+- **24-character IDs.** The index build showed 6,021 distinct 24-character IDs that the parser couldn't read. After
   the fix the index went from 9,478 to 15,499 entries (`docs/index-build.md`, "Totals").
 - **Archived images.** An outside check found that the archive's nearest capture of an asset can be an HTTP 500 page,
   so the first rule ("nearest to the lesson") was wrong. The runner now tries the latest capture, then the lesson's
@@ -166,7 +167,7 @@ Where Kiro corrected the brief, or the source and the brief disagreed:
   index) in 96 s. The two runs differ in worksheet, time and archive load, and a third run, a few minutes after the
   second, took 27 s because the Worker answered all 14 from its cache. None contradicts another, and the README keeps
   the outside check and the script in separate lists.
-- **A claim I could not reproduce.** The outside check's Runner results (10 of 14 finished, 4 loops, no error stop,
+- **A claim I couldn't reproduce.** The outside check's Runner results (10 of 14 finished, 4 loops, no error stop,
   matrix in one screen at 1280x800) need that worksheet. Its lessons aren't stored here, so only the proxy half
   (reads, failures, origins, 403) has a script. The Runner half stays an outside observation.
 - **Commit identifiers and counts in the judge documents.** The old texts named builds by commit and counted sessions.
@@ -246,12 +247,85 @@ Still unverified after this session:
 - The Runner on the published build with a real lesson.
 - Whether `proxy/README.md` reproduces the deployed Worker from a clean clone.
 
+## The session that replaced the first screen, and the correction it started from
+
+The maintainer opened the published page as someone who had been told nothing and sent feedback: the first screen held
+227 words, an empty paste box and a button that played a lesson written for this project, and it said that most
+embeds weren't kept. The brief for this session asked for one press that shows a real worksheet coming back, evidence
+of the second stage (running the found lesson), a first screen under about 80 words, and a fix for the sentence.
+
+**The correction.** The sentence `most dead embeds cannot be recovered` rests on one observation: 60 IDs from public
+GitHub files, 41 answered, 9 usable. The generalization came from the first brief. It went into `product.md`, then
+into the spec (the Context, Requirement 26 and the Non-Goals line), then into the page, and then
+`tests/app/readme.test.ts` and `tests/e2e/verify-app.ts` required it, so every later session checked that the
+sentence was present. A test locked the error in, so nothing flagged it for several sessions. The correction
+changed the same places in the opposite direction: steering and spec say the page reports each embed's own state and
+states no rate, the sample stays in the README's measured section as one observation with its scope, and
+`tests/app/wording.test.ts` and `tests/app/readme.test.ts` now fail when a rate for embeds in general comes back.
+
+**The wording check missed the page.** The allowance of two uncontracted negatives per document came from
+Requirement 38 as the first brief wrote it, and the test enforced exactly that, so `were not kept` (not on its
+list) and `cannot` passed. The rule is now zero for the page (source and built `dist/index.html`), `README.md`,
+`docs/submission.md`, `docs/kiro-usage.md` and every string the app shows, over an extended list. Applying it turned up
+about 55 strings in the app, including the fidelity class `cannot run here`, which is now "can't run here" in code,
+tests and documents. The test builds the page when `dist/index.html` is missing or older than its sources.
+
+**What was built.** `app/src/ui/first-run.ts` takes the 14 embed addresses of a public Raspberry Pi Foundation Sense
+HAT worksheet (`core/src/worksheet-sample.ts`: addresses and attribution only, CC BY-SA 4.0), looks them up in the
+shipped index, and drives the existing Recover all queue (one request at a time, 2 s apart). Each embed is a frame
+that goes from no signal to back. The first lesson read opens in the first screen's frame and runs without a second
+press. A card ("How it came back", `core/src/recovery-facts.ts`) shows two stages: the capture found (date, address,
+files read), and the lesson run again (engine and why, language rules, what ran it, replacement size). The paste box
+and the counts by type moved behind controls. When the proxy or the archive fails for the first embed the page runs the
+bundled demonstration and says which one is showing and why.
+
+**What the brief said that the source corrected.**
+
+- The brief offered "the same lesson on stock Skulpt 1.2.0 and on the fork side by side where one fails and the other
+  runs" and said such cases are in the runtime table. They are, but only for fixtures written for this project, and my
+  first reading of a single audit (the sparkles loop, the same on both) made me write that no real lesson differs.
+  That was wrong, and I found it by running all 14 lessons of the worksheet on both engines in the built Runner
+  (`npm run audit:lesson`, 4 December 2026, headless Chromium, one run each). Eleven ended the same way on both
+  engines. Two ended differently: lesson `89715091e4` stops on stock Skulpt 1.2.0 with `TypeError: a float is
+  required` on `round(temp, 1)` and finishes on the fork printing `24`; lesson `5eae2e7b33` (also `round(x, 1)`)
+  stops on stock and loops on the fork. One more finished on both and printed `pitch 0.0 roll 0.0 yaw 0.0` on stock
+  and `pitch 0 roll 0 yaw 0` on the fork, so for that lesson the engine the page chose (the fork) prints floats
+  less like CPython than the other one. I haven't changed the engine choice for that; it is a finding, not a fix. The
+  page now runs `89715091e4` on both engines side by side, each column forced to one engine and showing only what its
+  runner reports (`app/src/ui/engine-compare.ts`; `npm run verify:first-run` reads both outputs).
+- What I built instead is checked against a real lesson: one lesson of the worksheet lights a pixel according to the
+  emulator's Yaw field. `npm run verify:first-run` sets Yaw to 90 and then 200 in the page and compares the lit
+  pixels (1, then 2, then 3 lit). The values are emulated, and the page says so.
+- The brief said to open the winners' pages through the browser server. The Playwright MCP server of this session
+  refused every address (`net::ERR_BLOCKED_BY_CLIENT`, including the published page and local addresses), so I used
+  the repository's own Playwright in headless Chromium for every look at the page and read the screenshots. I didn't
+  open the winners' pages; the maintainer's notes and screenshots of them were the only evidence of them.
+- The notes gave 227 words for the old first screen. My counter (text that is painted and inside the viewport, closed
+  `<details>` excluded) gives 227 on a build of the earlier page, so the two counts agree.
+- My first build of the new first screen counted 247 words at 1440x810, because the footer and the text of a closed
+  `<details>` sat inside the viewport. I shortened the footer and made the counter skip closed `<details>`.
+
+**Numbers, from `npm run verify:first-run` (one run on one machine, 4 December 2026, headless Chromium, the deployed
+Worker and the live archive; the Worker had the first capture cached, so an uncached first lesson takes the 4 to 8 s of
+a fresh archive fetch on top).**
+
+| Page | Words visible before any action | Actions to a recovered lesson running | Seconds from load |
+| --- | --- | --- | --- |
+| Before (the earlier first screen), 1440x810 | 227 | 3 (fill in examples, recover, run) | 2.9 |
+| Before, 390x844 | 106 | 3 | 1.8 |
+| After, 1440x810 | 74 | 1 | 1.5 |
+| After, 390x844 | 54 | 1 | 1.4 |
+
+What stays unverified: how a person who knows nothing reads the new first screen (no person was asked); other
+browsers; the page on a phone (390 px wide, desktop Chromium only); how the first press behaves when the archive is
+slow, other than the 25 s limit that sends the page to the bundled demonstration.
+
 ## The most impressive generation
 
 The part I would point to is the link between measurement and code. The engine table (`docs/engine-table.json`) is
 written by `npm run verify:runtime` from real browser runs. `tests/core/engine-choice.test.ts` and
 `tests/core/fidelity-agreement.test.ts` read that table, so the classifier's predictions (`runs here`, `runs with
-notes`, `cannot run here`) and the Runner's engine choice fail the unit tests when the browser measurement disagrees.
+notes`, `can't run here`) and the Runner's engine choice fail the unit tests when the browser measurement disagrees.
 Both tests failed once when the Runner changed and the table was re-measured (the first build wrote an extra line to
 the program output, and the `processing-loadimage` row changed). That is a judgement, not a measured claim.
 
@@ -332,7 +406,7 @@ except for removed terminal colour codes.
 | --- | --- | --- | --- |
 | Fidelity auditor | `.kiro/agents/fidelity-auditor.json` | Takes a fixture name, a capture page or a `.py` file. Runs `npm run audit:lesson`, which predicts the class and runs the lesson under both engines in headless Chromium, then compares with `docs/runtime-fidelity.md` and writes a fixed-format verdict. Read-only. | `docs/kiro/fidelity-audit-turtle-color-form.md`, `docs/kiro/fidelity-audit-python3-lesson.md` |
 | Release checker | `.kiro/agents/release-checker.json` | Copies the working tree to a temporary folder, runs `npm ci`, typecheck, tests, build, then `npm run check:judge-path` (opens the demonstration at 1280x800 and 390x844). Deletes the copy. | `docs/kiro/release-check.md` |
-| Playwright MCP server | `.kiro/settings/mcp.json` | `@playwright/mcp@0.0.86`, headless system Chrome, only `http://127.0.0.1:4173` allowed. Used from a Kiro CLI session to open the built page, press "Watch a demonstration" and read the frame. | `docs/kiro/mcp-session.md`, `docs/kiro/mcp-demo-frame-390x844.png` |
+| Playwright MCP server | `.kiro/settings/mcp.json` | `@playwright/mcp@0.0.86`, headless system Chrome, only `http://127.0.0.1:4173` allowed. Used from a Kiro CLI session to open the built page, press "Watch the bundled demonstration" and read the frame. | `docs/kiro/mcp-session.md`, `docs/kiro/mcp-demo-frame-390x844.png` |
 
 What they showed:
 
@@ -359,7 +433,7 @@ Not done: no second MCP server. Nothing else in this repository needed one.
 - The Stop hook didn't fire on a turn that used no tool (`docs/kiro-hooks.md`).
 - The tests Kiro wrote couldn't find defects whose cause was a wrong assumption about real data (the page shape, the
   100-character limit, the 24-character IDs). Each was found by running the build against real captures.
-- The brief said that single-file `code` is plain text that must not be entity-decoded. That was wrong: `code` is
+- The brief said that single-file `code` is plain text that is left as it is, with no entity decoding. That was wrong: `code` is
   entity-escaped in both variants (62 real captures: 58 arrays, 4 single files, two of them with `&#39;` where Python
   needs quotes). I built the requirement, the code, the generators and a property on the brief's statement, so all of
   them agreed with it. A wider sample found it, and `docs/pbt-findings.md` has the account.

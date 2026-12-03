@@ -21,7 +21,7 @@ describe("verify report", () => {
       engineVersion: "v1",
       result: { kind: "finished with a failure", errorType: "ValueError", message: "bad color sequence" },
       runDate: day,
-      predictedClass: "cannot run here",
+      predictedClass: "can't run here",
     },
     // A fixture that failed to run does not stop the ones after it.
     { fixture: "c", engine: "fork", engineVersion: "v2", result: { kind: "did not finish" }, runDate: day },
@@ -33,7 +33,7 @@ describe("verify report", () => {
     const text = renderVerifyReportText(report);
     expect(text).toContain("b / stock v1: finished with a failure: ValueError: bad color sequence");
     expect(text).toContain("c / fork v2: did not finish");
-    expect(text).toContain("[predicted: cannot run here]");
+    expect(text).toContain("[predicted: can't run here]");
     expect(report.rows.map((r) => r.fixture)).toEqual(["a", "b", "c"]);
   });
 

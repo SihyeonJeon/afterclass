@@ -151,7 +151,7 @@ describe('what the lesson panel says', () => {
     const fx = typeFixture('type-java');
     const v = classifyLessonFidelity(fx.lesson, { type: 'java' });
     const texts = fidelityElements(document, v, classifyFidelity('java').text).map((e) => e.textContent ?? '').join('\n');
-    expect(texts).toContain('Fidelity class: cannot run here');
+    expect(texts).toContain('Fidelity class: can\'t run here');
     expect(texts).toContain('type java');
     expect(texts).toContain("This type isn't run here");
     const p = payloadOf('type-java');

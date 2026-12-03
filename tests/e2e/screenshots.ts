@@ -9,7 +9,7 @@
  *   demo-frame            the same moment, viewport only: the dead frame of the first screen, now lit and running the lesson
  *   identity-mismatch     a page that is for another lesson, pasted for an indexed real ID
  *   real-id-waiting       an indexed real ID, selected, waiting for the manual paste (full page)
- *   cannot-run            a project-written capture that imports numpy (cannot run here), pasted through the manual steps
+ *   cannot-run            a project-written capture that imports numpy (can't run here), pasted through the manual steps
  *   notes-lesson          a python3 capture: runs with notes (full page)
  *   runner-standalone     the Runner opened from the demonstration's replacement link, after Run (full page)
  *   html-runner           the HTML runner on the external-hosts fixture, every opt-in off (full page)
@@ -23,8 +23,9 @@ import { ROOT, serveDist } from "./serve-dist";
 import { wrapLessonInCapturePage } from "../../core/src/extract";
 import { encodeFragment } from "../../core/src/fragment";
 import { typeFixture } from "../fixtures/types";
+import { openPaste } from "./open-paste";
 
-/** A lesson written here for the "cannot run here" scene: it imports numpy, which no engine here has. */
+/** A lesson written here for the "can't run here" scene: it imports numpy, which no engine here has. */
 const CANNOT_RUN_CAPTURE = wrapLessonInCapturePage(
   {
     name: "Screenshot lesson: averages with numpy (written for this project)",
@@ -46,6 +47,7 @@ const REAL_ID = "https://trinket.io/embed/python/003d561957";
 const REAL_ID_PY3 = "https://trinket.io/embed/python3/003b3f819e";
 
 async function lookUp(page: Page, text: string): Promise<void> {
+  await openPaste(page);
   await page.locator("#paste-input").fill(text);
   await page.locator("#paste-submit").click();
   await page.locator(".result-row").first().waitFor();
@@ -114,7 +116,7 @@ async function main(): Promise<void> {
       await manualCapture(page, "identity-own.html");
       await page.locator(".identity-notice").waitFor();
       await snap(page, "identity-mismatch", true, ".identity-notice");
-      // 4. a lesson that cannot run here (a capture page written in this script, pasted for a real indexed ID)
+      // 4. a lesson that can't run here (a capture page written in this script, pasted for a real indexed ID)
       await manualCapture(page, "", CANNOT_RUN_CAPTURE);
       await page.locator(".fidelity-note").waitFor();
       await snap(page, "cannot-run", true);
@@ -150,7 +152,7 @@ async function main(): Promise<void> {
       const javaFx = typeFixture("type-java");
       page = await context.newPage();
       await page.goto(`${served.origin}/runner.html#${fragmentOf(javaFx as typeof htmlFx)}`);
-      await page.locator("#fidelity-note", { hasText: "cannot run here" }).waitFor({ timeout: 30_000 });
+      await page.locator("#fidelity-note", { hasText: "can't run here" }).waitFor({ timeout: 30_000 });
       await snap(page, "files-only", true);
 
       await context.close();

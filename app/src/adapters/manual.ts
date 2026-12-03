@@ -88,7 +88,7 @@ export async function readDroppedFiles(files: readonly File[]): Promise<ManualIn
     if (result.ok) return { ...result, container: page.container, ...(chosen.note !== undefined ? { note: chosen.note } : {}) };
     return result;
   } catch (e) {
-    return { ok: false, error: { kind: "read-failed", message: `The file could not be read: ${e instanceof Error ? e.message : String(e)}` } };
+    return { ok: false, error: { kind: "read-failed", message: `The file couldn't be read: ${e instanceof Error ? e.message : String(e)}` } };
   }
 }
 

@@ -11,22 +11,30 @@ of HTML or Markdown. For each embed it says whether the Internet Archive's Wayba
 capture it reads the lesson, runs it in your browser (Python and web page lessons) and gives you a replacement to
 paste where the iframe was. The lesson is stored in the link itself: no account, and no server holds it.
 
-Most dead embeds cannot be recovered. The page says so for each one.
+For each embed the page reports what it found for that embed: recoverable, not captured, or lookup unavailable.
 
-## Try it (under a minute)
+## Try it (one press)
 
-1. Open the live site above and choose **Watch a demonstration**. It runs a lesson written for this project through
-   every step (look up, retrieve, read, run, replacement link) with no network, and says it is a demonstration.
-   (If the live address above says the site isn't published yet, run `npm install && npm run dev` and open the address
-   it prints.)
-2. For a real one, paste `https://trinket.io/embed/python/003d561957` and choose **Look for these embeds**. The status
-   should read "recoverable". Choose **Recover this lesson**: the page fetches the capture through its fetch proxy,
-   shows the lesson with its capture date and Wayback link, and you choose **Run**.
-3. Copy the replacement link or iframe snippet and open it in a new tab: the lesson runs from the link alone.
+1. Open the live site above and press **Bring back a real worksheet**. The page takes the 14 embed addresses of a public
+   Raspberry Pi Foundation Sense HAT worksheet (CC BY-SA 4.0), fetches each capture through its fetch proxy one at a
+   time, and shows the dead frames coming back: no signal, then back. The first lesson runs in the big frame without
+   a second press (it fills the emulated LED matrix), a card says how it came back (the capture found, then the engine,
+   the emulator and the replacement size), and at the end the page shows the replacement block and the worksheet with
+   its dead iframes replaced. Press a frame to open another lesson. A button runs lesson `89715091e4` on both Python engines side by side: it stops with `TypeError: a float is required` on stock Skulpt 1.2.0 and finishes on Trinket's fork, the engine the page chose. One of the others reads the board's orientation: set Yaw
+   in the emulator and a lit pixel moves round the edge. The worksheet's text isn't in this repository. Only the 14
+   addresses and the attribution are (`core/src/worksheet-sample.ts`).
+2. If the proxy or the archive doesn't answer for the first lesson, the page says so, runs the bundled demonstration
+   (a lesson written for this project, labelled as such) and offers **Try the real worksheet again**. **Watch the
+   bundled demonstration** runs it on request, with no network.
+3. For your own embeds choose **Paste your own embeds**, paste `https://trinket.io/embed/python/003d561957` and choose
+   **Look for these embeds**. Each embed gets its own status. Choose **Recover this lesson**: the page shows the lesson
+   with its capture date and Wayback link, and you choose **Run**. To see all three statuses at once, choose
+   **Fill in real example addresses**.
+4. Copy the replacement link or iframe snippet and open it in a new tab: the lesson runs from the link alone.
 
-Whether the archive still answers for that ID is outside this page's control. If the fetch fails, the lesson panel
-says why and shows the manual step (open the capture, copy its source, paste it). To see all three statuses at once,
-choose **Fill in real example addresses**.
+(If the live address above says the site isn't published yet, run `npm install && npm run dev` and open the address it
+prints.) Whether the archive still answers for an ID is outside this page's control. If a fetch fails, the lesson panel
+says why and shows the manual step (open the capture, copy its source, paste it).
 
 ## What was measured
 
@@ -45,7 +53,7 @@ can repeat it. Each outside observation names its scope. None of them is a rate 
   Each listed ID has a capture. Whether that capture still holds a lesson is known only when it is read. Details:
   `docs/index-build.md`. Lessons of type `html` run on a second page, in a sandboxed frame that makes no network
   request unless you allow each one (`docs/html-lessons.md`). Lessons of the six types that are only read are shown
-  as files with their source, labelled "cannot run here".
+  as files with their source, labelled "can't run here".
 - **Engines, on fixtures only.** Original lessons written for this project, run in headless Chromium on each
   engine (`npm run verify:runtime`, raw rows in `docs/engine-table.json`):
 
@@ -55,6 +63,14 @@ can repeat it. Each outside observation names its scope. None of them is a rate 
   with them on is checked separately (`npm run verify:runtime`, Runner rows). These rows describe the fixtures. They
   say nothing about how many real lessons run. Fidelity of `python3` lessons in a browser is unknown and is reported
   per lesson (`docs/fidelity.md`).
+- **The first screen, one run (`npm run verify:first-run`, 4 December 2026, headless Chromium, the deployed Worker and
+  the live archive).** Words visible in the first viewport before any action: 74 at 1440x810 and 54 at 390x844, against
+  227 and 106 on the earlier first screen (the same counter on a build of the earlier page, `--legacy --dist`). Actions to a recovered
+  lesson running: 1, against 3. Seconds from load to that lesson running: 1.5 at 1440x810 and 1.0 at 390x844, with the
+  Worker holding the capture in its cache (an uncached capture adds the archive's 4 to 8 seconds). In the same run all 14
+  frames came back, lesson `89715091e4` stopped with a `TypeError` on stock Skulpt and finished printing `24` on the
+  fork, Yaw 90 and 200 in the emulator each lit a new pixel of the orientation lesson, and with the proxy refused the
+  page showed the bundled demonstration and named it. One run on one machine against live services.
 - **The deployed proxy, one run (`npm run verify:deployed`, 3 December 2026).** The script builds the app with the
   proxy address of `core/src/product.ts`, draws 14 `python` entries from the shipped index with a fixed seed, pastes
   them, presses "Recover all" in headless Chromium and counts. Result: 14 read, 0 failed, 96 seconds. The only
@@ -72,7 +88,7 @@ can repeat it. Each outside observation names its scope. None of them is a rate 
 
 ### Outside observations
 
-- **Recovery odds (one sample).** Of 60 embed IDs sampled from public GitHub files, the archive answered for 41,
+- **One sample of embed IDs.** Of 60 embed IDs sampled from public GitHub files, the archive answered for 41,
   and 9 of those 41 had a usable capture (HTTP 200 with the lesson object). The 41 aren't a random sample.
   Unknown: how many of the 4,536 public GitHub files containing `trinket.io/embed/python` (search of 3 December
   2026) point to distinct embeds, and how many of those are captured.
@@ -108,17 +124,17 @@ can repeat it. Each outside observation names its scope. None of them is a rate 
 - **55 captures drawn at random from the index, measured twice.** A seeded random sample (40 of type `python`, 15 of
   `python3`), fetched one at a time from the archive and run through the built Runner for 15 seconds with archived
   images off, on one machine. All 55 held a lesson. Before the fixes named below, of the 40 `python` lessons 19
-  finished, 8 were still running at 15 seconds (Processing and turtle sketches and loops), 4 got the class "cannot run
+  finished, 8 were still running at 15 seconds (Processing and turtle sketches and loops), 4 got the class "can't run
   here" (imports such as `os` or `sys`, `numpy`, `sqlite3`), 6 stopped with `SyntaxError: bad input` and 3 with
-  `NameError`. Of the 15 `python3` lessons, 5 finished, 4 got "cannot run here" (`pandas`, `decimal`, `openpyxl`,
+  `NameError`. Of the 15 `python3` lessons, 5 finished, 4 got "can't run here" (`pandas`, `decimal`, `openpyxl`,
   `seaborn`), 4 stopped with a syntax error, 1 with a `NameError` and 1 with `NotImplementedError` for `base64`. Three
   of the 55 are too long for the 8,000-character link. The causes, traced outside the repository: five of the six
   `python` syntax errors are Python 2 print statements and one `NameError` is `raw_input` (the Runner gave both
-  engines the Python 3 flag, and Trinket's page did not); one lesson stopped because `code` wasn't entity-decoded; one
+  engines the Python 3 flag, and Trinket's page didn't); one lesson stopped because `code` wasn't entity-decoded; one
   lesson printed 1,047,606 characters in 15 seconds. After the fixes (language flags as in Trinket's page,
   entity-decoded `code`, a cap on the output pane), the same 55 gave, for `python`: 25 finished, 9 still running, 4
-  "cannot run here", no syntax error and 2 `NameError`s. The two `NameError`s are undefined names in the lessons.
-  `python3` didn't change: 5 finished, 4 "cannot run here", 4 syntax errors, 1 `NameError`, 1 `NotImplementedError`.
+  "can't run here", no syntax error and 2 `NameError`s. The two `NameError`s are undefined names in the lessons.
+  `python3` didn't change: 5 finished, 4 "can't run here", 4 syntax errors, 1 `NameError`, 1 `NotImplementedError`.
   Of the four `python3` syntax errors, three lessons begin with a bare web address on line 1 and one has an unfinished
   assignment, so they are invalid Python as archived. "Finished" means the program ended without an error within 15
   seconds. It doesn't mean its output matches what Trinket showed, and the figure isn't a rate for the index or for
@@ -140,7 +156,7 @@ can repeat it. Each outside observation names its scope. None of them is a rate 
    that still holds the lesson object. A Chrome or Edge `.mhtml` save leaves the lesson out, and the page says so. If
    you bring the wrong thing (the capture link itself, Trinket's shutdown notice, the archive's "not archived"
    page) it says which one it is and what to do. On a desktop an optional bookmark sends the capture page here in one
-   click. The manual step needs nothing else. (Browsers cannot fetch archive captures directly, because the archive
+   click. The manual step needs nothing else. (Browsers can't fetch archive captures directly, because the archive
    sends no CORS headers. That is why the proxy and the manual step exist; `docs/adapter-contract.md` lists what was
    tried.)
 3. A pasted worksheet with several embeds shows a count and "Recover all", which works through the lessons one at a
@@ -153,8 +169,8 @@ can repeat it. Each outside observation names its scope. None of them is a rate 
    static host (`docs/fragment-encoding.md`). The output pane keeps the last 100,000 characters of what a program
    prints and says how many were dropped, and Stop works while a program floods it.
 
-"Watch a demonstration" runs a lesson written for this project through the same steps with no network. It isn't a
-recovered lesson and is labelled as such.
+"Watch the bundled demonstration" runs a lesson written for this project through the same steps with no network. It
+isn't a recovered lesson and is labelled as such.
 
 ## What leaves your browser
 
@@ -195,6 +211,7 @@ npm run verify:app     # the built app in a browser
 npm run verify:types   # html lessons (requests, opt-ins) and the six files-only types in a browser
 npm run verify:worksheet # Recover all through a local proxy with fixture captures
 npm run verify:deployed  # Recover all against the deployed proxy and the live archive (14 indexed embeds)
+npm run verify:first-run # the first screen: words, actions, seconds, two engines, orientation, fallback (live proxy)
 npm run verify:published # opens the published address: loads, names the proxy, no outside request, no console error
 npm run test:e2e       # the single Playwright check (needs: npx playwright install chromium)
 npm run screens        # regenerate docs/screens/
@@ -211,7 +228,7 @@ GitHub Pages deploys `dist/` from `main` (`.github/workflows/pages.yml`). The pr
 ## Built with Kiro
 
 How the repository was made with Kiro (steering, spec, hooks, two custom agents, one MCP server), with the
-numbers and what did not work: `docs/kiro-usage.md`. The real outputs of the agents and of the MCP session are in
+numbers and what failed: `docs/kiro-usage.md`. The real outputs of the agents and of the MCP session are in
 `docs/kiro/`. The text for the Devpost form is `docs/submission.md`.
 
 ## Licence and third-party notices

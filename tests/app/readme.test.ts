@@ -20,10 +20,20 @@ describe('README (Req 31)', () => {
     expect(readFileSync(`${root}app/index.html`, 'utf8')).toContain('__PRODUCT_NAME__');
     expect(readFileSync(`${root}app/index.html`, 'utf8')).not.toContain(PRODUCT_NAME);
   });
-  it('states the measured numbers with their scope, and no random-sample claim', () => {
-    expect(readme).toMatch(/60 embed IDs sampled[\s\S]*41[\s\S]*9 of those 41/);
+  it('keeps the 60 / 41 / 9 sample as one observation with its scope, and no random-sample claim (Req 26.2)', () => {
+    expect(readme).toMatch(/\*\*One sample of embed IDs\.\*\*[^\n]*\n?[^\n]*60 embed IDs sampled[\s\S]*?9 of those 41/);
     expect(readme).toContain("The 41 aren't a random sample");
     expect(readme).not.toMatch(/22\s?%/);
+  });
+  it('states no recovery rate for embeds in general (Req 26.1, 26.3)', () => {
+    expect(readme).not.toMatch(/most (dead )?embeds|cannot be recovered|can't be recovered|were not kept/i);
+    const template = readFileSync(`${root}docs/README.template.md`, 'utf8');
+    expect(template).not.toMatch(/most (dead )?embeds|cannot be recovered|can't be recovered|were not kept/i);
+  });
+  it('describes the one-press first run and the fallback (Req 59)', () => {
+    expect(readme).toContain('Bring back a real worksheet');
+    expect(readme).toContain('Try the real worksheet again');
+    expect(readme).toContain('core/src/worksheet-sample.ts');
   });
   it('carries the rights statement and the Internet Archive credit', () => {
     expect(readme).toContain("Internet Archive's terms of use govern");

@@ -32,7 +32,7 @@ export function createProxyAdapter(
       try {
         captureUrl = build(entry.newestCaptureTimestamp, entry.originalUrl);
       } catch (e) {
-        return fail('network-error', `Cannot build capture URL: ${e instanceof Error ? e.message : String(e)}`);
+        return fail('network-error', `Can't build capture URL: ${e instanceof Error ? e.message : String(e)}`);
       }
       const requestUrl = `${proxyBase}${proxyBase.includes('?') ? '&' : '?'}url=${encodeURIComponent(captureUrl)}`;
 
