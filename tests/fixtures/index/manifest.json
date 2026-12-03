@@ -15,15 +15,23 @@
     "b2",
     "c3",
     "d4",
-    "e5"
+    "e5",
+    "f0"
   ],
-  "entryCount": 16,
+  "entryCount": 34,
   "buildDate": "2026-01-01",
   "complete": true,
   "missing": [],
   "totalsByType": {
     "python": 15,
-    "python3": 1
+    "python3": 1,
+    "html": 12,
+    "glowscript": 1,
+    "blocks": 1,
+    "music": 1,
+    "java": 1,
+    "R": 1,
+    "pygame": 1
   },
   "captureCutoff": "20260831000000"
 }

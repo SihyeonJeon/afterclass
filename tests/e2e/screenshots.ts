@@ -12,6 +12,8 @@
  *   cannot-run            a project-written capture that imports numpy (cannot run here), pasted through the manual steps
  *   notes-lesson          a python3 capture: runs with notes (full page)
  *   runner-standalone     the Runner opened from the demonstration's replacement link, after Run (full page)
+ *   html-runner           the HTML runner on the external-hosts fixture, every opt-in off (full page)
+ *   files-only            the Runner on a Java fixture: read and offered as files, not run here (full page)
  */
 
 import { mkdirSync, readFileSync } from "node:fs";
@@ -19,6 +21,8 @@ import { join } from "node:path";
 import { chromium, type Page } from "@playwright/test";
 import { ROOT, serveDist } from "./serve-dist";
 import { wrapLessonInCapturePage } from "../../core/src/extract";
+import { encodeFragment } from "../../core/src/fragment";
+import { typeFixture } from "../fixtures/types";
 
 /** A lesson written here for the "cannot run here" scene: it imports numpy, which no engine here has. */
 const CANNOT_RUN_CAPTURE = wrapLessonInCapturePage(
@@ -132,6 +136,22 @@ async function main(): Promise<void> {
       await page.locator("#run").click();
       await page.locator("#run-state", { hasText: /^Finished$/ }).waitFor({ timeout: 30_000 });
       await snap(page, "runner-standalone", true);
+
+      // 7. the HTML runner, every opt-in off, on a fixture that names two external hosts
+      const htmlFx = typeFixture("html-external");
+      const fragmentOf = (fx: typeof htmlFx): string =>
+        encodeFragment({ files: fx.lesson.files, name: fx.lesson.name, language: fx.lesson.language, captureTimestamp: fx.timestamp, originalUrl: fx.originalUrl });
+      page = await context.newPage();
+      await page.goto(`${served.origin}/html-runner.html#${fragmentOf(htmlFx)}`);
+      await page.locator("#run-state", { hasText: /^Showing/ }).waitFor({ timeout: 30_000 });
+      await snap(page, "html-runner", true);
+
+      // 8. a type that is read and offered as files only
+      const javaFx = typeFixture("type-java");
+      page = await context.newPage();
+      await page.goto(`${served.origin}/runner.html#${fragmentOf(javaFx as typeof htmlFx)}`);
+      await page.locator("#fidelity-note", { hasText: "cannot run here" }).waitFor({ timeout: 30_000 });
+      await snap(page, "files-only", true);
 
       await context.close();
     }

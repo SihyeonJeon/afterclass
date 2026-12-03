@@ -61,6 +61,11 @@ downloads built in the visitor's browser:
   non-executing data blocks that the page runs when a lesson needs them, and the lesson's own fragment in one more
   data block. The page's policy allows scripts and styles by hash only, with `connect-src 'none'`.
 
+A lesson of type `html` is encoded the same way, and its link points to `html-runner.html` instead of `runner.html`. Its
+one-page download needs no template: the page holds the lesson's first page, assembled, in a sandboxed `srcdoc`
+frame under a policy that allows no request (`docs/html-lessons.md`). Links between pages and links out aren't
+followed in that file. A browser check opens an `html` lesson over the limit and the saved page from disk.
+
 The host message that loads a lesson into the Runner on this site accepts up to 1 MiB (it was 64 KiB, which was
 too small for a lesson of 184,851 encoded characters from the random sample in `docs/runtime-fidelity.md`). The inflated size stays capped at
 4 MiB. The browser check opens a lesson over the limit, saves both downloads, reads the zip, opens the page from

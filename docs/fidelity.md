@@ -7,8 +7,15 @@ Each lesson gets one class, computed by `core/src/fidelity.ts` and shown with it
   (0.11.1.34) by default; stock Skulpt 1.2.0 is used where a measurement showed it is needed.
 - **Type `python3`**: Trinket ran it on a server. Whether a browser runtime behaves the same is unknown, so it
   is at most `runs with notes`, and the note says so.
-- **Other types** (`html`, `glowscript`, `blocks`, `pygame`, `music`, `java`, `R`): recognized and reported as
-  not run here.
+- **Type `html`**: Trinket ran it as a web page. The app shows it on `html-runner.html`, in a sandboxed frame that
+  makes no network request unless each one is allowed (`docs/html-lessons.md`). `runs here` when the page needs
+  nothing from outside; `runs with notes` when it needs images, names external hosts, refers to files the lesson
+  lacks or has links that lead out; `cannot run here` when the lesson has no `.html` file or every one is empty.
+  Measured on fixtures only.
+- **Types `glowscript`, `blocks`, `pygame`, `music`, `java` and `R`**: the lesson is read from the capture and its
+  files are shown as read-only text with the capture date, the Wayback link and the archived-copy statement, and
+  offered as a zip. The class is `cannot run here`, the cause is the type, and there is no Run control. `blocks` and
+  `music` store one plain text that isn't Python. The table of what each type does is `core/src/type-support.ts`.
 - **Images**: assets Trinket hosted are gone. With the visitor's opt-in, the Runner requests the Internet
   Archive's copy where one exists, for every asset in the lesson's list, trying three captures in turn
   (rule and limits: `docs/runtime-fidelity.md`, "Which archived copy of an image is used"). Not every image was archived.

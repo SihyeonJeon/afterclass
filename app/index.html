@@ -15,7 +15,7 @@
     <header class="masthead haunted">
       <p class="eyebrow">Trinket shut down on 31 August 2026</p>
       <h1>__PRODUCT_NAME__</h1>
-      <p class="lead">Lesson pages that embedded a Trinket now show an empty box. If the Internet Archive kept a copy of the embed, this page can read it, run it in your browser, and give you a replacement to paste where the dead iframe was. Most embeds were not kept, and the page tells you which.</p>
+      <p class="lead">Lesson pages that embedded a Trinket now show an empty box. If the Internet Archive kept a copy of the embed, this page can read it, run it in your browser if it is a Python or web page lesson, and give you a replacement to paste where the dead iframe was. Most embeds were not kept, and the page tells you which.</p>
       <p class="jump"><a href="#demo-start-mount">No embed at hand? Watch a demonstration first.</a></p>
     </header>
 
@@ -36,6 +36,11 @@
             <div id="demo-slot" class="runner-mount demo-slot"></div>
           </div>
           <!-- The demonstration button is mounted here by main.ts. -->
+          <div class="bring-back" aria-labelledby="bring-back-heading">
+            <h3 id="bring-back-heading">What this page can bring back</h3>
+            <ul id="bring-back-list"></ul>
+            <p id="bring-back-summary" class="hint"></p>
+          </div>
         </section>
       </div>
 
@@ -66,7 +71,8 @@
         <h2 id="honesty-heading">What to expect</h2>
         <p>Most dead embeds cannot be recovered. Of 60 embed IDs sampled from public GitHub files, the archive answered for 41, and 9 of those 41 had a usable capture. That is one small sample, not a promise for your lesson.</p>
         <p>Of seven real recovered <code>python</code> lessons run through this page on four successive builds, 2, then 4, then 5, then 6 finished. The seventh stops on its own circular import. That is one convenience sample of seven lessons, not a rate.</p>
-        <p>A second, separate check drew 55 captures at random from this site's index (40 of type <code>python</code>, 15 of <code>python3</code>) and ran each in the built runner for 15 seconds. All 55 held a lesson. Of the 40 <code>python</code> lessons, 19 finished, 8 were still running at 15 seconds (sketches and loops), 4 need modules this runner lacks, 6 stopped with a syntax error (five of them Python 2 print statements) and 3 with a NameError. Of the 15 <code>python3</code> lessons, 5 finished, 4 need modules this runner lacks, 4 stopped with a syntax error, 1 with a NameError and 1 with <code>NotImplementedError</code> for <code>base64</code>. Three of the 55 are too long for a link. That was build a41aa12, before the fixes described in the repository. A measurement of the build with the fixes isn't in yet.</p>
+        <p>A second, separate check drew 55 captures at random from this site's index (40 of type <code>python</code>, 15 of <code>python3</code>) and ran each in the built runner for 15 seconds. All 55 held a lesson. On the first build, 19 of the 40 <code>python</code> lessons finished and 5 of the 15 <code>python3</code> lessons finished. The same 55 were run again after fixes (build fa036f3). Of the 40 <code>python</code> lessons, 25 finished, 9 were still running at 15 seconds (sketches and loops), 4 need modules this runner lacks, none stopped with a syntax error and 2 with a NameError that is an undefined name in the lesson. Of the 15 <code>python3</code> lessons, the result was the same as before: 5 finished, 4 need modules this runner lacks, 4 stopped with a syntax error (invalid Python as archived), 1 with a NameError and 1 with <code>NotImplementedError</code> for <code>base64</code>. That is one random sample, measured twice on one machine. "Finished" means the program ended without an error, not that its output matches what Trinket showed.</p>
+        <p>Lessons of type <code>python</code>, <code>python3</code> and <code>html</code> run here. Lessons of type <code>glowscript</code>, <code>blocks</code>, <code>pygame</code>, <code>music</code>, <code>java</code> and <code>R</code> are read from the capture and offered as files with their source, and the page says they aren't run here. An <code>html</code> lesson runs in a sandboxed frame that makes no network request unless you allow each one. An outside look at 10 random <code>html</code> captures found a lesson in all 10, with images in 4 and an external host in 1. That is a look at 10, not a rate, and no figure exists for how many of the 1,103 <code>html</code> captures show their lesson here.</p>
         <p id="index-facts">Each embed is checked on its own, and the result for it says exactly what was found.</p>
       </section>
     </main>

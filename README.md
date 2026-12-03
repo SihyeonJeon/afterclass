@@ -6,8 +6,8 @@ Trinket (trinket.io) shut down on 31 August 2026. Lesson pages, course sites and
 contain `<iframe>` embeds like `https://trinket.io/embed/python/007ce36640`, and those are dead. This
 project is a static web page for **teachers and authors of lesson pages**: paste a dead embed address, a bare
 Trinket ID, or a whole page of HTML or Markdown. For each embed the page says whether the Internet Archive's
-Wayback Machine kept a capture, and for a capture it reads the lesson, runs it in your browser and gives you a
-replacement to paste where the iframe was. The lesson is stored in the link itself: no server, no account.
+Wayback Machine kept a capture, and for a capture it reads the lesson, runs it in your browser (Python and web page
+lessons) and gives you a replacement to paste where the iframe was. The lesson is stored in the link itself: no server, no account.
 
 Most dead embeds cannot be recovered. The page says so for each one.
 
@@ -19,21 +19,27 @@ Most dead embeds cannot be recovered. The page says so for each one.
   2026) point to distinct embeds, and how many of those are captured.
 - **The shipped index** (`app/public/index/`, built from the Wayback CDX API, captures before 2026-08-31):
 
-| Type | Embed IDs with a capture |
-| --- | --- |
-| python | 7,601 |
-| python3 | 4,457 |
-| html | 1,103 |
-| glowscript | 1,122 |
-| blocks | 113 |
-| pygame | 329 |
-| music | 220 |
-| java | 456 |
-| R | 98 |
-| **Total** | **15,499** |
+| Type | Embed IDs with a capture | What the page does with it |
+| --- | --- | --- |
+| python | 7,601 | runs on the Python runner (Skulpt) |
+| python3 | 4,457 | runs on the Python runner (Skulpt); fidelity unknown |
+| html | 1,103 | runs on the HTML runner (sandboxed frame) |
+| glowscript | 1,122 | read and offered as files, not run here |
+| blocks | 113 | read and offered as files, not run here |
+| pygame | 329 | read and offered as files, not run here |
+| music | 220 | read and offered as files, not run here |
+| java | 456 | read and offered as files, not run here |
+| R | 98 | read and offered as files, not run here |
+| **Types the page runs** | **13,161** | python, python3, html |
+| **Types it reads and offers as files only** | **2,338** | glowscript, blocks, pygame, music, java, R |
+| **Total** | **15,499** | |
 
   Each listed ID has a capture. Whether that capture still holds a lesson is known only when it is read. Details:
-  `docs/index-build.md`.
+  `docs/index-build.md`. Lessons of type `html` run on a second page, in a sandboxed frame that makes no network
+  request unless you allow each one (`docs/html-lessons.md`). Lessons of the six types that are only read are shown
+  as files with their source, labelled "cannot run here". No figure exists for how many of the 1,103 `html`
+  captures show their lesson here. An outside look at 10 random `html` captures found a lesson in all 10 (images in
+  4, an external host in 1); it is a look at 10, not a rate.
 - **Engines, on fixtures only.** Original lessons written for this project, run in headless Chromium on each
   engine (`npm run verify:runtime`, raw rows in `docs/engine-table.json`):
 
@@ -88,9 +94,20 @@ Most dead embeds cannot be recovered. The page says so for each one.
   of the six `python` syntax errors are Python 2 print statements and one `NameError` is `raw_input` (the Runner gave
   both engines the Python 3 flag, and Trinket's page did not); one lesson stopped because `code` was not entity-decoded;
   one lesson printed 1,047,606 characters in 15 seconds. This measurement was taken before the fixes of the next
-  change, which are described in `docs/runtime-fidelity.md`. **The measurement of the build with those fixes is not in
-  yet; it will be added here and in that document when it is given. Nothing predicts it.** This is one random sample of
-  the index, not a rate for all embeds, and the index lists captures only.
+  change, which are described in `docs/runtime-fidelity.md`.
+
+- **A third measurement: the same 55 captures on build fa036f3.** Run outside this repository with the same method (15
+  seconds each, archived images off). Of the 40 `python` lessons, 25 finished (19 before), 9 were still running at 15
+  seconds (8), 4 got the class "cannot run here" (4), none stopped with a `SyntaxError` (6) and 2 with a `NameError` (3).
+  Of the 15 `python3` lessons nothing changed: 5 finished, 4 got "cannot run here", 4 stopped with a `SyntaxError`, 1
+  with a `NameError` and 1 with `NotImplementedError` for `base64`. Seven lessons changed outcome: six now finish and
+  one now starts and was still running at 15 seconds (Python 2 print statements, `raw_input`, entity-escaped source and
+  the longest lesson, 50,050 characters). The two remaining `python` `NameError`s are undefined names in the lessons
+  themselves. Of the four `python3` syntax errors, three lessons begin with a bare web address on line 1 and one has an
+  unfinished assignment, so they are invalid Python as archived. The original seven lessons, re-run on fa036f3 with
+  archived images off, are unchanged. This is one random sample of 55 captures from the index, measured twice, on one
+  machine. "Finished" means the program ended without an error within 15 seconds. It doesn't mean its output matches
+  what Trinket showed, and it isn't a rate for the index or for embeds with no capture.
 
 ## How to use it
 
@@ -120,7 +137,9 @@ recovered lesson and is labelled as such.
 - Nothing is sent to a server of this project; there is none. No accounts, no analytics, no tracking.
 - For an embed not in the shipped index, one request to `https://archive.org/wayback/available` with the embed
   address and no cookies. This is the only third-party request the main page makes.
-- If you switch on archived images in the runner, requests for those images to `https://web.archive.org`.
+- If you switch on archived images in a runner, requests for those images to `https://web.archive.org`.
+- On an `html` lesson, requests to an external host only after you allow that host, one by one. With nothing allowed the page
+  makes no request (`docs/html-lessons.md`, where the limits of that claim are stated).
 
 ## Run, test, rebuild, deploy
 
@@ -132,6 +151,7 @@ npm test               # unit and property tests
 npm run typecheck
 npm run verify:runtime # engine table and Runner checks (headless Chromium)
 npm run verify:app     # the built app in a browser
+npm run verify:types   # html lessons (requests, opt-ins) and the six files-only types in a browser
 npm run test:e2e       # the single Playwright check (needs: npx playwright install chromium)
 npm run screens        # regenerate docs/screens/
 npm run build:docs     # regenerate this README from docs/README.template.md

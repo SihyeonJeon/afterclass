@@ -15,6 +15,7 @@ import { needsLiveCheck } from '../../core/src/live-check';
 import { announce } from './ui/live-region';
 import { mountPaste } from './ui/paste';
 import { mountDemo } from './ui/demo';
+import { renderBringBack } from './ui/bring-back';
 import { batchState, referenceKey } from './ui/batch-state';
 import { mountBatchSummary } from './ui/batch';
 import { createLessonWorkspace } from './ui/lesson';
@@ -87,11 +88,17 @@ function boot(): void {
     });
   }
 
+  // What the page can bring back, per type: the words are fixed, the numbers come from the manifest.
+  const bringList = document.getElementById('bring-back-list');
+  const bringSummary = document.getElementById('bring-back-summary');
+  if (bringList && bringSummary) renderBringBack(bringList, bringSummary);
+
   // State what the shipped index holds, from its own manifest (never a figure written into the page).
   const facts = document.getElementById('index-facts');
   if (facts) {
     void source.loadManifest().then((m) => {
       if (!m.ok) return;
+      if (bringList && bringSummary && m.manifest.totalsByType !== undefined) renderBringBack(bringList, bringSummary, m.manifest.totalsByType);
       const when = m.manifest.captureCutoff !== undefined ? ` before ${m.manifest.captureCutoff.slice(0, 4)}-${m.manifest.captureCutoff.slice(4, 6)}-${m.manifest.captureCutoff.slice(6, 8)}` : '';
       facts.textContent = `The index shipped with this page lists ${m.manifest.entryCount.toLocaleString('en-US')} embed IDs that the Wayback Machine captured${when} (built ${m.manifest.buildDate}). A listed ID has a capture. Whether that capture still holds the lesson is only known once it is read, and each embed is checked on its own.`;
     });

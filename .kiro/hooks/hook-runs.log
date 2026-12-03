@@ -325,3 +325,143 @@
 2026-12-03T10:45:15.104Z after-shell PostToolUse changed=1 removed=0 tests=none-related
 2026-12-03T10:45:27.688Z after-shell PostToolUse changed=1 removed=0 tests=none-related
 2026-12-03T10:45:47.859Z typecheck-on-stop Stop typecheck: PASS
+2026-12-03T10:46:41.403Z guard-staged pre-commit allowed staged=91
+2026-12-03T10:56:18.814Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T10:56:21.652Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T10:56:22.193Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T10:56:26.854Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T10:56:26.901Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T10:56:31.304Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T10:56:43.146Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T10:56:46.299Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T10:56:46.855Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T10:56:49.388Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T10:56:51.764Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T10:56:54.737Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T10:57:02.532Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T10:57:07.829Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T10:57:07.902Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T10:58:00.953Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T10:58:18.202Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T10:59:07.018Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T10:59:17.822Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T10:59:26.460Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T10:59:53.684Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T11:00:10.426Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T11:00:21.321Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T11:00:27.316Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T11:00:30.904Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T11:00:36.015Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T11:00:42.627Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T11:00:42.678Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T11:00:52.228Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T11:01:16.248Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T11:01:21.809Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T11:01:28.207Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T11:03:03.581Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T11:03:03.649Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T11:03:17.040Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T11:04:05.496Z after-shell PostToolUse changed=2 removed=0 tests=none-related
+2026-12-03T11:04:12.211Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T11:04:18.465Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T11:04:57.182Z after-shell PostToolUse changed=3 removed=0 tests=none-related
+2026-12-03T11:05:03.366Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T11:05:17.025Z after-shell PostToolUse changed=2 removed=0 tests=none-related
+2026-12-03T11:05:31.967Z after-shell PostToolUse changed=2 removed=0 tests=none-related
+2026-12-03T11:05:39.433Z after-shell PostToolUse changed=2 removed=0 tests=none-related
+2026-12-03T11:05:54.686Z after-shell PostToolUse changed=4 removed=0 tests=none-related
+2026-12-03T11:07:56.573Z guard-trinket-capture PreToolUse allowed tool=fs_write path=core/src/html-lesson.ts
+2026-12-03T11:08:01.695Z test-core-on-save PostFileSave pass saved=core/src/html-lesson.ts ran=core suite tests=301 passed (301)
+2026-12-03T11:08:39.145Z after-shell PostToolUse pass changed=2 removed=0 files=core/src/html-lesson.ts ran=tests/core tests=301 passed (301)
+2026-12-03T11:08:46.791Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T11:08:50.058Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T11:09:10.196Z after-shell PostToolUse FAIL changed=2 removed=0 files=core/src/fidelity.ts ran=tests/core/fidelity.property.test.ts,tests/core/fidelity.test.ts tests=1 failed | 29 passed (30)
+2026-12-03T11:09:28.458Z after-shell PostToolUse FAIL changed=2 removed=0 files=core/src/fidelity.ts ran=tests/core/fidelity.property.test.ts,tests/core/fidelity.test.ts tests=1 failed | 29 passed (30)
+2026-12-03T11:09:50.977Z after-shell PostToolUse pass changed=3 removed=0 files=core/src/type-support.ts,tests/core/fidelity.test.ts ran=tests/core tests=304 passed (304)
+2026-12-03T11:10:12.899Z after-shell PostToolUse pass changed=2 removed=0 files=core/src/frame-messages.ts ran=tests/core tests=304 passed (304)
+2026-12-03T11:10:54.509Z after-shell PostToolUse pass changed=2 removed=0 files=tests/core/html-lesson.test.ts ran=tests/core/html-lesson.test.ts tests=29 passed (29)
+2026-12-03T11:11:13.859Z after-shell PostToolUse pass changed=3 removed=0 files=core/src/html-lesson.ts,tests/core/html-lesson.test.ts ran=tests/core/html-lesson.test.ts tests=30 passed (30)
+2026-12-03T11:11:49.728Z after-shell PostToolUse FAIL changed=3 removed=0 files=core/src/html-lesson.ts,tests/core/html-lesson.property.test.ts ran=tests/core/html-lesson.property.test.ts,tests/core/html-lesson.test.ts tests=2 failed | 34 passed (36)
+2026-12-03T11:12:01.710Z after-shell PostToolUse FAIL changed=3 removed=0 files=core/src/html-lesson.ts,tests/core/html-lesson.property.test.ts ran=tests/core/html-lesson.property.test.ts,tests/core/html-lesson.test.ts tests=1 failed | 35 passed (36)
+2026-12-03T11:12:14.331Z after-shell PostToolUse FAIL changed=2 removed=0 files=tests/core/html-lesson.property.test.ts ran=tests/core/html-lesson.property.test.ts tests=1 failed | 5 passed (6)
+2026-12-03T11:12:26.399Z after-shell PostToolUse pass changed=2 removed=0 files=tests/core/html-lesson.property.test.ts ran=tests/core/html-lesson.property.test.ts tests=6 passed (6)
+2026-12-03T11:12:35.997Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T11:13:30.796Z guard-trinket-capture PreToolUse allowed tool=fs_write path=tests/fixtures/types.ts
+2026-12-03T11:13:50.854Z after-shell PostToolUse pass changed=61 removed=0 files=tests/fixtures/captures/entities-lesson.html,tests/fixtures/captures/file-read-lesson.html,tests/fixtures/captures/html-empty-extra.html,tests/fixtures/captures/html-external.html,+53 ran=tests/core tests=340 passed (340)
+2026-12-03T11:14:14.081Z after-shell PostToolUse FAIL changed=2 removed=0 files=tests/core/type-fixtures.test.ts ran=tests/core/type-fixtures.test.ts tests=9 failed | 35 passed (44)
+2026-12-03T11:14:34.479Z after-shell PostToolUse pass changed=61 removed=0 files=tests/fixtures/captures/entities-lesson.html,tests/fixtures/captures/file-read-lesson.html,tests/fixtures/captures/html-empty-extra.html,tests/fixtures/captures/html-external.html,+53 ran=tests/core tests=384 passed (384)
+2026-12-03T11:15:23.811Z after-shell PostToolUse changed=3 removed=0 tests=none-related
+2026-12-03T11:15:44.276Z after-shell PostToolUse FAIL changed=4 removed=0 files=app/src/theme/runner.css ran=tests/app tests=2 failed | 279 passed (281)
+2026-12-03T11:16:05.615Z after-shell PostToolUse FAIL changed=2 removed=0 files=app/src/runner/lesson-frame-main.ts ran=tests/app tests=2 failed | 280 passed (282)
+2026-12-03T11:16:50.752Z guard-trinket-capture PreToolUse allowed tool=fs_write path=app/src/runner/html-runner-main.ts
+2026-12-03T11:17:11.644Z after-shell PostToolUse FAIL changed=2 removed=0 files=app/src/runner/html-runner-main.ts ran=tests/app tests=2 failed | 281 passed (283)
+2026-12-03T11:17:33.187Z after-shell PostToolUse pass changed=3 removed=0 files=app/src/ui/replacement.ts,core/src/type-support.ts ran=tests/app/replacement.test.ts,tests/core tests=395 passed (395)
+2026-12-03T11:17:44.508Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T11:18:03.255Z after-shell PostToolUse pass changed=2 removed=0 files=app/src/ui/long-lesson.ts ran=tests/app/long-lesson.test.ts tests=11 passed (11)
+2026-12-03T11:18:20.399Z after-shell PostToolUse pass changed=2 removed=0 files=app/src/ui/lesson.ts ran=tests/app/lesson.test.ts tests=10 passed (10)
+2026-12-03T11:18:51.248Z after-shell PostToolUse FAIL changed=3 removed=0 files=app/src/ui/lesson.ts,app/src/ui/results.ts ran=tests/app tests=2 failed | 281 passed (283)
+2026-12-03T11:19:00.138Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T11:19:05.949Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T11:19:16.647Z after-shell PostToolUse changed=3 removed=0 tests=none-related
+2026-12-03T11:19:34.620Z after-shell PostToolUse pass changed=2 removed=0 files=tests/app/wording.test.ts ran=tests/app/wording.test.ts tests=82 passed (82)
+2026-12-03T11:19:45.683Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T11:20:11.047Z after-shell PostToolUse pass changed=2 removed=0 files=core/src/html-lesson.ts ran=tests/core/html-lesson.property.test.ts,tests/core/html-lesson.test.ts tests=36 passed (36)
+2026-12-03T11:20:19.726Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T11:20:25.219Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T11:21:03.670Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T11:21:14.446Z after-shell PostToolUse pass changed=60 removed=0 files=tests/fixtures/captures/entities-lesson.html,tests/fixtures/captures/file-read-lesson.html,tests/fixtures/captures/html-empty-extra.html,tests/fixtures/captures/html-external.html,+52 ran=tests/core tests=384 passed (384)
+2026-12-03T11:22:19.433Z guard-trinket-capture PreToolUse allowed tool=fs_write path=tests/e2e/verify-types.ts
+2026-12-03T11:23:24.600Z after-shell PostToolUse changed=3 removed=0 tests=no-automatic-target files=tests/e2e/verify-types.ts
+2026-12-03T11:25:13.889Z after-shell PostToolUse pass changed=63 removed=0 files=tests/e2e/verify-types.ts,tests/fixtures/captures/entities-lesson.html,tests/fixtures/captures/file-read-lesson.html,tests/fixtures/captures/html-empty-extra.html,+53 ran=tests/core tests=384 passed (384)
+2026-12-03T11:25:30.740Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T11:26:17.795Z after-shell PostToolUse changed=2 removed=0 tests=no-automatic-target files=tests/e2e/verify-types.ts
+2026-12-03T11:26:45.428Z after-shell PostToolUse changed=2 removed=0 tests=no-automatic-target files=tests/e2e/verify-types.ts
+2026-12-03T11:26:53.936Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T11:27:24.351Z after-shell PostToolUse FAIL changed=2 removed=0 files=tests/app/html-runner.test.ts ran=tests/app/html-runner.test.ts tests=1 failed | 12 passed (13)
+2026-12-03T11:27:33.339Z after-shell PostToolUse pass changed=2 removed=0 files=tests/app/html-runner.test.ts ran=tests/app/html-runner.test.ts tests=13 passed (13)
+2026-12-03T11:27:40.873Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T11:27:44.434Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T11:27:51.467Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T11:28:11.619Z after-shell PostToolUse pass changed=4 removed=0 files=app/src/main.ts,app/src/ui/bring-back.ts ran=tests/app tests=298 passed (298)
+2026-12-03T11:28:31.732Z after-shell PostToolUse FAIL changed=4 removed=0 files=app/src/main.ts,app/src/theme/base.css,tests/app/bring-back.test.ts ran=tests/app tests=1 failed | 300 passed (301)
+2026-12-03T11:28:41.045Z after-shell PostToolUse pass changed=2 removed=0 files=tests/app/bring-back.test.ts ran=tests/app/bring-back.test.ts tests=3 passed (3)
+2026-12-03T11:28:56.299Z after-shell PostToolUse changed=2 removed=0 tests=none-related
+2026-12-03T11:29:11.155Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T11:29:34.916Z guard-trinket-capture PreToolUse allowed tool=fs_write path=docs/html-lessons.md
+2026-12-03T11:29:48.949Z after-shell PostToolUse changed=3 removed=0 tests=none-related
+2026-12-03T11:29:55.642Z after-shell PostToolUse changed=2 removed=0 tests=none-related
+2026-12-03T11:30:02.924Z after-shell PostToolUse changed=2 removed=0 tests=none-related
+2026-12-03T11:30:09.495Z after-shell PostToolUse changed=2 removed=0 tests=none-related
+2026-12-03T11:30:16.004Z after-shell PostToolUse changed=2 removed=0 tests=none-related
+2026-12-03T11:30:27.110Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T11:30:48.958Z after-shell PostToolUse changed=7 removed=0 tests=none-related
+2026-12-03T11:30:57.639Z after-shell PostToolUse changed=2 removed=0 tests=none-related
+2026-12-03T11:31:02.979Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T11:31:16.100Z after-shell PostToolUse changed=3 removed=0 tests=none-related
+2026-12-03T11:31:27.468Z after-shell PostToolUse changed=2 removed=0 tests=none-related
+2026-12-03T11:31:47.438Z after-shell PostToolUse changed=2 removed=0 tests=none-related
+2026-12-03T11:31:56.396Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T11:32:13.420Z after-shell PostToolUse changed=2 removed=0 tests=no-automatic-target files=tests/e2e/screenshots.ts
+2026-12-03T11:32:23.972Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T11:32:32.697Z after-shell PostToolUse changed=3 removed=0 tests=none-related
+2026-12-03T11:33:47.365Z after-shell PostToolUse changed=2 removed=0 tests=no-automatic-target files=tests/e2e/verify-types.ts
+2026-12-03T11:34:45.226Z after-shell PostToolUse changed=2 removed=0 tests=no-automatic-target files=tests/e2e/verify-types.ts
+2026-12-03T11:34:54.048Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T11:36:23.464Z after-shell PostToolUse changed=2 removed=0 tests=no-automatic-target files=tests/e2e/verify-types.ts
+2026-12-03T11:37:07.581Z after-shell PostToolUse changed=2 removed=0 tests=no-automatic-target files=tests/e2e/verify-types.ts
+2026-12-03T11:37:16.158Z after-shell PostToolUse changed=2 removed=0 tests=no-automatic-target files=tests/e2e/verify-types.ts
+2026-12-03T11:37:30.078Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T11:37:33.670Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T11:37:41.309Z after-shell PostToolUse changed=2 removed=0 tests=none-related
+2026-12-03T11:38:09.497Z after-shell PostToolUse changed=2 removed=0 tests=none-related
+2026-12-03T11:38:24.439Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T11:40:32.025Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T11:42:16.410Z after-shell PostToolUse changed=3 removed=0 tests=none-related
+2026-12-03T11:44:10.276Z after-shell PostToolUse changed=2 removed=0 tests=none-related
+2026-12-03T11:45:14.252Z after-shell PostToolUse changed=20 removed=0 tests=none-related
+2026-12-03T11:45:20.586Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T11:47:31.686Z after-shell PostToolUse changed=16 removed=0 tests=none-related
+2026-12-03T11:49:17.599Z after-shell PostToolUse changed=21 removed=0 tests=none-related
+2026-12-03T11:50:37.346Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T11:52:11.389Z after-shell PostToolUse changed=1 removed=0 tests=none-related
+2026-12-03T11:52:31.495Z typecheck-on-stop Stop typecheck: PASS

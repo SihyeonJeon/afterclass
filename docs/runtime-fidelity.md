@@ -112,15 +112,41 @@ captures that exist. It says nothing about the 4,536 files found on GitHub or ab
 - 26 of the 55 raw capture responses arrived as gzip streams when requested without asking for decompression. The proxy
   (which the submitted build doesn't deploy) now decodes them and has a test for a gzip-encoded upstream body.
 
-**Third measurement, after these fixes: not yet measured.** The outcome of the build with these fixes will be measured
-again outside this repository. The figures go here when they are given. Nothing in this repository predicts them.
+## The same 55 captures on build fa036f3 (third measurement)
 
-<!-- measurement-3:pending -->
-| Type | Lessons | Finished | Still running | Class "cannot run here" | `SyntaxError` | `NameError` | Other |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| `python` | to be filled in | | | | | | |
-| `python3` | to be filled in | | | | | | |
-<!-- measurement-3:end -->
+The 55 captures of the section above were run again, outside this repository, on build fa036f3 (the build with
+the fixes listed above), with the same method: each capture through the built Runner for 15 seconds, archived
+images off. No lesson text from it is in this repository.
+
+**What this is.** One random sample of 55 captures from the index (40 `python`, 15 `python3`), measured twice, on one
+machine. "Finished" means the program ended without an error within 15 seconds. It doesn't mean that the program's
+output matches what Trinket showed: no output was compared. It isn't a rate for the index, for the 4,536 GitHub
+files or for embeds with no capture.
+
+| Type | Outcome | Build a41aa12 | Build fa036f3 |
+| --- | --- | ---: | ---: |
+| `python` (40) | finished | 19 | 25 |
+| `python` (40) | still running at 15 seconds | 8 | 9 |
+| `python` (40) | class "cannot run here" | 4 | 4 |
+| `python` (40) | stopped: `SyntaxError` | 6 | 0 |
+| `python` (40) | stopped: `NameError` | 3 | 2 |
+| `python3` (15) | finished | 5 | 5 |
+| `python3` (15) | class "cannot run here" | 4 | 4 |
+| `python3` (15) | stopped: `SyntaxError` | 4 | 4 |
+| `python3` (15) | stopped: `NameError` | 1 | 1 |
+| `python3` (15) | stopped: `NotImplementedError` (`base64`) | 1 | 1 |
+
+**Seven lessons changed.** The table says six more `python` lessons finish (19 to 25), one more is still running at 15
+seconds (8 to 9), six fewer stop with a `SyntaxError` (6 to 0) and one fewer with a `NameError` (3 to 2). The notes of
+the measurement name them as the five print-statement lessons, the `raw_input` lesson and the entity-escaped lesson
+(one of the six `python` syntax errors), which now finish, and the 50,050-character lesson, which now starts and was
+still running at 15 seconds. That is eight names for seven lessons, so one lesson is named twice. Which one isn't
+recorded here, and the table is what the counts rest on.
+
+**What remains.** The two `python` `NameError`s are undefined names in the lessons themselves. Of the four `python3`
+syntax errors, three lessons begin with a bare web address on line 1 and one has an unfinished assignment, so they
+are invalid Python as archived. The `python3` outcomes didn't change on any row. The original seven lessons were
+re-run on fa036f3 with archived images off, and their results are unchanged.
 
 ## How the engines were measured
 
@@ -424,7 +450,7 @@ Runner pick it. Written by `npm run verify:runtime`.
 | no third-party requests by default | fork | passed |
 | open() of a lesson file | fork | passed |
 | input() prompting | fork | passed |
-| Stop within 2000 ms (measured 202 ms) | fork | passed |
+| Stop within 2000 ms (measured 203 ms) | fork | passed |
 | processing: canvas created inside the sandboxed Runner | fork | passed |
 | processing: Stop ends the draw loop within 2000 ms (measured 2 ms) | fork | passed |
 | archived images: mode starts off and no request goes to web.archive.org or an asset address | fork | passed |
@@ -447,7 +473,7 @@ Runner pick it. Written by `npm run verify:runtime`.
 | 21 assets: the program starts only after every image has settled, and finishes | fork | passed |
 | 21 assets: it took a few seconds, not one request after the other (21 x 250 ms in series would be 5.25 s) | fork | passed |
 | runner page: no Content Security Policy violation for a turtle lesson with archived images | fork | passed |
-| an image that never answers is given up after its time (waited 45106 ms, between 44 and 52 s), the other 20 load, the program runs | fork | passed |
+| an image that never answers is given up after its time (waited 45097 ms, between 44 and 52 s), the other 20 load, the program runs | fork | passed |
 | an image that never answers is named as not loaded in the asset list, the summary line and the output | fork | passed |
 | 21 assets that all fail: after 3 assets the question names the rest and no request is made for a new asset while it is open | fork | passed |
 | 21 assets that all fail, skip: no request for the skipped assets, the program starts, and they are reported as skipped | fork | passed |

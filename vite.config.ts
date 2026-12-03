@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite';
 import type { Plugin } from 'vite';
 import { fileURLToPath } from 'node:url';
-import { buildCsp, buildRunnerCsp } from './app/csp';
+import { buildCsp, buildHtmlRunnerCsp, buildLessonFrameCsp, buildRunnerCsp } from './app/csp';
 import { PRODUCT_NAME, PRODUCT_TAGLINE } from './core/src/product';
 
 const here = (p: string): string => fileURLToPath(new URL(p, import.meta.url));
@@ -30,6 +30,8 @@ function cspPlugin(): Plugin {
         // The product name and tagline come from core/src/product.ts, the one place they are set.
         const named = html.replaceAll('__PRODUCT_NAME__', PRODUCT_NAME).replaceAll('__PRODUCT_TAGLINE__', PRODUCT_TAGLINE);
         if (named.includes('__RUNNER_CSP__')) return named.replace('__RUNNER_CSP__', buildRunnerCsp(dev));
+        if (named.includes('__HTML_RUNNER_CSP__')) return named.replace('__HTML_RUNNER_CSP__', buildHtmlRunnerCsp(dev));
+        if (named.includes('__LESSON_FRAME_CSP__')) return named.replace('__LESSON_FRAME_CSP__', buildLessonFrameCsp());
         if (!named.includes('__CSP__')) return named;
         return named.replace('__CSP__', buildCsp(process.env.VITE_PROXY_URL, dev));
       },
@@ -49,6 +51,8 @@ export default defineConfig({
       input: {
         index: here('./app/index.html'),
         runner: here('./app/runner.html'),
+        'html-runner': here('./app/html-runner.html'),
+        'lesson-frame': here('./app/lesson-frame.html'),
       },
     },
   },

@@ -5,6 +5,7 @@
  */
 
 import type { EmbedReference, LookupResult, ReferenceStatus } from "../../../core/src/types";
+import { describeTypeSupport } from "../../../core/src/type-support";
 
 export interface ResultsOptions {
   /** Called when the visitor chooses "Recover this lesson" on a recoverable row. */
@@ -129,7 +130,13 @@ function renderRow(doc: Document, result: LookupResult, options: ResultsOptions)
     button.textContent = "Recover this lesson";
     button.setAttribute("aria-label", `Recover this lesson: ${reference.trinketId}`);
     button.addEventListener("click", () => options.onSelectRecoverable(result));
-    li.append(when, button);
+    const support = describeTypeSupport(result.entry.type);
+    if (support !== "") {
+      const supportNote = doc.createElement("p");
+      supportNote.className = "hint result-support";
+      supportNote.textContent = support;
+      li.append(when, supportNote, button);
+    } else li.append(when, button);
   }
   return li;
 }

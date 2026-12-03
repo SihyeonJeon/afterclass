@@ -11,6 +11,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
 import { LIVE_URL, PRODUCT_NAME } from "../core/src/product";
+import { typeCounts } from "../core/src/type-support";
 import { REPO_ROOT } from "./config";
 
 interface Row {
@@ -26,10 +27,13 @@ export function liveUrlLine(url: string | undefined): string {
 }
 
 export function indexTotals(manifest: { entryCount: number; totalsByType?: Record<string, number> }): string {
-  const t = manifest.totalsByType ?? {};
-  const lines = ["| Type | Embed IDs with a capture |", "| --- | --- |"];
-  for (const [k, v] of Object.entries(t)) lines.push(`| ${k} | ${v.toLocaleString("en-US")} |`);
-  lines.push(`| **Total** | **${manifest.entryCount.toLocaleString("en-US")}** |`);
+  const c = typeCounts(manifest.totalsByType ?? {});
+  const n = (v: number): string => v.toLocaleString("en-US");
+  const lines = ["| Type | Embed IDs with a capture | What the page does with it |", "| --- | --- | --- |"];
+  for (const r of c.rows) lines.push(`| ${r.type} | ${n(r.count)} | ${r.label} |`);
+  lines.push(`| **Types the page runs** | **${n(c.runs)}** | python, python3, html |`);
+  lines.push(`| **Types it reads and offers as files only** | **${n(c.filesOnly)}** | glowscript, blocks, pygame, music, java, R |`);
+  lines.push(`| **Total** | **${n(manifest.entryCount)}** | |`);
   return lines.join("\n");
 }
 

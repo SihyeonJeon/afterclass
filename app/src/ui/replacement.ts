@@ -14,8 +14,10 @@
  */
 
 import { encodeFragment, FRAGMENT_LENGTH_LIMIT, type FragmentPayload } from "../../../core/src/fragment";
+import { runnerPageFor } from "../../../core/src/type-support";
 import { announce } from "./live-region";
 import {
+  buildHtmlStandalonePage,
   buildLessonZip,
   buildStandalonePage,
   downloadBlob,
@@ -42,8 +44,8 @@ export function escapeAttribute(value: string): string {
  * GitHub Pages sub-path (https://user.github.io/repo/) resolves to .../repo/runner.html.
  * Any query or fragment on the base is dropped.
  */
-export function buildReplacementUrl(baseUrl: string, fragment: string): string {
-  const url = new URL("runner.html", baseUrl);
+export function buildReplacementUrl(baseUrl: string, fragment: string, page: string = "runner.html"): string {
+  const url = new URL(page, baseUrl);
   url.search = "";
   url.hash = fragment.startsWith("#") ? fragment.slice(1) : fragment;
   return url.href;
@@ -89,10 +91,10 @@ export type ReplacementOffer =
   | { ok: false; report: LengthReport };
 
 /** Builds what to offer for a fragment: URL and snippet when within the limit, otherwise only the numbers. */
-export function buildReplacementOffer(baseUrl: string, fragment: string, lessonName: string, demo = false): ReplacementOffer {
+export function buildReplacementOffer(baseUrl: string, fragment: string, lessonName: string, demo = false, page: string = "runner.html"): ReplacementOffer {
   const report = reportLength(fragment);
   if (!report.withinLimit) return { ok: false, report };
-  const url = buildReplacementUrl(baseUrl, fragment);
+  const url = buildReplacementUrl(baseUrl, fragment, page);
   return { ok: true, url, snippet: buildSnippet(url, lessonName, demo), report };
 }
 
@@ -225,7 +227,7 @@ export function createReplacementPanel(doc: Document, options: ReplacementPanelO
     const plan = options.fragment !== undefined && !hasRefs
       ? { fragment: options.fragment, payload, droppedReferences: false, note: "" }
       : planReplacement(payload, wantImages);
-    const offer = buildReplacementOffer(baseUrl, plan.fragment, payload.name, payload.demo === true);
+    const offer = buildReplacementOffer(baseUrl, plan.fragment, payload.name, payload.demo === true, runnerPageFor(payload.language));
     const lengthLine = el(doc, "p", "replacement-length", offer.report.text);
     dynamic.append(lengthLine);
     if (plan.note !== "") dynamic.append(el(doc, "p", "replacement-note", plan.note));
@@ -276,9 +278,10 @@ export function createReplacementPanel(doc: Document, options: ReplacementPanelO
       return `Saved ${name}. It holds the files and a README.txt with the source of the lesson.`;
     });
     addButton("Download one page that runs the lesson (HTML)", async () => {
-      const template = await fetchTemplate(baseUrl);
       const name = downloadName(payload, "html");
-      downloadBlob(doc, buildStandalonePage(template, payload), "text/html", name);
+      // A lesson of type html needs no template: the page is the lesson's first page in a sandboxed frame.
+      const page = payload.language === "html" ? buildHtmlStandalonePage(payload) : buildStandalonePage(await fetchTemplate(baseUrl), payload);
+      downloadBlob(doc, page, "text/html", name);
       return `Saved ${name}. Open it from your disk or put it on your own site. It needs no server and makes no request for the lesson.`;
     });
     dynamic.append(box);

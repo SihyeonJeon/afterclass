@@ -1,4 +1,5 @@
 import type { TypeSegment } from "./types";
+import { scanHtmlLesson } from "./html-lesson";
 
 /**
  * Per-lesson fidelity classification (Req 6). Pure; no DOM, no network.
@@ -11,7 +12,7 @@ export interface FidelityNote {
   text: string;
   /** Whether the Run control is offered. False means read-only files. */
   runOffered: boolean;
-  kind: "python" | "python3" | "unsupported";
+  kind: "python" | "python3" | "html" | "unsupported";
 }
 
 export const FIDELITY_TEXT_PYTHON =
@@ -19,7 +20,9 @@ export const FIDELITY_TEXT_PYTHON =
 export const FIDELITY_TEXT_PYTHON3 =
   "This type originally ran on a server; its fidelity in this browser runtime is unknown.";
 export const FIDELITY_TEXT_UNSUPPORTED =
-  "The Runner doesn't support this type; files are shown as read-only text.";
+  "This type isn't run here. The lesson was read from the capture, and its files are shown as read-only text.";
+export const FIDELITY_TEXT_HTML =
+  "This type ran as a web page on Trinket. Here the page is shown in a sandboxed frame that makes no network request unless each one is allowed, so a page that needs the network shows less than it did.";
 
 export function classifyFidelity(type: TypeSegment | "unrecognized" | "unspecified" | string): FidelityNote {
   if (type === "python") {
@@ -27,6 +30,9 @@ export function classifyFidelity(type: TypeSegment | "unrecognized" | "unspecifi
   }
   if (type === "python3") {
     return { text: FIDELITY_TEXT_PYTHON3, runOffered: true, kind: "python3" };
+  }
+  if (type === "html") {
+    return { text: FIDELITY_TEXT_HTML, runOffered: true, kind: "html" };
   }
   return { text: FIDELITY_TEXT_UNSUPPORTED, runOffered: false, kind: "unsupported" };
 }
@@ -492,6 +498,8 @@ export interface LessonFidelity {
   causes: string[];
   engine: EngineKind;
   runOffered: boolean;
+  /** Which runner shows the lesson. `html` for type `html`, `python` for every other type. */
+  runner: "python" | "html";
 }
 
 /**
@@ -558,7 +566,7 @@ export interface ClassifyOptions {
 }
 
 function emptyResult(engine: EngineKind): LessonFidelity {
-  return { fidelityClass: "runs here", notes: [], causes: [], engine, runOffered: true };
+  return { fidelityClass: "runs here", notes: [], causes: [], engine, runOffered: true, runner: "python" };
 }
 
 /**
@@ -575,6 +583,7 @@ export function classifyLessonFidelity(lesson: ClassifiableLesson, options: Clas
       causes: ["analysis failed"],
       engine: DEFAULT_ENGINE,
       runOffered: false,
+      runner: "python",
     };
   }
 }
@@ -589,6 +598,8 @@ function classifyUnsafe(lesson: ClassifiableLesson, options: ClassifyOptions): L
   const constructs = scanConstructs(code, imports);
   const { engine } = chooseEngine(constructs, type);
   const out = emptyResult(engine);
+
+  if (type === "html") return classifyHtmlLesson(lesson, out);
 
   if (type !== "python" && type !== "python3") {
     out.fidelityClass = "cannot run here";
@@ -684,6 +695,48 @@ function scanSenseHatCallNames(code: string): string[] {
   }
   for (const m of code.matchAll(/SenseHat\s*\(\s*\)\s*\.\s*([A-Za-z_]\w*)\s*\(/g)) add(m[1]);
   return found;
+}
+
+/**
+ * Class of a lesson of type `html` (Req 49.8). It reads the same scan that the runner page reads,
+ * so the class and the page cannot disagree. `runs here` when the page needs nothing from outside,
+ * `runs with notes` when it needs images, names hosts, refers to files the lesson lacks or has links
+ * that lead out, and `cannot run here` when there is no `.html` file or every one is empty.
+ */
+function classifyHtmlLesson(lesson: ClassifiableLesson, out: LessonFidelity): LessonFidelity {
+  const files = Array.isArray(lesson?.files) ? lesson.files : [];
+  const refs = lesson.assetReferences ?? [];
+  const names = lesson.assetNames ?? [];
+  const assetRefs = refs.length > 0 ? refs : names.map((name) => ({ name, url: "" }));
+  const scan = scanHtmlLesson(files, assetRefs);
+  out.runner = "html";
+  if (scan.pages.length === 0 || scan.allEmpty) {
+    out.fidelityClass = "cannot run here";
+    out.causes = [scan.pages.length === 0 ? "no .html file in the lesson" : "every .html file is empty"];
+    out.notes = [scan.pages.length === 0 ? "The lesson has no .html file, so there is no page to show." : "Every .html file in the lesson is empty, so there is no page to show."];
+    out.runOffered = false;
+    return out;
+  }
+  const notes: string[] = [];
+  if (scan.assetsUsed.length > 0) {
+    notes.push(`${assetsNote(scan.assetsUsed)} Archived images load only if the visitor turns on archived image mode.`);
+  }
+  if (scan.hosts.length > 0) {
+    notes.push(
+      `The page refers to ${scan.hosts.length === 1 ? "1 external host" : `${scan.hosts.length} external hosts`}: ${scan.hosts.map((h) => h.host).join(", ")}. Nothing is requested from them unless each one is allowed.`,
+    );
+  }
+  if (scan.missing.length > 0) {
+    notes.push(`The page refers to ${scan.missing.length === 1 ? "a file" : "files"} the lesson doesn't have: ${scan.missing.join(", ")}.`);
+  }
+  if (scan.linksOut.length > 0) {
+    const k = scan.linksOut.length;
+    notes.push(k === 1 ? "1 link leads out of the lesson and isn't followed here." : `${k} links lead out of the lesson and aren't followed here.`);
+  }
+  for (const n of scan.notes) notes.push(n);
+  out.notes = notes;
+  out.fidelityClass = notes.length > 0 ? "runs with notes" : "runs here";
+  return out;
 }
 
 /** Sentence for a lesson that cannot run here: names the cause, says what is shown instead. */

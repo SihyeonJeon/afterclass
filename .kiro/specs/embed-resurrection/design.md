@@ -643,6 +643,46 @@ See "`code` variants" above: `unescapeHtmlEntities` once, then `parseFilesArray`
 ### Figures and proxy (Requirement 47)
 Documents only, and `proxy/src/handler.ts` decodes a gzip body (`Content-Encoding: gzip`, or the gzip magic bytes when the header was stripped) with `DecompressionStream` or `node:zlib`-free code (`fflate.gunzipSync`).
 
+## Revision: measurement 3, HTML lessons, what each type does (Requirements 48-51)
+
+### Measurement 3 and the record (Requirement 48)
+Documents only. The block in `docs/runtime-fidelity.md` becomes one table with both builds side by side. `docs/kiro-usage.md` gets the correction of the Python 2 statement.
+
+### Assembling an HTML lesson (Requirement 49)
+`core/src/html-lesson.ts` is pure. It does not build a DOM. A small tokenizer walks the page text, which is the same way for scanning and for assembling, so the class the lesson panel shows and the page the frame shows cannot disagree. The tokenizer knows comments, a doctype, start tags with quoted attribute values (a `>` inside a quoted value does not end the tag), end tags and the raw-text elements `script`, `style`, `textarea` and `title` (their body ends at the matching end tag). Text outside tags is copied unchanged. A page that is not valid HTML still tokenizes: an unmatched `<` is text.
+
+`assembleHtml(files, page, options)` returns `{ html, hosts, assetsUsed, missing, pages, linksOut, notes }`.
+
+- Names: `normalizeRef(value, fromPage)` removes `?` and `#` parts, decodes percent escapes, removes `./` and a leading `/`, and resolves `../` against the page's directory. `findFile` tries the exact name, then the name ignoring case, then the last path part, then that ignoring case. `findAsset` does the same against the asset names and also matches an address equal to an asset's `url`.
+- Elements: `link rel=stylesheet` becomes `<style>`; `script src` becomes an inline script (`</script` inside is written `<\/script`); a `defer` script is moved, in order, to the end of the body; `link` of other kinds is dropped when relative; `base` and `meta http-equiv=refresh` are dropped; `a href` to another `.html` file gets `href="#"` and `data-afterclass-page`; any other `a href` that is not `#...`, `mailto:`, `tel:` or `javascript:` gets `href="#"` and `data-afterclass-link` holding the address; every other attribute that names a resource and every `style` attribute and `<style>` body goes through `rewriteUrl`.
+- `rewriteUrl(value, context)`: `data:`, `blob:`, `#...`, `about:` stay. A lesson file becomes a `data:` URI for text types (`svg`, `css`, `js`, `html`, `txt`, `json`) and otherwise an empty image. An asset becomes `options.assetUrls.get(name)` when the visitor allowed archived images and it loaded, otherwise the empty image (`BLANK_IMAGE`). An address with a host stays as written and is recorded in `hosts`. Anything else relative is recorded in `missing` and becomes the empty image or is dropped.
+- CSS: `url(...)` and `@import` in style bodies and attributes use the same function. An `@import` of a lesson file is inlined, to a depth of 5.
+- Scripts: `http(s)://host` found in script text and in `.js` files is recorded as a host with the kind "text in a script". It is only a mention: the page may not request it.
+- A small bridge script is the first thing in the page. It sends `{ type: "page-link", name }` or `{ type: "link-out", url }` to the parent and does nothing else. It is inline, so the policy allows it.
+
+### The frame and its policy (Requirement 49)
+Three layers. `index.html` holds `html-runner.html` in a frame with `sandbox="allow-scripts"` (the same way as `runner.html`). `html-runner.html` has the editor and the controls, a strict policy of its own (`img-src` with `web.archive.org`, `frame-src 'self'`, `connect-src 'none'`), and holds `lesson-frame.html` in a frame with `sandbox="allow-scripts"`. `lesson-frame.html` is a real page so that it gets a policy of its own. Measured in Chromium 159.0.8154.6 (`docs/html-lessons.md`): a `srcdoc`, `data:` and `blob:` frame all inherit the policy of the page that holds them, so none of them can hold a lesson that is allowed more than that page.
+
+`lesson-frame.html` carries a fixed policy that only sets the ceiling (it names no host and allows `https:` and `http:` sources, `'unsafe-inline'` and `'unsafe-eval'`). Its script waits for one message from its parent, then (1) adds `<meta http-equiv="Content-Security-Policy">` with the policy it was given, (2) makes a request to `https://csp-probe.invalid/` from an `Image` and waits for `securitypolicyviolation` (at most 1.5 s), (3) if no violation came, posts `{ type: "frame-status", state: "refused" }` and writes nothing, (4) otherwise `document.open()`, `document.write(html)`, `document.close()`, and posts `shown`. Measured: the meta policy added by script applies to the lesson written afterwards, and a lesson script that removes meta elements gets no more rights.
+
+`htmlFramePolicy({ origins, archiveImages })` in core builds the policy text. The origins come from the visitor's checked hosts and are validated as `scheme://host[:port]` with `http` or `https`; anything else is dropped.
+
+Navigation of the frame itself, measured in Chromium 159: a script that sets `location`, `location.replace`, clicks a link it made, or inserts `<meta http-equiv=refresh>` makes a frame request the address when the page that holds the frame has no `frame-src`. The lesson page's own policy has no directive for it (`navigate-to` is not implemented). The policy of the embedder does cover it: a frame's navigations are checked against the embedder's `frame-src`, and `html-runner.html` sets `frame-src 'self'`, so the request is not made (measured, with a control). A form submission is stopped by `form-action 'none'`; `window.open` is stopped by the sandbox. The Navigation API `navigate` event was tried inside the frame and did not stop it. A browser that checks differently is unmeasured.
+
+Messages: `html-runner.html` sends `{ protocol: "afterclass-lesson-frame", version: 1, type: "show", csp, html }`; the frame answers with `frame-status` and the bridge's `page-link` and `link-out`. The parent accepts only messages whose `source` is the frame's window. `core/src/frame-messages.ts` holds the validators (pure).
+
+### The HTML runner page (Requirement 49)
+`app/html-runner.html` and `app/src/runner/html-runner-main.ts`. It speaks the host protocol of `messages.ts` (`ready`, `load`, `run` meaning Refresh, `stop` ignored) so `createRunnerHost` serves both pages (`runnerUrl`). States: `loaded` after the lesson is read and shown, `running` then `finished` for each show, `error` with the reason when the frame refused. It holds: the editor, Refresh, a page chooser (when there are several pages), the archived image section (reusing `archived-images.ts` and its texts), the list of hosts with one checkbox each, the frame, "What to expect" and the provenance. A show reads the editor files, runs `assembleHtml`, builds the policy from the checked origins, replaces the frame element and sends the page when the frame says `ready`.
+
+### Fidelity of an HTML lesson (Requirement 49)
+`classifyHtmlLesson(files, assetRefs)` in `core/src/fidelity.ts` runs `assembleHtml` and returns the same `LessonFidelity` shape with `runner: "html"`. `classifyLessonFidelity` calls it for type `html`. `runner` is `"python"` for the other types. `fidelityElements` prints "Runner: sandboxed web page" instead of the Python engine for `html`.
+
+### Types (Requirement 50)
+`core/src/type-support.ts`: `TYPE_SUPPORT: Record<TypeSegment, { runs: boolean; runner: "python" | "html" | null; label: string }>`, `typeCounts(totalsByType)` returning the two sums and the per-type rows, and `describeTypeSupport(type)`. The README table, `docs/index-build.md`, the first-screen text and the result rows take their words from it. For a type that is not run, `classifyLessonFidelity` names the type as the cause (existing behaviour) and the lesson panel adds a zip of the files. `extractLesson` names the single file of a `blocks` or `music` lesson `main.txt` (existing placeholder) and not `main.py`.
+
+### Browser checks (Requirement 51)
+`tests/e2e/verify-types.ts` (run by `npm run verify:types`) serves `dist/` and a second server on another port that records every request and answers with a one-pixel image, a style sheet, a script and an empty page. The fixtures' absolute addresses point at that second server and at hosts that the check routes to it. Every request of the page and its frames is logged by Playwright. The check asserts that the second server and the archive saw nothing with every opt-in off.
+
 ## Correctness Properties
 
 *A property is a characteristic or behavior that should hold true across all valid executions of a system — essentially, a formal statement about what the system should do. Properties serve as the bridge between human-readable specifications and machine-verifiable correctness guarantees.*
@@ -796,6 +836,26 @@ For any cell coordinate on the 8x8 grid and any colour triple of three integers 
 For any list of fixture-run outcomes, each independently `finished normally`, `finished with a failure` or `did not finish`, building the Verify_Script's report from that list yields counts for the three categories that sum to the length of the list.
 
 **Validates: Requirements 21.3**
+
+### Property 26: HTML assembly never throws, is stable, and leaves reference-free text unchanged
+For any list of files and any page name, `assembleHtml` returns without throwing; running it again on its own `html` as the only file gives the same `html`; and for a page that contains no tag with a resource attribute, no `<style>`, no `<script>` and no `<a>` the output equals the input after the fixed head of the page.
+
+**Validates: Requirements 49.3, 49.11**
+
+### Property 27: No relative reference survives assembly
+For any page built from a list of tags with relative `src`, `href`, `poster` and `url(...)` values (some resolvable, some not), the assembled page has no resource attribute whose value is a relative address, and every unresolvable one appears in `missing`.
+
+**Validates: Requirements 49.2, 49.3**
+
+### Property 28: The policy names exactly the allowed origins
+For any list of strings, `htmlFramePolicy` names only those that are `http` or `https` origins, never `'unsafe-eval'` outside `script-src`, `web.archive.org` only when `archiveImages` is set, and the same policy for the same list in any order.
+
+**Validates: Requirements 49.5, 49.11**
+
+### Property 29: The classifier and the assembler agree
+For any lesson of type `html`, the class is `cannot run here` exactly when the lesson has no non-empty `.html` file, and `runs here` exactly when the assembly reports no assets, hosts, missing files or links out.
+
+**Validates: Requirements 49.8**
 
 ### Reflection on property redundancy
 

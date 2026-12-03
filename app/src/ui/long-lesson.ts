@@ -12,6 +12,7 @@
 
 import { zipSync, strToU8 } from "fflate";
 import { encodeFragment, FRAGMENT_LENGTH_LIMIT, type FragmentPayload } from "../../../core/src/fragment";
+import { assembleHtml, htmlFramePolicy } from "../../../core/src/html-lesson";
 import { PRODUCT_NAME } from "../../../core/src/product";
 import { provenanceFor } from "../runner/runner-model";
 
@@ -100,6 +101,41 @@ export function buildStandalonePage(template: string, payload: FragmentPayload):
   );
   const withFragment = parts[0] + fragment + parts[1];
   return withFragment.split(PROVENANCE_PLACEHOLDER).join(`<!-- ${note} -->`);
+}
+
+function escapeText(text: string): string {
+  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+/**
+ * The one-page download of a lesson of type `html` (Req 49.9): a page that holds the lesson's first
+ * page in a sandboxed frame (`allow-scripts` only, opaque origin) under the policy that allows no
+ * request. The frame is a `srcdoc` document, so it takes the policy of this page, which is the
+ * policy of `htmlFramePolicy()` with no origin. Archived images are off and no host is allowed. The
+ * page has no script of its own. Links between the lesson's pages and links out are not followed.
+ */
+export function buildHtmlStandalonePage(payload: FragmentPayload): string {
+  const prov = provenanceFor(payload);
+  const assembly = assembleHtml(payload.files, undefined, { assetRefs: payload.assetReferences ?? [] });
+  const title = payload.name.replace(/\s+/g, " ").trim() || "Archived lesson";
+  const where = assembly.page === null ? "The lesson has no page to show." : `This shows the lesson's page ${assembly.page}.`;
+  const facts = [
+    prov.text,
+    prov.url !== null ? `Wayback Machine: ${prov.url}` : "",
+    where,
+    "The page runs in a sandboxed frame and makes no network request. Images that Trinket hosted are not included, and links in the page are not followed.",
+    `Made by ${PRODUCT_NAME}.`,
+  ].filter((t) => t !== "");
+  return (
+    `<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n` +
+    `<meta http-equiv="Content-Security-Policy" content="${escapeText(htmlFramePolicy())}">\n` +
+    `<meta name="referrer" content="no-referrer">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n` +
+    `<title>${escapeText(title)} (archived copy)</title>\n` +
+    `<style>body{font:1rem/1.5 system-ui,sans-serif;margin:1rem;color:#111;background:#fff}iframe{width:100%;height:32rem;border:1px solid #666}.note{color:#333;max-width:48rem}</style>\n` +
+    `</head>\n<body>\n<h1>${escapeText(title)}</h1>\n` +
+    facts.map((t) => `<p class="note">${escapeText(t)}</p>\n`).join("") +
+    `<iframe sandbox="allow-scripts" title="${escapeText(title)}" srcdoc="${escapeText(assembly.html)}"></iframe>\n</body>\n</html>\n`
+  );
 }
 
 /** File name for a download: the lesson name as a short slug, then the extension. */

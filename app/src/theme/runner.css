@@ -109,3 +109,14 @@ button:disabled { border-color: var(--border); color: var(--muted); cursor: not-
 
 /* No drawing yet: hide the empty "Turtle drawing" heading as well as the empty box. */
 .drawing-col section:has(> .turtle:empty) { display: none; }
+
+/* The HTML runner: the page in a frame, and the choices about what it may request. */
+.html-runner #lesson { display: block; }
+.frame-host { border: 1px solid var(--border); border-radius: var(--radius); background: #fff; }
+.frame-host iframe { display: block; width: 100%; height: 26rem; border: 0; background: #fff; }
+.html-network h3 { font: 700 1rem/1.2 var(--font-body); margin: 1rem 0 0.25rem; }
+.hosts-list { list-style: none; padding: 0; margin: 0.5rem 0; }
+.hosts-list li { margin: 0.4rem 0; }
+.hosts-list input { width: 1.2rem; height: 1.2rem; vertical-align: middle; margin-right: 0.4rem; }
+#page-chooser select { font: inherit; min-height: 2.5rem; margin-left: 0.4rem; }
+.fidelity-notes { padding-left: 1.2rem; }

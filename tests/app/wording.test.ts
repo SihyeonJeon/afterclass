@@ -144,13 +144,13 @@ describe('strings the app and the Runner show (Req 38)', () => {
       expect(checkWording(strings.join('\n')), `${file}\n${strings.join('\n')}`).toEqual([]);
     });
   }
-  for (const file of ['app/index.html', 'app/runner.html']) {
+  for (const file of ['app/index.html', 'app/runner.html', 'app/html-runner.html']) {
     it(file, () => {
       expect(checkWording(pageText(read(file))), file).toEqual([]);
     });
   }
   it('all screens together use no en dash and at most 3 em dashes per 1000 words', () => {
-    const all = codeFiles.flatMap((f) => proseStrings(read(f), f)).join('\n') + pageText(read('app/index.html')) + pageText(read('app/runner.html'));
+    const all = codeFiles.flatMap((f) => proseStrings(read(f), f)).join('\n') + pageText(read('app/index.html')) + pageText(read('app/runner.html')) + pageText(read('app/html-runner.html'));
     expect(all).not.toContain('\u2013');
     const words = all.split(/\s+/).filter((w) => /[A-Za-z0-9]/.test(w)).length;
     expect((all.match(/\u2014/g) ?? []).length).toBeLessThanOrEqual((words * 3) / 1000);

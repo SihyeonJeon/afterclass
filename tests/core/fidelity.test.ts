@@ -10,6 +10,7 @@ import {
   SKULPT_MISSING_MODULES,
   FIDELITY_TEXT_PYTHON,
   FIDELITY_TEXT_PYTHON3,
+  FIDELITY_TEXT_HTML,
   FIDELITY_TEXT_UNSUPPORTED,
 } from "../../core/src/fidelity";
 
@@ -32,7 +33,7 @@ describe("classifyFidelity", () => {
     expect(n.text).toContain("unknown");
   });
 
-  it.each(["html", "java", "blocks", "pygame", "r", "unrecognized", "unspecified", ""])(
+  it.each(["glowscript", "java", "blocks", "music", "pygame", "R", "r", "unrecognized", "unspecified", ""])(
     "unsupported type %j: read-only, no Run",
     (t) => {
       expect(classifyFidelity(t)).toEqual({
@@ -42,6 +43,13 @@ describe("classifyFidelity", () => {
       });
     },
   );
+
+  it("html: runs on the HTML runner", () => {
+    const n = classifyFidelity("html");
+    expect(n.runOffered).toBe(true);
+    expect(n.kind).toBe("html");
+    expect(n.text).toBe(FIDELITY_TEXT_HTML);
+  });
 
   it("no note text uses banned words", () => {
     for (const t of ["python", "python3", "html", "unrecognized"]) {

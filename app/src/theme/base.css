@@ -306,3 +306,9 @@ label { display: block; font-weight: 700; margin-bottom: 0.25rem; }
 .bookmarklet summary { cursor: pointer; }
 .bookmarklet textarea { width: 100%; font-family: var(--mono, monospace); }
 .bookmarklet-link { display: inline-block; padding: 0.3rem 0.7rem; border: 1px solid var(--border); border-radius: var(--radius); }
+
+/* What the page can bring back, per type: plain text in a short list. */
+.bring-back { margin-top: 1rem; }
+.bring-back h3 { font-size: 1rem; margin: 0 0 0.25rem; }
+.bring-back ul { margin: 0; padding-left: 1.2rem; }
+.bring-back li { margin: 0.15rem 0; }

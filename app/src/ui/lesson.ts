@@ -47,6 +47,8 @@ import type {
   LookupResult,
 } from "../../../core/src/types";
 import { build as buildCaptureUrl } from "../../../core/src/wayback-url";
+import { runnerPageFor } from "../../../core/src/type-support";
+import { buildLessonZip, downloadBlob, downloadName } from "./long-lesson";
 import { attachFileChooser, attachManualInput, type ManualInputError } from "../adapters/manual";
 import { proxyAdapterFromConfig } from "../adapters/proxy";
 import { PROXY_URL } from "../config";
@@ -169,7 +171,9 @@ export function fidelityElements(doc: Document, v: LessonFidelity, typeText: str
   head.textContent =
     v.fidelityClass === "cannot run here"
       ? `Fidelity class: ${v.fidelityClass}. ${cannotRunMessage(v)}`
-      : `Fidelity class: ${v.fidelityClass}. Python engine: ${ENGINE_LABEL[v.engine]}.`;
+      : v.runner === "html"
+        ? `Fidelity class: ${v.fidelityClass}. Runner: a sandboxed frame for web pages. Nothing is requested unless each request is allowed.`
+        : `Fidelity class: ${v.fidelityClass}. Python engine: ${ENGINE_LABEL[v.engine]}.`;
   out.push(head);
   if (v.notes.length > 0) out.push(noteList(doc, v.notes));
   const caveat = doc.createElement("p");
@@ -198,6 +202,25 @@ export function readOnlyFiles(doc: Document, lesson: Pick<Lesson, "files">): HTM
     box.append(label, pre);
   }
   return box;
+}
+
+/** The files of a lesson that is not run, as a zip with its provenance (Req 50.2). */
+export function filesDownload(doc: Document, payload: FragmentPayload): HTMLElement {
+  const row = doc.createElement("p");
+  const button = doc.createElement("button");
+  button.type = "button";
+  button.textContent = "Download the lesson files (zip)";
+  const status = doc.createElement("span");
+  status.className = "hint";
+  status.setAttribute("role", "status");
+  button.addEventListener("click", () => {
+    const name = downloadName(payload, "zip");
+    downloadBlob(doc, buildLessonZip(payload) as BlobPart, "application/zip", name);
+    status.textContent = ` Saved ${name}. It holds the files and a README.txt with the source of the lesson.`;
+    announce(`Saved ${name}.`);
+  });
+  row.append(button, status);
+  return row;
 }
 
 export function payloadFromLesson(entry: IndexEntry, lesson: Lesson, demo = false): FragmentPayload {
@@ -567,8 +590,8 @@ export function createLessonWorkspace(options: LessonWorkspaceOptions): LessonWo
 
       const avail = runnerAvailability(fragment);
       if (!verdict.runOffered) {
-        // Cannot run here: the files as read-only text, no Run control, no runner frame.
-        resultBox.append(readOnlyFiles(doc, lesson));
+        // Cannot run here: the files as read-only text, no Run control, no runner frame, and the files as a zip.
+        resultBox.append(readOnlyFiles(doc, lesson), filesDownload(doc, payload));
       } else if (avail.show) {
         // The demonstration runs in the dead frame of the first screen; a real lesson gets its own frame.
         const runnerMount = demo !== undefined ? demo.slot : el(doc, "div", "runner-mount frame");
@@ -581,6 +604,7 @@ export function createLessonWorkspace(options: LessonWorkspaceOptions): LessonWo
         runnerHost?.destroy();
         runnerHost = createRunnerHost({
           container: runnerMount,
+          runnerUrl: runnerPageFor(payload.language),
           title: demo !== undefined ? "Demonstration lesson (written for this project)" : `Lesson ${ref.trinketId} (archived copy)`,
           onState: (s: RunnerState, detail?: string) => {
             runnerStatus.textContent = detail !== undefined && detail !== "" ? `Runner: ${s}. ${detail}` : `Runner: ${s}.`;

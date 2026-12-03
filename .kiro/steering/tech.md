@@ -28,7 +28,7 @@ Interface in core; the app picks an adapter at runtime.
 ## Extraction safety
 - Parse the capture as text only. Never execute, `eval`, or inject archived HTML or scripts; never render it in the DOM or an iframe.
 - Locate `trinketObject`, un-escape the HTML entities, `JSON.parse`, and validate the shape. Return a typed error for any failure.
-- Run lesson code only inside the Skulpt runner, not in the page's main context beyond what Skulpt requires.
+- Run lesson code only inside a runner: the Skulpt runner for Python, or the sandboxed lesson frame for `html` (scripts allowed, opaque origin, no request unless each is allowed; `docs/html-lessons.md`). Never in the page's main context beyond what Skulpt requires.
 - Do not use `innerHTML` with archived data.
 
 ## Fragment encoding

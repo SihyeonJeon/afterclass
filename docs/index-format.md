@@ -12,6 +12,9 @@ The index in `app/public/index/` lists where captures are. It holds locations on
  ID           type     capture timestamp  exact original address                          HTTP status
 ```
 
+The manifest's `totalsByType` is what the first screen and the README read for the per-type numbers. Which types run and
+which are only read is `core/src/type-support.ts` (`docs/index-build.md`, "Totals").
+
 IDs are 10, 12 or 24 lowercase hex characters (`core/src/ids.ts`). The app loads the manifest and only
 the shards a lookup needs. A failed manifest or shard makes only the affected references
 `lookup unavailable`.

@@ -724,6 +724,48 @@ Conventions for every task:
 
 - [x] 60. Final checkpoint for tasks 55 to 59: `npm test`, `npm run typecheck`, `npm run build`, `npm run verify:runtime`, `npm run verify:app`, `npm run test:e2e`, `npm run screens`
 
+- [x] 61. Measurement 3 and the corrected record (Requirement 48)
+  - [x] 61.1 Fill the `measurement-3` block in `docs/runtime-fidelity.md`; update the README template and README, `docs/submission.md`, `docs/kiro-usage.md` and the "What to expect" text; remove the "not yet measured" sentences
+    - _Requirements: 48.1 to 48.5, 48.7_
+  - [x] 61.2 Correct the Python 2 statement in `docs/kiro-usage.md`
+    - _Requirements: 48.6_
+
+- [x] 62. The type table and the files-only types (Requirement 50)
+  - [x] 62.1 `core/src/type-support.ts`, with tests; the result rows and the first-screen text take their words from it
+    - _Requirements: 50.1_
+  - [x] 62.2 Six fixtures (`glowscript`, `blocks`, `music`, `java`, `R`, `pygame`; `blocks` and `music` single plain text), a test of what the lesson panel shows for each, and the zip of the files
+    - _Requirements: 50.2, 50.3_
+
+- [x] 63. Assemble an HTML lesson (Requirement 49)
+  - [x] 63.1 `core/src/html-lesson.ts`: tokenizer, names, `assembleHtml`, `htmlFramePolicy`; unit tests and Properties 26 to 28
+    - _Requirements: 49.2, 49.3, 49.5, 49.11_
+  - [x] 63.2 `core/src/frame-messages.ts` validators; `classifyHtmlLesson` and the class text; Property 29; the existing classifier tests that named `html` as unsupported
+    - _Requirements: 49.8_
+  - [x] 63.3 HTML fixtures for each shape of requirement 49.10, with the sample index and capture pages
+    - _Requirements: 49.10_
+
+- [x] 64. The HTML runner and the frame (Requirement 49)
+  - [x] 64.1 `lesson-frame.html` and its script (policy meta, probe, write), policy placeholders in `app/csp.ts` and `vite.config.ts`
+    - _Requirements: 49.4 to 49.6_
+  - [x] 64.2 `html-runner.html` and `html-runner-main.ts`: editor, Refresh, page chooser, hosts, archived images, provenance, "What to expect"
+    - _Requirements: 49.7, 49.9_
+  - [x] 64.3 The lesson panel, the replacement link and snippet, the downloads and the standalone page for `html`
+    - _Requirements: 49.1, 49.9_
+  - [x] 64.4 `docs/html-lessons.md` with the security position and the measurements
+    - _Requirements: 49.6_
+
+- [x] 65. Browser checks (Requirement 51)
+  - [x] 65.1 `tests/e2e/verify-types.ts` and `npm run verify:types`: every HTML shape with opt-ins off and a recording server on another origin; one host on; archived images on with the archive intercepted; refusal; Refresh; the measured result of a script that sets the frame's address
+    - _Requirements: 51.1 to 51.3, 51.5_
+  - [x] 65.2 The six files-only types in the browser, and the replacement link of each
+    - _Requirements: 51.4_
+
+- [x] 66. Documents for the types and the numbers (Requirement 50)
+  - [x] 66.1 README template (table from the manifest and the type table), `docs/index-build.md`, `docs/index-format.md`, `docs/fidelity.md`, `docs/submission.md`, first-screen text, the demonstration list; `.kiro/steering/structure.md`
+    - _Requirements: 50.4 to 50.6_
+
+- [x] 67. Final checkpoint for tasks 61 to 66: `npm test`, `npm run typecheck`, `npm run build`, `npm run verify:runtime`, `npm run verify:app`, `npm run verify:types`, `npm run test:e2e`, `npm run screens`, each repeated after the last edit
+
 ## Notes
 
 - Tasks marked with `*` are optional and can be skipped for a faster MVP. Task 6.5 (length measurement) and task 10.2 (fixture scan) are not optional because the requirements name them.
@@ -798,7 +840,12 @@ Conventions for every task:
     { "id": 59, "tasks": ["55.2", "56.2", "57.2", "58.2", "59.1"] },
     { "id": 60, "tasks": ["57.3"] },
     { "id": 61, "tasks": ["57.4"] },
-    { "id": 62, "tasks": ["60"] }
+    { "id": 62, "tasks": ["60"] },
+    { "id": 63, "tasks": ["61.1", "61.2", "62.1", "63.1"] },
+    { "id": 64, "tasks": ["62.2", "63.2", "63.3", "64.1"] },
+    { "id": 65, "tasks": ["64.2", "64.3", "64.4"] },
+    { "id": 66, "tasks": ["65.1", "65.2", "66.1"] },
+    { "id": 67, "tasks": ["67"] }
   ]
 }
 ```

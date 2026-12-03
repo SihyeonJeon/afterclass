@@ -23,6 +23,7 @@
     "audit:lesson": "tsx tests/e2e/audit-lesson.ts",
     "check:judge-path": "tsx tests/e2e/judge-path.ts",
     "prepare": "tsx scripts/install-git-hook.ts",
+    "verify:types": "npm run build && tsx tests/e2e/verify-types.ts",
     "verify:inputs": "npm run build && tsx tests/e2e/verify-app.ts --manual"
   },
   "dependencies": {

@@ -80,6 +80,24 @@ rule began to accept 24-character IDs (Requirement 29): 0 requests were sent (`r
 | R | 1 | 101 | 90 | 98 | 8 |
 | **Total** | 19 | 24,636 | 9,478 | **15,499** | **6,021** |
 
+What the page does with those entries, from `app/public/index/manifest.json` and `core/src/type-support.ts`:
+
+| Type | Entries | What the page does |
+| --- | --- | --- |
+| python | 7,601 | runs on the Python runner |
+| python3 | 4,457 | runs on the Python runner, fidelity unknown |
+| html | 1,103 | runs on the HTML runner (sandboxed frame) |
+| glowscript | 1,122 | read and offered as files, not run here |
+| blocks | 113 | read and offered as files, not run here |
+| pygame | 329 | read and offered as files, not run here |
+| music | 220 | read and offered as files, not run here |
+| java | 456 | read and offered as files, not run here |
+| R | 98 | read and offered as files, not run here |
+| **Types the page runs** | **13,161** | python, python3, html |
+| **Types it reads and offers as files only** | **2,338** | glowscript, blocks, pygame, music, java, R |
+
+An entry is a capture, not a lesson that runs. For `html` no figure exists for how many show their lesson here.
+
 The index is 15,499 entries in 256 shards, 2,080 kB of text (933 kB before; the 24-character
 IDs start with a time-based prefix, so they fall into few shards: the largest, `60.json`, is 142 kB).
 A lookup loads only the shards its references need.

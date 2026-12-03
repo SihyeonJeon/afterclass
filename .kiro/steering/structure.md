@@ -16,11 +16,14 @@ app/                   Vite web app (UI, runner, theme). Imports from core/ only
                        demonstration (demo.ts), lesson panel, provenance, replacement,
                        long-lesson.ts (zip and one-page downloads for a lesson over the link limit)
     runner/            Skulpt wrapper, engine loader (stock + fork), editor, output pane,
-                       turtle canvas, Sense HAT emulator, Processing canvas, archived images
+                       turtle canvas, Sense HAT emulator, Processing canvas, archived images,
+                       html-runner-main.ts (the HTML runner), lesson-frame-main.ts (the lesson frame)
     adapters/          manual.ts (paste, drop, file chooser), proxy.ts (optional, fetch via proxy), demo.ts (bundled
                        demonstration capture and index), index-source.ts, live-check.ts
     theme/             CSS, tokens, fonts.css, fonts/ (vendored woff2 + OFL texts), reduced-motion rules
-  runner.html          static runner page; hosts the sandboxed lesson iframe
+  runner.html          static runner page for python and python3; hosts the sandboxed lesson iframe
+  html-runner.html     static runner page for type html: editor, Refresh, host and image controls, holds lesson-frame.html
+  lesson-frame.html    the frame an archived web page runs in: applies its policy, checks it, then writes the page
   public/
     index/             prebuilt capture-location index, sharded by ID prefix
                        (manifest.json + one shard file per prefix; no lesson code)
@@ -43,7 +46,10 @@ core/                  Pure TypeScript library. No DOM, no network, no Node-only
     user-agent.ts      User-Agent text shared by proxy and scripts (pure)
     index-build.ts     CDX row -> index entry rules, best capture per ID, shard text (pure)
     live-check.ts      availability API: URL, answer reading, outcomes (pure)
-    fidelity.ts        per-lesson-type fidelity classification (classes: runs here, runs with notes, cannot run here)
+    fidelity.ts        per-lesson-type fidelity classification (classes: runs here, runs with notes, cannot run here), html included
+    html-lesson.ts     assembling a page of an html lesson (tokenizer, name rules, hosts, assets, links), the frame's policy
+    frame-messages.ts  messages between html-runner.html and the lesson frame (pure validators)
+    type-support.ts    what the app does with each of the nine types (runs, or read and offered as files only), per-type counts
     language-rules.ts  Trinket's language flags for type python (copied from wrapper.js) and their mapping onto each engine
     output-cap.ts      the capped tail of a program's output and the note about what was dropped
     asset-images.ts    the attempt rule for archived images (latest, lesson date, shutdown)
@@ -72,16 +78,17 @@ tests/
   app/                 Vitest tests of the UI and the Runner modules; wording.test.ts enforces the wording rules (wording-rules.ts) on the documents and the UI strings
   proxy/               allow-list tests
   scripts/             ia-client retry/concurrency tests (mocked network)
-  fixtures/            original lessons, wrapped in trinketObject page shape
+  fixtures/            original lessons, wrapped in trinketObject page shape (types.ts: html shapes and the six files-only types)
                        (index/: sample index for the fixture IDs, used by the e2e server only)
                        (runtime/: the Fidelity_Fixtures for the engine measurement)
   e2e/                 browser checks: recover.spec.ts (the single Playwright check, npm run test:e2e),
                        archive-image-checks.ts (archive intercepted: image rule, progress, stall question, policy, gutter),
                        archive-timing.ts (probe page against the real archive: image load times; run by hand, not in CI),
+                       verify-types.ts (html lessons: requests with opt-ins off and on, refusal, self-navigation; the six files-only types),
                        audit-lesson.ts (evidence for the fidelity auditor agent), judge-path.ts (for the release checker agent),
                        screenshots.ts (docs/screens/), serve-dist.ts, verify-app.ts (paste -> recover -> run -> replacement link; --manual: every input kind, wrong inputs, keys per platform, the bookmark),
                        verify-app.ts --runtime (engine table, Runner rows, regression checks)
-docs/                  submission.md (Devpost text), kiro-usage.md (how Kiro was used), kiro/ (real outputs of the agents and the MCP session), README.template.md, screens/, encoding scheme, adapter contract, index format, index-build totals, fidelity notes
+docs/                  html-lessons.md (the html runner and its security position), submission.md (Devpost text), kiro-usage.md (how Kiro was used), kiro/ (real outputs of the agents and the MCP session), README.template.md, screens/, encoding scheme, adapter contract, index format, index-build totals, fidelity notes
 .github/workflows/     CI (test) and Pages deploy
 LICENSE                MIT
 README.md

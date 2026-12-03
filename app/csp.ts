@@ -80,3 +80,50 @@ export function buildRunnerCsp(dev = false): string {
   ];
   return directives.join('; ');
 }
+
+/**
+ * Content-Security-Policy for app/html-runner.html (the page that edits an HTML lesson and holds the
+ * lesson frame). It runs no lesson code itself. `img-src` allows `web.archive.org` for the archived
+ * image check, as in the Python runner. `frame-src 'self'` lets it hold `lesson-frame.html`.
+ */
+export function buildHtmlRunnerCsp(dev = false): string {
+  const directives = [
+    "default-src 'none'",
+    "script-src 'self'",
+    dev ? "style-src 'self' 'unsafe-inline'" : "style-src 'self'",
+    `img-src 'self' data: ${ARCHIVE_IMAGE_ORIGIN}`,
+    dev ? "connect-src 'self' ws: http:" : "connect-src 'none'",
+    "font-src 'self'",
+    "media-src 'none'",
+    "object-src 'none'",
+    "frame-src 'self'",
+    "base-uri 'none'",
+    "form-action 'none'",
+  ];
+  return directives.join('; ');
+}
+
+/**
+ * Content-Security-Policy of app/lesson-frame.html as the file is served. It is a ceiling, not the
+ * policy the lesson runs under: it names no host and allows web sources only so that the policy the
+ * page is sent can allow some. The frame adds that policy as a second meta element before any lesson
+ * text is written, and refuses to write it unless the browser reports that the second policy applies
+ * (docs/html-lessons.md). A lesson never runs under this policy alone.
+ */
+export function buildLessonFrameCsp(): string {
+  const web = 'https: http:';
+  const directives = [
+    "default-src 'none'",
+    `script-src 'self' 'unsafe-inline' 'unsafe-eval' ${web}`,
+    `style-src 'unsafe-inline' ${web}`,
+    `img-src data: ${web}`,
+    `font-src data: ${web}`,
+    `media-src data: ${web}`,
+    `connect-src ${web} ws: wss:`,
+    `frame-src ${web}`,
+    "object-src 'none'",
+    "base-uri 'none'",
+    "form-action 'none'",
+  ];
+  return directives.join('; ');
+}

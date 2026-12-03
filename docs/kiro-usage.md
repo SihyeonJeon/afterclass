@@ -77,8 +77,23 @@ sessions I was given, and not from a file in this repository, the text says so.
   `raw_input` (the Runner chose the language flags differently from Trinket's `wrapper.js`), `code` not entity-decoded
   (a wrong statement in the brief, see `docs/pbt-findings.md`), an unbounded output pane (1,047,606 characters in 15
   seconds), and three lessons too long for a link. The fixes were written in one session from a brief that gave the
-  causes, so the session record, not a file, holds the order of the work. The measurement of the build with the fixes
-  will be given from outside and added to `docs/runtime-fidelity.md`; it isn't predicted anywhere.
+  causes, so the session record, not a file, holds the order of the work.
+- **The same 55 captures on build fa036f3.** Run again outside the repository with the same method. `python`: 25
+  finished (19 before), 9 still running (8), 4 "cannot run here" (4), 0 syntax errors (6), 2 `NameError`s (3).
+  `python3` didn't change on any row (5 finished, 4 "cannot run here", 4 syntax errors, 1 `NameError`, 1
+  `NotImplementedError`). Seven lessons changed: six now finish and one now starts and was still running at 15
+  seconds. The two remaining `python` `NameError`s are undefined names in the lessons. Of the four `python3` syntax
+  errors, three lessons begin with a bare web address on line 1 and one has an unfinished assignment. The original
+  seven lessons are unchanged. One random sample, measured twice, on one machine. "Finished" means the program ended
+  without an error within 15 seconds, not that its output matches Trinket's (`docs/runtime-fidelity.md`).
+- **HTML lessons (spec first, no spec-task sub-agent).** Requirements 48 to 51, the design and tasks 61 to 67 were
+  written before the code, and the code was written in the session itself. Two things in the spec changed after the
+  browser check ran. A frame made from `srcdoc`, `data:` or `blob:` inherits the policy of the page that holds it, so
+  the lesson frame had to be a real page (measured before the spec was written, and kept as requirement 49.4). The
+  draft of requirement 49.6 said that a script setting its own frame's address could not be stopped. The first run of
+  `npm run verify:types` found that the request wasn't made, because the page that holds the frame sets
+  `frame-src 'self'`. A control (the same frame held by a page with no `frame-src`) made the request. The
+  requirement, the design and `docs/html-lessons.md` were changed to say so. This is measured in one browser.
 - **The 100-character asset limit.** The codec dropped every asset address longer than 100 characters, and every real
   address is 133 characters, so no image was ever requested (`docs/fragment-encoding.md`, build f087503 note).
 - **24-character IDs.** The index build showed 6,021 distinct 24-character IDs that the parser could not read. After
@@ -107,6 +122,12 @@ sessions I was given, and not from a file in this repository, the text says so.
 - It refused the claim that a circular import "also fails in standard Python". It tried three shapes in CPython 3.12
   and recorded that it doesn't fail in every shape (`docs/runtime-fidelity.md`, "Circular import through main";
   requirement 23.4).
+- The brief for the language rules said Trinket's default for type `python` was Python 2. Kiro read Trinket's
+  `wrapper.js` (trinket-oss revision `1426558f263eafb2a796a00c084d28c0a59f7fd4`, lines 344 to 425) and found the
+  default is the Python 3 settings with the print function off. `core/src/language-rules.ts` copies the file's values
+  (`docs/runtime-fidelity.md`, "Language rules for type `python`"; requirement 44.1). This is the third place where
+  the brief was wrong and the source settled it. The other two are the circular import above and the entity-escaping
+  of `code` in "What didn't work".
 - It tightened the lesson-object scan beyond what was asked: only an occurrence of `trinketObject` followed by `=`
   counts (`core/src/extract.ts`).
 - It reported its own guess about the capture keys before it was caught (`docs/pbt-findings.md`: the guessed keys "had

@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="__HTML_RUNNER_CSP__">
+  <meta name="referrer" content="no-referrer">
+  <title>Archived web page runner</title>
+  <link rel="stylesheet" href="./src/theme/runner.css">
+</head>
+<body class="html-runner">
+  <header class="runner-header">
+    <h1 id="lesson-title">Archived web page runner</h1>
+  </header>
+
+  <main>
+    <section id="waiting" hidden>
+      <p>Waiting for a lesson from the page that opened this runner.</p>
+    </section>
+
+    <section id="damaged" hidden role="alert">
+      <h2>This link is damaged</h2>
+      <p>The lesson could not be read from this link, so nothing was shown. Ask whoever shared it for a new link.</p>
+    </section>
+
+    <div id="lesson" hidden>
+      <section aria-labelledby="code-heading" class="html-code">
+        <h2 id="code-heading">Files</h2>
+        <div id="editor-host"></div>
+        <div class="controls" role="group" aria-label="Page controls">
+          <button type="button" id="refresh" aria-label="Refresh: show the page again from the files above">Refresh</button>
+          <label id="page-chooser" for="page-select" hidden>Page
+            <select id="page-select"></select>
+          </label>
+          <span id="run-state" class="run-state" role="status">Not shown yet</span>
+        </div>
+      </section>
+
+      <section aria-labelledby="page-heading" class="html-page">
+        <h2 id="page-heading">Page</h2>
+        <div id="frame-host" class="frame-host"></div>
+        <p id="frame-note" class="note" role="status" hidden></p>
+      </section>
+
+      <section id="network-section" aria-labelledby="network-heading" class="html-network">
+        <h2 id="network-heading">Requests this page may make</h2>
+        <p id="network-state">Nothing is requested. The page's own files are all it can use. Each choice below is off until you turn it on.</p>
+
+        <div id="assets-section" hidden>
+          <h3>Archived images</h3>
+          <p id="assets-mode-state"></p>
+          <p id="assets-progress" role="status" hidden></p>
+          <div id="assets-stall" role="group" aria-labelledby="assets-stall-text" hidden>
+            <p id="assets-stall-text"></p>
+            <p>
+              <button type="button" id="assets-stall-continue">try the rest</button>
+              <button type="button" id="assets-stall-skip">skip the rest and show the page</button>
+            </p>
+          </div>
+          <p><button type="button" id="assets-mode-toggle" aria-describedby="assets-mode-desc"></button></p>
+          <p id="assets-mode-desc" class="note"></p>
+          <ul id="assets-list"></ul>
+        </div>
+
+        <div id="hosts-section" hidden>
+          <h3>External hosts</h3>
+          <p class="note">The page refers to these hosts. Turn on only the ones you want the page to reach. Each choice allows requests to that host and no other.</p>
+          <ul id="hosts-list" class="hosts-list"></ul>
+        </div>
+
+        <p class="note">Scripts in this page run inside a sandboxed frame. A script that sets its own frame's address was blocked in the one browser measured. Other browsers weren't measured.</p>
+      </section>
+
+      <section id="fidelity-section" aria-labelledby="fidelity-heading">
+        <h2 id="fidelity-heading">What to expect</h2>
+        <p id="fidelity-note"></p>
+        <p id="engine-note"></p>
+        <ul id="notes-list" class="fidelity-notes"></ul>
+      </section>
+
+      <section id="provenance" aria-labelledby="provenance-heading">
+        <h2 id="provenance-heading">Source</h2>
+        <p id="prov-text"></p>
+        <p><a id="prov-link" href="about:blank" target="_blank" rel="noopener noreferrer" hidden></a></p>
+        <p id="prov-url" class="prov-url" hidden></p>
+      </section>
+    </div>
+  </main>
+
+  <div id="live" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></div>
+
+  <script type="module" src="./src/runner/html-runner-main.ts"></script>
+</body>
+</html>
