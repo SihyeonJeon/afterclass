@@ -86,6 +86,49 @@ export function buildReplacementOffer(baseUrl: string, fragment: string, lessonN
   return { ok: true, url, snippet: buildSnippet(url, lessonName), report };
 }
 
+export interface ReplacementPlan {
+  /** Fragment to offer. */
+  fragment: string;
+  /** Payload that fragment encodes. */
+  payload: FragmentPayload;
+  /** True when asset addresses were left out because the full link was over the limit. */
+  droppedReferences: boolean;
+  /** Sentence explaining a dropped-reference fallback, or "" when nothing was dropped. */
+  note: string;
+}
+
+/**
+ * Chooses the payload for the Replacement_URL (Req 19.12, 19.13). The asset addresses and the
+ * archived image flag are included when they fit within the limit. When they do not, the
+ * note gives both lengths and the link is offered without asset addresses and with the mode off.
+ */
+export function planReplacement(
+  payload: FragmentPayload,
+  wantArchivedImages: boolean,
+  limit: number = FRAGMENT_LENGTH_LIMIT,
+): ReplacementPlan {
+  const hasRefs = (payload.assetReferences?.length ?? 0) > 0;
+  const { assetReferences: _r, archivedImageMode: _m, ...plain } = payload;
+  if (!hasRefs) {
+    return { fragment: encodeFragment(plain), payload: plain, droppedReferences: false, note: "" };
+  }
+  const full: FragmentPayload = { ...plain, assetReferences: payload.assetReferences ?? [] };
+  if (wantArchivedImages) full.archivedImageMode = true;
+  const fullFragment = encodeFragment(full);
+  if (fullFragment.length <= limit) {
+    return { fragment: fullFragment, payload: full, droppedReferences: false, note: "" };
+  }
+  const reduced = encodeFragment(plain);
+  return {
+    fragment: reduced,
+    payload: plain,
+    droppedReferences: true,
+    note:
+      `With the asset addresses the link is ${fullFragment.length} characters and the limit is ${limit} characters. ` +
+      `The link below leaves the asset addresses out and has archived images off (${reduced.length} characters).`,
+  };
+}
+
 export interface ClipboardLike {
   writeText(text: string): Promise<void>;
 }
@@ -131,71 +174,109 @@ function el<K extends keyof HTMLElementTagNameMap>(
 
 export function createReplacementPanel(doc: Document, options: ReplacementPanelOptions): HTMLElement {
   const { payload, key, state, idPrefix } = options;
-  const fragment = options.fragment ?? encodeFragment(payload);
   const baseUrl = options.baseUrl ?? doc.baseURI;
   const clipboard = "clipboard" in options ? options.clipboard : globalThis.navigator?.clipboard;
-  const offer = buildReplacementOffer(baseUrl, fragment, payload.name);
 
   const root = el(doc, "section", "replacement");
   const headingId = `${idPrefix}-heading`;
   root.setAttribute("aria-labelledby", headingId);
   const heading = el(doc, "h4", undefined, "Replacement for the dead embed");
   heading.id = headingId;
-  const lengthLine = el(doc, "p", "replacement-length", offer.report.text);
-  root.append(heading, lengthLine);
+  root.append(heading);
 
-  if (!offer.ok) {
-    lengthLine.setAttribute("role", "alert");
-    state.setReplacementUrl(key, undefined);
-    return root;
+  const hasRefs = (payload.assetReferences?.length ?? 0) > 0;
+  let wantImages = payload.archivedImageMode === true;
+  const dynamic = el(doc, "div", "replacement-body");
+
+  if (hasRefs) {
+    const row = el(doc, "p", "replacement-images");
+    const box = el(doc, "input");
+    box.type = "checkbox";
+    box.id = `${idPrefix}-images`;
+    box.checked = wantImages;
+    const label = el(
+      doc,
+      "label",
+      undefined,
+      " Open the replacement with archived images on. When someone runs it, their browser then asks web.archive.org for the images this lesson uses. Off by default.",
+    );
+    label.setAttribute("for", box.id);
+    row.append(box, label);
+    box.addEventListener("change", () => {
+      wantImages = box.checked;
+      render();
+    });
+    root.append(row);
+  }
+  root.append(dynamic);
+
+  function render(): void {
+    dynamic.replaceChildren();
+    const plan = options.fragment !== undefined && !hasRefs
+      ? { fragment: options.fragment, payload, droppedReferences: false, note: "" }
+      : planReplacement(payload, wantImages);
+    const offer = buildReplacementOffer(baseUrl, plan.fragment, payload.name);
+    const lengthLine = el(doc, "p", "replacement-length", offer.report.text);
+    dynamic.append(lengthLine);
+    if (plan.note !== "") dynamic.append(el(doc, "p", "replacement-note", plan.note));
+
+    if (!offer.ok) {
+      lengthLine.setAttribute("role", "alert");
+      state.setReplacementUrl(key, undefined);
+      return;
+    }
+    state.setReplacementUrl(key, offer.url);
+    addFields(offer);
   }
 
-  state.setReplacementUrl(key, offer.url);
-
-  const addField = (suffix: string, labelText: string, value: string, buttonText: string, rows: number): void => {
-    const block = el(doc, "div", "replacement-field");
-    const fieldId = `${idPrefix}-${suffix}`;
-    const label = el(doc, "label", undefined, labelText);
-    label.setAttribute("for", fieldId);
-    const field = el(doc, "textarea", "mono");
-    field.id = fieldId;
-    field.readOnly = true;
-    field.rows = rows;
-    field.spellcheck = false;
-    field.value = value;
-    const button = el(doc, "button", undefined, buttonText);
-    button.type = "button";
-    const status = el(doc, "p", "hint");
-    status.id = `${fieldId}-status`;
-    status.setAttribute("role", "status");
-    field.setAttribute("aria-describedby", status.id);
-    button.addEventListener("click", () => {
-      void copyToClipboard(value, clipboard).then((copied) => {
-        let message: string;
-        if (copied) {
-          message = `${labelText} copied to the clipboard.`;
-        } else {
-          field.focus();
-          field.select();
-          message = `Could not use the clipboard. The ${labelText.toLowerCase()} is selected in the box above: copy it by hand.`;
-        }
-        status.textContent = message;
-        announce(message);
+  const addFields = (offer: Extract<ReplacementOffer, { ok: true }>): void => {
+    const addField = (suffix: string, labelText: string, value: string, buttonText: string, rows: number): void => {
+      const block = el(doc, "div", "replacement-field");
+      const fieldId = `${idPrefix}-${suffix}`;
+      const label = el(doc, "label", undefined, labelText);
+      label.setAttribute("for", fieldId);
+      const field = el(doc, "textarea", "mono");
+      field.id = fieldId;
+      field.readOnly = true;
+      field.rows = rows;
+      field.spellcheck = false;
+      field.value = value;
+      const button = el(doc, "button", undefined, buttonText);
+      button.type = "button";
+      const status = el(doc, "p", "hint");
+      status.id = `${fieldId}-status`;
+      status.setAttribute("role", "status");
+      field.setAttribute("aria-describedby", status.id);
+      button.addEventListener("click", () => {
+        void copyToClipboard(value, clipboard).then((copied) => {
+          let message: string;
+          if (copied) {
+            message = `${labelText} copied to the clipboard.`;
+          } else {
+            field.focus();
+            field.select();
+            message = `Could not use the clipboard. The ${labelText.toLowerCase()} is selected in the box above: copy it by hand.`;
+          }
+          status.textContent = message;
+          announce(message);
+        });
       });
-    });
-    block.append(label, field, button, status);
-    root.append(block);
+      block.append(label, field, button, status);
+      dynamic.append(block);
+    };
+
+    addField("url", "Replacement link", offer.url, "Copy the link", 3);
+    addField("snippet", "Replacement iframe snippet", offer.snippet, "Copy the iframe snippet", 4);
+    dynamic.append(
+      el(
+        doc,
+        "p",
+        "hint",
+        `Paste the snippet where the dead iframe was. It uses sandbox="${SNIPPET_SANDBOX}" so the lesson's code cannot reach your page. The lesson is stored in the link itself, so it needs no server or account.`,
+      ),
+    );
   };
 
-  addField("url", "Replacement link", offer.url, "Copy the link", 3);
-  addField("snippet", "Replacement iframe snippet", offer.snippet, "Copy the iframe snippet", 4);
-  root.append(
-    el(
-      doc,
-      "p",
-      "hint",
-      `Paste the snippet where the dead iframe was. It uses sandbox="${SNIPPET_SANDBOX}" so the lesson's code cannot reach your page. The lesson is stored in the link itself, so it needs no server or account.`,
-    ),
-  );
+  render();
   return root;
 }

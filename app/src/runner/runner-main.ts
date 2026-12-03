@@ -8,19 +8,45 @@
 
 import { decodeFragment, type FragmentPayload } from "../../../core/src/fragment";
 import {
+  assetAvailability,
   assetsNote,
+  chooseEngine,
+  ENGINE_FACTS,
+  FIXTURE_CAVEAT,
+  cannotRunMessage,
   classifyFidelity,
-  missingModulesNote,
+  classifyLessonFidelity,
+  scanConstructs,
+  type EngineKind,
   missingSkulptModules,
   scanImports,
   type FidelityNote,
 } from "../../../core/src/fidelity";
 import { build as buildWaybackUrl } from "../../../core/src/wayback-url";
+import type { AssetReference } from "../../../core/src/types";
 import { createEditor } from "./editor";
+import {
+  createSenseHatHost,
+  createSenseHatView,
+  installSenseHat,
+  scanSenseHatCalls,
+} from "./sense-hat";
+import {
+  BLANK_IMAGE_DATA_URI,
+  MODE_CONTROL_DESCRIPTION,
+  MODE_OFF_LABEL,
+  MODE_ON_LABEL,
+  assetsUsedBy,
+  createAssetLookup,
+  modeStateText,
+  preloadArchivedImages,
+} from "./archived-images";
+import { activateEngine, engineLabel, registerStockEngine } from "./engine-loader";
 import {
   createInlinePrompt,
   createTextOutput,
   initSkulpt,
+  setRuntimeLabel,
   isRunning,
   requestStop,
   runProgram,
@@ -53,6 +79,19 @@ const els = {
   fidelity: must("fidelity-note"),
   imports: must("imports-note"),
   assets: must("assets-note"),
+  engine: must("engine-note"),
+  assetsSection: must("assets-section"),
+  assetsModeState: must("assets-mode-state"),
+  assetsModeToggle: must<HTMLButtonElement>("assets-mode-toggle"),
+  assetsModeDesc: must("assets-mode-desc"),
+  assetsList: must("assets-list"),
+  processingSection: must("processing-section"),
+  processing: must("processing"),
+  senseHat: must("sense-hat"),
+  senseMatrix: must("sense-hat-matrix"),
+  senseReadings: must("sense-hat-readings"),
+  senseMessage: must("sense-hat-message"),
+  senseUnsupported: must("sense-hat-unsupported"),
   live: must("live"),
 };
 
@@ -63,6 +102,24 @@ const output = createTextOutput(els.output);
 let fidelity: FidelityNote | null = null;
 let mainFile: string | null = null;
 let skulptReady = false;
+let engineReady: Promise<boolean> = Promise.resolve(true);
+let engineOk = true;
+let usesSenseHat = false;
+let assetRefs: AssetReference[] = [];
+let captureTimestamp = "";
+let imageMode = false;
+let lessonCode = "";
+let assetLookup: ((name: string) => unknown) | undefined;
+let startNotesText = "";
+let usesProcessing = false;
+let senseBefore: string[] = [];
+let currentEngine: EngineKind = "stock";
+const senseView = createSenseHatView({
+  matrix: els.senseMatrix,
+  readings: els.senseReadings,
+  message: els.senseMessage,
+  unsupported: els.senseUnsupported,
+});
 
 // ---------------------------------------------------------------------------
 // Messaging with the host page
@@ -124,6 +181,52 @@ function renderProvenance(p: FragmentPayload): void {
   }
 }
 
+let assetNoteBase = "";
+
+/** Asset list, mode state and control. Nothing is requested here. */
+function renderAssets(): void {
+  const hasAssets = assetRefs.length > 0;
+  els.assetsSection.hidden = !hasAssets;
+  els.assets.textContent = [assetNoteBase, hasAssets ? modeStateText(imageMode) : ""].filter((t) => t !== "").join(" ");
+  els.assets.hidden = els.assets.textContent === "";
+  els.assetsModeState.textContent = modeStateText(imageMode);
+  els.assetsModeToggle.textContent = imageMode ? MODE_ON_LABEL : MODE_OFF_LABEL;
+  els.assetsModeToggle.setAttribute("aria-pressed", imageMode ? "true" : "false");
+  els.assetsModeDesc.textContent = MODE_CONTROL_DESCRIPTION;
+  els.assetsList.replaceChildren();
+  for (const r of assetRefs) {
+    const li = document.createElement("li");
+    li.textContent = `${r.name !== "" ? r.name : "(unnamed asset)"}: ${assetAvailability(r.url, null)}`;
+    els.assetsList.append(li);
+  }
+}
+
+function loadArchivedImage(url: string): Promise<unknown> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error("image failed to load"));
+    img.src = url;
+  });
+}
+
+/** Called at the start of a run. Sends requests only while the mode is on. */
+async function prepareAssets(): Promise<void> {
+  const failures: string[] = [];
+  const result = await preloadArchivedImages(
+    imageMode,
+    assetsUsedBy(lessonCode, assetRefs),
+    captureTimestamp,
+    loadArchivedImage,
+    () => loadArchivedImage(BLANK_IMAGE_DATA_URI),
+    (name) => failures.push(name),
+  );
+  assetLookup = imageMode ? createAssetLookup(result.images) : undefined;
+  startNotesText = failures
+    .map((n) => `[archived images] "${n}" could not be loaded from web.archive.org; the program continues without it.\n`)
+    .join("");
+}
+
 function loadPayload(p: FragmentPayload): void {
   els.damaged.hidden = true;
   els.waiting.hidden = true;
@@ -137,21 +240,69 @@ function loadPayload(p: FragmentPayload): void {
   els.lessonTitle.textContent = title;
   document.title = `${title} (archived copy)`;
 
-  fidelity = classifyFidelity(p.language);
+  const typeNote = classifyFidelity(p.language);
+  // Facts for this page: when the Processing canvas container is missing, no engine here can
+  // provide the processing module, so the lesson is classified accordingly (Req 18.4).
+  const canvasOk = document.getElementById("processing") !== null && typeof document.createElement("canvas").getContext === "function";
+  const verdict = classifyLessonFidelity(
+    { files: p.files, language: p.language, assetNames: p.assetNames ?? [], assetReferences: p.assetReferences ?? [] },
+    canvasOk
+      ? {}
+      : {
+          facts: { ...ENGINE_FACTS, rejectedModules: { stock: ENGINE_FACTS.rejectedModules.stock, fork: [...ENGINE_FACTS.rejectedModules.fork, "processing"] } },
+          causes: { processing: "the Runner could not create the Processing canvas in this page" },
+        },
+  );
+  fidelity = { ...typeNote, runOffered: typeNote.runOffered && verdict.runOffered };
   mainFile = chooseMainFile(p.files);
   editor.setFiles(p.files);
   editor.setReadOnly(!fidelity.runOffered);
 
-  els.fidelity.textContent = fidelity.text;
-  const missing = missingSkulptModules(p.files.flatMap((f) => scanImports(f.content)));
-  els.imports.textContent = fidelity.runOffered ? missingModulesNote(missing) : "";
+  els.fidelity.textContent =
+    verdict.fidelityClass === "cannot run here"
+      ? `Fidelity class: ${verdict.fidelityClass}. ${typeNote.runOffered ? cannotRunMessage(verdict) : typeNote.text}`
+      : `Fidelity class: ${verdict.fidelityClass}. ${typeNote.text} ${FIXTURE_CAVEAT}`;
+  els.imports.textContent = verdict.notes.join(" ");
   els.imports.hidden = els.imports.textContent === "";
-  els.assets.textContent = assetsNote(assetNamesForNote(p.assetNames, p.assetsOmitted));
-  els.assets.hidden = els.assets.textContent === "";
+  assetRefs = p.assetReferences ?? [];
+  captureTimestamp = p.captureTimestamp;
+  imageMode = p.archivedImageMode === true && assetRefs.length > 0;
+  assetNoteBase = assetsNote(assetNamesForNote(p.assetNames, p.assetsOmitted));
+  assetLookup = undefined;
+  renderAssets();
 
   renderProvenance(p);
 
-  const canRun = fidelity.runOffered && skulptReady && mainFile !== null;
+  // Engine for this lesson, chosen from the constructs it uses (docs/runtime-fidelity.md).
+  const allCode = p.files.map((f) => f.content).join("\n");
+  lessonCode = allCode;
+  const kind: EngineKind = chooseEngine(scanConstructs(allCode)).engine;
+  currentEngine = kind;
+  usesSenseHat = fidelity.runOffered && scanImports(allCode).includes("sense_hat");
+  els.senseHat.hidden = !usesSenseHat;
+  senseView.reset();
+  usesProcessing = fidelity.runOffered && scanImports(allCode).includes("processing");
+  els.processingSection.hidden = !usesProcessing;
+  els.processing.replaceChildren();
+  if (usesSenseHat) {
+    senseBefore = scanSenseHatCalls(allCode);
+    els.senseUnsupported.textContent = senseUnsupportedText(senseBefore, []);
+  }
+  els.engine.textContent = `Python engine for this lesson: ${engineLabel(kind)}.`;
+  engineOk = false;
+  const thisLoad = (engineReady = activateEngine(kind).then((ok) => {
+    if (thisLoad === engineReady) {
+      engineOk = ok;
+      if (ok) initRuntime();
+      if (fidelity?.runOffered) {
+        els.run.disabled = !(ok && skulptReady && mainFile !== null);
+        if (!ok) setRunState(`The ${engineLabel(kind)} engine did not load, so this lesson cannot run.`);
+      }
+    }
+    return ok;
+  }));
+
+  const canRun = false;
   els.run.hidden = !fidelity.runOffered;
   els.stop.hidden = !fidelity.runOffered;
   els.runState.hidden = !fidelity.runOffered;
@@ -185,14 +336,67 @@ function clearPrompt(): void {
   els.promptHost.replaceChildren();
 }
 
+function senseUnsupportedText(before: readonly string[], reached: readonly string[]): string {
+  const list = (names: readonly string[]): string => names.map((n) => `${n}()`).join(", ");
+  const parts: string[] = [];
+  if (before.length > 0) parts.push(`Found in the source before the run, not supported by the emulator: ${list(before)}.`);
+  if (reached.length > 0) parts.push(`Reached during the run, no value returned: ${list(reached)}.`);
+  return parts.join(" ");
+}
+
+/**
+ * The Processing_Canvas container exists in runner.html before the program starts. The
+ * `processing` module looks the container up by id through `Sk.canvas` and creates its
+ * canvas inside it.
+ */
+function prepareProcessing(): void {
+  els.processing.replaceChildren();
+  const sk = (globalThis as { Sk?: { canvas?: string } }).Sk;
+  if (sk !== undefined) sk.canvas = els.processing.id;
+}
+
+/** Ends a running Processing sketch's draw loop. Does nothing when none is running. */
+function stopProcessingSketch(): void {
+  const p = (globalThis as { Processing?: { getInstanceById(id: string): { exit(): void } | undefined } }).Processing;
+  try {
+    p?.getInstanceById(`${els.processing.id}-psk`)?.exit();
+  } catch {
+    // the sketch was already gone
+  }
+}
+
+function prepareSenseHat(): void {
+  senseView.reset();
+  els.senseUnsupported.textContent = senseUnsupportedText(senseBefore, []);
+  const reached: string[] = [];
+  const host = createSenseHatHost({
+    onPixels: (p) => senseView.update(p),
+    onReading: (n, v) => senseView.reading(n, v),
+    onMessage: (k, t) => senseView.message(k, t),
+    onUnsupported: (n) => {
+      if (!reached.includes(n)) reached.push(n);
+      output.append(`\n[sense_hat] the emulator does not support ${n}(); no value was returned.\n`);
+      els.senseUnsupported.textContent = senseUnsupportedText(senseBefore, reached);
+    },
+  });
+  // If the engine has no builtin file table the module is not registered, and the lesson
+  // gets the ordinary import error (Req 6.11).
+  installSenseHat((globalThis as { Sk?: Parameters<typeof installSenseHat>[0] }).Sk ?? {}, host);
+}
+
 async function run(): Promise<void> {
-  if (isRunning() || !fidelity?.runOffered || !skulptReady || mainFile === null) return;
+  if (isRunning() || !fidelity?.runOffered || mainFile === null) return;
+  if (!(await engineReady) || !engineOk || !skulptReady) return;
   editor.clearMarks();
   els.turtle.replaceChildren();
   clearPrompt();
   els.run.disabled = true;
   els.stop.disabled = false;
   const files = editor.getFiles();
+  setRuntimeLabel(engineLabel(currentEngine));
+  await prepareAssets();
+  if (usesSenseHat) prepareSenseHat();
+  if (usesProcessing) prepareProcessing();
   const result = await runProgram(files, mainFile);
   clearPrompt();
   els.run.disabled = false;
@@ -205,6 +409,7 @@ async function run(): Promise<void> {
 function stop(): void {
   if (!isRunning()) return;
   requestStop();
+  if (usesProcessing) stopProcessingSketch();
   // The wrapper rejects a pending input() but cannot remove the form it was shown in.
   clearPrompt();
 }
@@ -223,6 +428,8 @@ function initRuntime(): void {
     output,
     turtleTarget: els.turtle,
     promptForInput: createInlinePrompt(els.promptHost),
+    assets: (name) => assetLookup?.(name),
+    startNotes: () => startNotesText,
     onState(state) {
       const text = STATE_TEXT[state] ?? state;
       setRunState(text);
@@ -232,6 +439,12 @@ function initRuntime(): void {
   });
 }
 
+els.assetsModeToggle.addEventListener("click", () => {
+  if (isRunning()) return;
+  imageMode = !imageMode;
+  renderAssets();
+  announce(modeStateText(imageMode));
+});
 els.run.addEventListener("click", () => void run());
 els.stop.addEventListener("click", stop);
 
@@ -258,6 +471,7 @@ window.addEventListener("message", (event: MessageEvent) => {
 // Start
 // ---------------------------------------------------------------------------
 
+registerStockEngine();
 initRuntime();
 if (location.hash.length > 1) {
   loadFragmentText(location.hash);

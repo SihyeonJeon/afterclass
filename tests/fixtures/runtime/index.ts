@@ -32,6 +32,7 @@ function mk(name: string, construct: string, code: string, n: number, module?: s
       language: "python",
       lastUpdated: "2020-01-02T03:04:05.000Z",
       assetNames: [],
+      assetReferences: [],
     },
     timestamp: "20200102030405",
     originalUrl: `https://trinket.io/embed/python/${id}`,

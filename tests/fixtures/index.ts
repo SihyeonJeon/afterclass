@@ -49,6 +49,7 @@ function lesson(
     language,
     lastUpdated: "2019-03-04T10:11:12.000Z",
     assetNames: [],
+    assetReferences: [],
   };
 }
 
@@ -224,20 +225,20 @@ export const FIXTURES: readonly Fixture[] = [
     },
   ),
 
-  // --- lesson importing an unsupported module (sense_hat) ---
+  // --- lesson importing an unsupported module (a module neither engine has) ---
   make(
     "unsupported-import-lesson",
     "77bb220088",
     "python",
     "20190311101112",
     "ok",
-    lesson("Sense hat demo", [
+    lesson("Missing helper demo", [
       {
         name: "main.py",
-        content: "from sense_hat import SenseHat\nhat = SenseHat()\nhat.show_message(\"boo\")\n",
+        content: "import classroom_helpers\nprint(classroom_helpers.banner())\n",
       },
     ]),
-    { expectedOutput: null, expectedExtraction: "ok", expectedRun: "import-error", missingModule: "sense_hat" },
+    { expectedOutput: null, expectedExtraction: "ok", expectedRun: "import-error", missingModule: "classroom_helpers" },
   ),
 
   // --- lesson that loops forever, for the Stop control ---

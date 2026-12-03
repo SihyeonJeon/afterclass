@@ -7,7 +7,8 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Browser } from "@playwright/test";
 import { extractLesson } from "../../core/src/extract";
-import { ENGINE_CHOICE } from "../../core/src/fidelity";
+import { ENGINE_CHOICE, classifyLessonFidelity } from "../../core/src/fidelity";
+import { runInRunner, type RunnerServers } from "./runner-session";
 import { buildVerifyReport, describeResult, ENGINE_NAMES, renderEngineTableMarkdown, type EngineName, type ObservedResult, type VerifyOutcome } from "../../core/src/engine-report";
 import { RUNTIME_FIXTURES } from "../fixtures/runtime/index";
 import { ENGINE_VERSION, measure, ROOT, type MeasureOptions } from "./runtime-measure";
@@ -122,7 +123,12 @@ export function replaceDocSection(doc: string, name: string, body: string): stri
 
 export const RUNTIME_DOC_PATH = join(ROOT, "docs", "runtime-fidelity.md");
 
-export function writeDocTables(report: ReturnType<typeof buildVerifyReport>, variants: readonly VariantRow[]): void {
+export function writeDocTables(
+  report: ReturnType<typeof buildVerifyReport>,
+  variants: readonly VariantRow[],
+  regression: readonly { engine: string; check: string; passed: boolean; detail: string }[] = [],
+  runnerReport?: ReturnType<typeof buildVerifyReport>,
+): void {
   let doc = readFileSync(RUNTIME_DOC_PATH, "utf8");
   const rows = renderEngineTableMarkdown(report.rows);
   const v = variants
@@ -143,5 +149,62 @@ export function writeDocTables(report: ReturnType<typeof buildVerifyReport>, var
     return `- **${e.fixture}** (${e.construct}): Runner uses the **${e.engine}** engine. ${e.reason} Engine_Table rows: ${rowRefs}.`;
   }).join("\n");
   doc = replaceDocSection(doc, "engine-choice", choice);
+  if (runnerReport !== undefined && doc.includes("<!-- runner-table:start -->")) {
+    const lines = ["| Fixture | Engine the Runner used | Predicted class | Observed result | Run date |", "| --- | --- | --- | --- | --- |"];
+    for (const r of runnerReport.rows) {
+      lines.push(`| ${r.fixture} | ${r.engineVersion} | ${r.predictedClass ?? ""} | ${describeResult(r.result).replace(/\|/g, "/")} | ${r.runDate} |`);
+    }
+    lines.push("", `Fixtures run: ${runnerReport.fixturesRun}. Finished normally: ${runnerReport.counts["finished normally"]}. Finished with a failure: ${runnerReport.counts["finished with a failure"]}. Did not finish: ${runnerReport.counts["did not finish"]}. Not run: ${runnerReport.notRun.length}.`);
+    doc = replaceDocSection(doc, "runner-table", lines.join("\n"));
+  }
+  if (regression.length > 0 && doc.includes("<!-- regression:start -->")) {
+    const lines = ["| Check | Engine | Result |", "| --- | --- | --- |"];
+    for (const r of regression) lines.push(`| ${r.check} | ${r.engine} | ${r.passed ? "passed" : `failed: ${r.detail.replace(/\|/g, "/")}`} |`);
+    doc = replaceDocSection(doc, "regression", lines.join("\n"));
+  }
   writeFileSync(RUNTIME_DOC_PATH, doc, "utf8");
+}
+
+/**
+ * Runner rows: each fixture run once through the built Runner, which picks its own engine
+ * (core/src/fidelity.ts ENGINE_CHOICE) and registers the Sense HAT emulator and the
+ * Processing canvas. These are the rows the classifier is checked against, because they are
+ * what a visitor gets. Each carries the Fidelity_Class the classifier predicted.
+ */
+export async function measureRunnerRows(
+  browser: Browser,
+  servers: RunnerServers,
+  today: string,
+): Promise<VerifyOutcome[]> {
+  const out: VerifyOutcome[] = [];
+  for (const fx of RUNTIME_FIXTURES) {
+    const verdict = classifyLessonFidelity({
+      files: fx.lesson.files,
+      language: fx.lesson.language,
+      assetNames: fx.lesson.assetNames,
+      assetReferences: fx.lesson.assetReferences,
+    });
+    const base = {
+      fixture: fx.name,
+      engine: verdict.engine,
+      engineVersion: ENGINE_VERSION[verdict.engine],
+      runDate: today,
+      predictedClass: verdict.fidelityClass,
+    } as const;
+    try {
+      const r = await runInRunner(browser, servers, { files: fx.lesson.files, name: fx.lesson.name }, { timeoutMs: 20_000 });
+      out.push({ ...base, result: r.observed });
+    } catch (e) {
+      // A fixture that fails to run is recorded and the rest continue.
+      out.push({
+        ...base,
+        result: {
+          kind: "finished with a failure",
+          errorType: "HarnessError",
+          message: e instanceof Error ? (e.message.split("\n")[0] ?? "").slice(0, 200) : String(e).slice(0, 200),
+        },
+      });
+    }
+  }
+  return out;
 }

@@ -9,7 +9,8 @@ app/                   Vite web app (UI, runner, theme). Imports from core/ only
   src/
     main.ts            entry
     ui/                paste box, results list, status badges, provenance panel
-    runner/            Skulpt wrapper, editor, output pane, turtle canvas
+    runner/            Skulpt wrapper, engine loader (stock + fork), editor, output pane,
+                       turtle canvas, Sense HAT emulator, Processing canvas, archived images
     adapters/          manual.ts (paste/drop), proxy.ts (fetch via proxy)
     theme/             CSS, tokens, reduced-motion rules
   runner.html          static runner page; hosts the sandboxed lesson iframe
@@ -17,6 +18,8 @@ app/                   Vite web app (UI, runner, theme). Imports from core/ only
     index/             prebuilt capture-location index, sharded by ID prefix
                        (manifest.json + one shard file per prefix; no lesson code)
     vendor/skulpt/     Skulpt 1.2.0 static assets (skulpt.min.js, skulpt-stdlib.js)
+    vendor/skulpt-dist/ Trinket's Skulpt fork 0.11.1.34 (adopted for constructs only it runs)
+    vendor/processing-sk/ processing.sk and Processing.js, used with the fork
 core/                  Pure TypeScript library. No DOM, no network, no Node-only APIs.
   src/
     parse-refs.ts      find embed URLs / bare IDs in pasted text
@@ -41,7 +44,9 @@ tests/
   proxy/               allow-list tests
   scripts/             ia-client retry/concurrency tests (mocked network)
   fixtures/            original lessons, wrapped in trinketObject page shape
-  e2e/                 one browser check (paste -> recover -> run -> replacement link)
+                       (runtime/: the Fidelity_Fixtures for the engine measurement)
+  e2e/                 browser checks: verify-app.ts (paste -> recover -> run -> replacement link),
+                       verify-app.ts --runtime (engine table, Runner rows, regression checks)
 docs/                  encoding scheme, adapter contract, index format, fidelity notes
 .github/workflows/     CI (test) and Pages deploy
 LICENSE                MIT

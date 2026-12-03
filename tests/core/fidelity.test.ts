@@ -86,9 +86,11 @@ describe("missingSkulptModules", () => {
   });
 
   it("does not list modules Skulpt is known to provide", () => {
-    for (const m of ["turtle", "math", "random", "time", "re", "json"]) {
+    for (const m of ["turtle", "math", "random", "time", "re", "string", "collections", "datetime", "signal"]) {
       expect(SKULPT_MISSING_MODULES).not.toContain(m);
     }
+    // Probed with `import <name>` under both engines: "NotImplementedError: json is not yet implemented in Skulpt".
+    for (const m of ["json", "os", "functools", "heapq"]) expect(SKULPT_MISSING_MODULES).toContain(m);
   });
 });
 
@@ -108,13 +110,11 @@ describe("notes", () => {
 });
 
 describe("sense_hat and assets", () => {
-  it("scanImports + missingSkulptModules classify sense_hat as an unsupported module", () => {
+  it("sense_hat is no longer listed as a missing module: the Runner emulates it", () => {
     const mods = scanImports("from sense_hat import SenseHat\nimport turtle");
-    expect(missingSkulptModules(mods)).toEqual(["sense_hat"]);
-    const note = missingModulesNote(["sense_hat"]);
-    expect(note).toContain("does not provide: sense_hat");
-    expect(note).toContain(SENSE_HAT_NOTE);
-    expect(missingModulesNote(["numpy"])).not.toContain("Sense HAT");
+    expect(mods).toEqual(["sense_hat", "turtle"]);
+    expect(missingSkulptModules(mods)).toEqual([]);
+    expect(SENSE_HAT_NOTE).toContain("emulated values");
   });
 
   it("assetsNote counts assets and lists names; empty for none", () => {

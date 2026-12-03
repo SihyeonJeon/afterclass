@@ -2,6 +2,8 @@ import { describe, it, expect } from "vitest";
 import fc from "fast-check";
 import {
   MAX_ASSET_NAMES,
+  MAX_ASSET_REFERENCES,
+  MAX_ASSET_REFERENCE_FIELD_LENGTH,
   MAX_ASSET_NAME_LENGTH,
   decodeFragment,
   encodeFragment,
@@ -132,5 +134,53 @@ describe("fragment properties", () => {
       }),
       { numRuns: 100 },
     );
+  });
+});
+
+describe("asset references and the image-mode flag", () => {
+  // Feature: embed-resurrection, Property 22: Fragment round trip preserves asset references and the image-mode flag
+  // **Validates: Requirements 7.11, 19.15**
+  const field = text.map((t) => Array.from(t).slice(0, MAX_ASSET_REFERENCE_FIELD_LENGTH).join(""));
+  const refArb = fc.record({ name: field, url: field });
+  const base = { files: [], name: "n", language: "python", captureTimestamp: "20200102030405", originalUrl: "" };
+
+  it("returns the same references in order, and the same flag", () => {
+    fc.assert(
+      fc.property(fc.array(refArb, { minLength: 1, maxLength: MAX_ASSET_REFERENCES }), fc.boolean(), (refs, mode) => {
+        const payload: FragmentPayload = { ...base, assetReferences: refs, ...(mode ? { archivedImageMode: true } : {}) };
+        const r = decodeFragment(encodeFragment(payload));
+        expect(r.ok).toBe(true);
+        if (r.ok) {
+          expect(r.payload.assetReferences).toEqual(refs);
+          expect(r.payload.archivedImageMode ?? false).toBe(mode);
+        }
+      }),
+      { numRuns: 100 },
+    );
+  });
+
+  it("applies the caps: at most 20 references, and an over-long field drops its entry", () => {
+    const many = Array.from({ length: MAX_ASSET_REFERENCES + 5 }, (_, i) => ({ name: `n${i}`, url: `https://x.invalid/${i}` }));
+    const r = decodeFragment(encodeFragment({ ...base, assetReferences: many }));
+    expect(r.ok && r.payload.assetReferences?.length).toBe(MAX_ASSET_REFERENCES);
+    const long = { name: "ok", url: "u".repeat(MAX_ASSET_REFERENCE_FIELD_LENGTH + 1) };
+    const r2 = decodeFragment(encodeFragment({ ...base, assetReferences: [long, { name: "b", url: "c" }] }));
+    expect(r2.ok && r2.payload.assetReferences).toEqual([{ name: "b", url: "c" }]);
+  });
+
+  it("a payload without the fields decodes without them (absent means [] and false)", () => {
+    const r = decodeFragment(encodeFragment(base));
+    expect(r.ok && r.payload.assetReferences).toBeUndefined();
+    expect(r.ok && r.payload.archivedImageMode).toBeUndefined();
+  });
+
+  it("rejects malformed reference shapes", () => {
+    const json = (o: unknown): string => {
+      // reuse the encoder for the envelope, then check validateShape through a hand-built fragment
+      return encodeFragment(o as FragmentPayload);
+    };
+    // The encoder drops malformed entries instead of failing, so the decoded payload has none.
+    const r = decodeFragment(json({ ...base, assetReferences: [{ name: 1, url: 2 }, "x"] }));
+    expect(r.ok && r.payload.assetReferences).toBeUndefined();
   });
 });

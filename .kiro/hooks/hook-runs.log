@@ -56,3 +56,20 @@
 2026-12-03T04:39:10.879Z guard-trinket-capture PreToolUse allowed tool=str_replace path=.kiro/specs/embed-resurrection/tasks.md
 2026-12-03T04:39:54.131Z typecheck-on-stop Stop typecheck: PASS
 2026-12-03T04:45:49.598Z guard-trinket-capture PreToolUse allowed tool=fs_write path=tests/e2e/engine-table.ts
+2026-12-03T05:15:14.478Z guard-trinket-capture PreToolUse allowed tool=fs_write path=tests/e2e/runner-session.ts
+2026-12-03T05:20:47.570Z guard-trinket-capture PreToolUse allowed tool=fs_write path=app/src/runner/sense-hat.ts
+2026-12-03T05:21:21.114Z guard-trinket-capture PreToolUse allowed tool=fs_write path=tests/app/sense-hat.test.ts
+2026-12-03T05:21:57.490Z guard-trinket-capture PreToolUse allowed tool=fs_write path=tests/core/sense-hat.property.test.ts
+2026-12-03T05:21:58.796Z test-core-on-save PostFileSave pass saved=tests/core/sense-hat.property.test.ts ran=tests/core/sense-hat.property.test.ts tests=6 passed (6)
+2026-12-03T05:28:22.767Z guard-trinket-capture PreToolUse allowed tool=fs_write path=tests/app/runner-csp.test.ts
+2026-12-03T05:29:01.165Z guard-trinket-capture PreToolUse allowed tool=fs_write path=app/src/runner/archived-images.ts
+2026-12-03T05:31:42.736Z guard-trinket-capture PreToolUse allowed tool=fs_write path=tests/app/archived-images.test.ts
+2026-12-03T05:33:55.349Z guard-trinket-capture PreToolUse allowed tool=fs_write path=scripts/.cache/exp/edit_lesson.py
+2026-12-03T05:34:26.881Z guard-trinket-capture PreToolUse allowed tool=fs_write path=scripts/.cache/exp/edit_runner.py
+2026-12-03T05:35:28.106Z guard-trinket-capture PreToolUse allowed tool=fs_write path=tests/core/fidelity.property.test.ts
+2026-12-03T05:35:29.260Z test-core-on-save PostFileSave pass saved=tests/core/fidelity.property.test.ts ran=tests/core/fidelity.property.test.ts tests=9 passed (9)
+2026-12-03T05:35:58.868Z guard-trinket-capture PreToolUse allowed tool=fs_write path=scripts/.cache/exp/edit_verify.py
+2026-12-03T05:37:39.072Z guard-trinket-capture PreToolUse allowed tool=fs_write path=tests/core/engine-report.test.ts
+2026-12-03T05:37:40.302Z test-core-on-save PostFileSave pass saved=tests/core/engine-report.test.ts ran=tests/core/engine-report.test.ts tests=7 passed (7)
+2026-12-03T05:38:17.825Z guard-trinket-capture PreToolUse allowed tool=fs_write path=tests/app/fidelity-ui.test.ts
+2026-12-03T05:40:19.620Z typecheck-on-stop Stop typecheck: PASS

@@ -1,0 +1,263 @@
+/**
+ * Runs lesson code through the built Runner page (dist/runner.html) in a real browser,
+ * inside an iframe sandboxed with the same attribute the app uses, served from a different
+ * origin than the Runner (like the real deployment). Used by tasks 22.4 and 27.1.
+ *
+ * Requires `npm run build` first. No lesson content leaves the machine.
+ */
+
+import { createServer, type Server } from "node:http";
+import { readFile } from "node:fs/promises";
+import { existsSync, statSync } from "node:fs";
+import { extname, join, normalize, sep } from "node:path";
+import type { Browser, FrameLocator, Page } from "@playwright/test";
+import { encodeFragment } from "../../core/src/fragment";
+import { RUNNER_STOP_TIMEOUT_MS } from "../../core/src/limits";
+import type { ObservedResult } from "../../core/src/engine-report";
+import { RUNNER_SANDBOX } from "../../app/src/runner/host";
+import { ROOT } from "./runtime-measure";
+
+const DIST = join(ROOT, "dist");
+const MIME: Record<string, string> = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".md": "text/markdown; charset=utf-8",
+};
+
+function listen(server: Server): Promise<string> {
+  return new Promise((ok, fail) => {
+    server.once("error", fail);
+    server.listen(0, "127.0.0.1", () => {
+      const a = server.address();
+      if (a === null || typeof a === "string") return fail(new Error("no address"));
+      ok(`http://127.0.0.1:${a.port}`);
+    });
+  });
+}
+
+export interface RunnerServers {
+  runnerOrigin: string;
+  hostOrigin: string;
+  /** Sets the HTML the host origin serves. */
+  setHostHtml(html: string): void;
+  close(): void;
+}
+
+export async function serveRunner(): Promise<RunnerServers> {
+  if (!existsSync(join(DIST, "runner.html"))) throw new Error("dist/runner.html is missing; run `npm run build` first");
+  const runner = createServer((req, res) => {
+    void (async () => {
+      const path = decodeURIComponent(new URL(req.url ?? "/", "http://x").pathname);
+      const file = normalize(join(DIST, path.endsWith("/") ? path + "index.html" : path));
+      res.setHeader("Access-Control-Allow-Origin", "*");
+      if (!file.startsWith(DIST + sep) || !existsSync(file) || !statSync(file).isFile()) {
+        res.statusCode = 404;
+        res.end("not found");
+        return;
+      }
+      res.setHeader("Content-Type", MIME[extname(file)] ?? "application/octet-stream");
+      res.end(await readFile(file));
+    })().catch(() => {
+      res.statusCode = 500;
+      res.end("error");
+    });
+  });
+  let html = "<!doctype html><title>host</title>";
+  const host = createServer((_req, res) => {
+    res.setHeader("Content-Type", "text/html; charset=utf-8");
+    res.end(html);
+  });
+  const runnerOrigin = await listen(runner);
+  const hostOrigin = await listen(host);
+  return {
+    runnerOrigin,
+    hostOrigin,
+    setHostHtml: (h) => void (html = h),
+    close() {
+      runner.close();
+      host.close();
+    },
+  };
+}
+
+export interface RunnerLesson {
+  files: { name: string; content: string }[];
+  name?: string;
+  language?: string;
+  assetNames?: string[];
+  assetReferences?: { name: string; url: string }[];
+  archivedImageMode?: boolean;
+}
+
+export interface RunnerOutcome {
+  /** Text of the run-state element when the run ended, or "" when it never ended. */
+  state: string;
+  output: string;
+  observed: ObservedResult;
+  engineNote: string;
+  fidelityNote: string;
+  importsNote: string;
+  /** Text of the archived-image mode state line, "" when the section is hidden. */
+  imageModeState: string;
+  imageModeButton: string;
+  imageModeSectionVisible: boolean;
+  turtleCanvases: number;
+  processingCanvases: number;
+  ledCells: number;
+  /** Every request URL the browser made for this session. */
+  requests: string[];
+  /** Origin of the Runner document as the Runner itself sees it. */
+  runnerSelfOrigin: string;
+  sandboxAttribute: string;
+  /** Whether the Runner could read its parent's document (it must not). */
+  parentReadable: boolean;
+}
+
+export interface RunOptions {
+  inputs?: string[];
+  /** Give up waiting for the run to end after this many ms. Default 20 s. */
+  timeoutMs?: number;
+  /** Answer requests to web.archive.org with a 1x1 GIF (or with a failure when "fail"), instead of the network. */
+  fakeArchive?: "image" | "fail";
+  /** Selectors to click in the Runner before pressing Run. */
+  clickBeforeRun?: string[];
+  /** Click Stop this long after the run started, and report how long the Runner took to say Stopped. */
+  stopAfterMs?: number;
+}
+
+function parseFailure(output: string): ObservedResult {
+  const first = output.split("\n").filter((l) => l.trim() !== "").pop() ?? "";
+  // formatRunError writes "Type: message" then "  in file, line N" then optional notes.
+  const m = /^([A-Za-z_][\w.]*)(?:: (.*))?$/m.exec(output.split("\n").filter((l) => /^[A-Za-z_][\w.]*(: |$)/.test(l))[0] ?? first);
+  return {
+    kind: "finished with a failure",
+    errorType: m?.[1] ?? "Error",
+    message: (m?.[2] ?? "").slice(0, 300),
+  };
+}
+
+export async function runInRunner(
+  browser: Browser,
+  servers: RunnerServers,
+  lesson: RunnerLesson,
+  options: RunOptions = {},
+): Promise<RunnerOutcome & { stopMs?: number }> {
+  const encoded = encodeFragment({
+    files: lesson.files,
+    name: lesson.name ?? "Fidelity fixture",
+    language: lesson.language ?? "python",
+    captureTimestamp: "20200102030405",
+    originalUrl: "https://trinket.io/embed/python/f1d000000a",
+    ...(lesson.assetNames !== undefined ? { assetNames: lesson.assetNames } : {}),
+    ...(lesson.assetReferences !== undefined ? { assetReferences: lesson.assetReferences } : {}),
+    ...(lesson.archivedImageMode === true ? { archivedImageMode: true } : {}),
+  });
+  const fragment = encoded.startsWith("#") ? encoded : `#${encoded}`;
+  servers.setHostHtml(
+    `<!doctype html><title>host</title><iframe id="f" title="runner" sandbox="${RUNNER_SANDBOX}" ` +
+      `style="width:1000px;height:900px" src="${servers.runnerOrigin}/runner.html${fragment}"></iframe>`,
+  );
+  const context = await browser.newContext({ viewport: { width: 1100, height: 1000 } });
+  const requests: string[] = [];
+  context.on("request", (r) => requests.push(r.url()));
+  if (options.fakeArchive !== undefined) {
+    const mode = options.fakeArchive;
+    await context.route("https://web.archive.org/**", (route) =>
+      mode === "image"
+        ? route.fulfill({
+            status: 200,
+            contentType: "image/gif",
+            body: Buffer.from("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7", "base64"),
+          })
+        : route.abort("failed"),
+    );
+  }
+  const page: Page = await context.newPage();
+  try {
+    await page.goto(servers.hostOrigin + "/");
+    const frame: FrameLocator = page.frameLocator("#f");
+    await frame.locator("#lesson:not([hidden])").waitFor({ timeout: 15_000 });
+    const timeoutMs = options.timeoutMs ?? 20_000;
+    // Run is enabled once the engine for this lesson has loaded.
+    await frame.locator("#run:not([disabled])").waitFor({ timeout: 15_000 });
+    for (const sel of options.clickBeforeRun ?? []) await frame.locator(sel).click();
+    await frame.locator("#run").click();
+    let stopMs: number | undefined;
+    let state = "";
+    const inputs = options.inputs ?? [];
+    const deadline = Date.now() + timeoutMs;
+    let stopped = false;
+    const startedAt = Date.now();
+    while (Date.now() < deadline) {
+      const text = (await frame.locator("#run-state").textContent()) ?? "";
+      if (/^(Finished|Stopped by an error|Stopped)$/.test(text)) {
+        state = text;
+        break;
+      }
+      if (inputs.length > 0 && (await frame.locator(".input-prompt input").count()) > 0) {
+        const field = frame.locator(".input-prompt input");
+        await field.fill(inputs.shift() ?? "");
+        await field.press("Enter");
+        continue;
+      }
+      if (options.stopAfterMs !== undefined && !stopped && Date.now() - startedAt >= options.stopAfterMs && text === "Running") {
+        stopped = true;
+        // Time from the click input to the Runner's own "Stopped" text, measured in the Runner document.
+        await frame.locator("#stop").evaluate(
+          `(() => { const btn = document.getElementById("stop"); const t = (window.__stopTiming = {});
+             btn.addEventListener("click", (ev) => { t.click = ev.timeStamp; }, { capture: true });
+             const s = document.getElementById("run-state");
+             new MutationObserver(() => { if (s.textContent === "Stopped" && t.stopped === undefined) t.stopped = performance.now(); })
+               .observe(s, { childList: true, characterData: true, subtree: true }); })()`,
+        );
+        await frame.locator("#stop").click();
+      }
+      await page.waitForTimeout(50);
+    }
+    if (stopped) {
+      const timing = (await frame
+        .locator("#stop")
+        .evaluate("(window.__stopTiming || {})")) as { click?: number; stopped?: number };
+      if (timing.click !== undefined && timing.stopped !== undefined) stopMs = Math.round(timing.stopped - timing.click);
+    }
+    const text = async (sel: string): Promise<string> => (await frame.locator(sel).textContent()) ?? "";
+    const output = await text("#output");
+    let observed: ObservedResult;
+    if (state === "Finished") observed = { kind: "finished normally" };
+    else if (state === "Stopped by an error") observed = parseFailure(output);
+    else observed = { kind: "did not finish" };
+    const probe = (await frame.locator("#lesson-title").evaluate(
+      `(() => { var parentReadable = true; try { void window.parent.document.title; } catch (e) { parentReadable = false; }
+         var f = window.frameElement; return { origin: String(self.origin), parentReadable: parentReadable,
+           turtle: document.querySelectorAll("#turtle canvas").length,
+           processing: document.querySelectorAll("#processing canvas").length,
+           led: document.querySelectorAll("#sense-hat-matrix [data-led]").length }; })()`,
+    )) as { origin: string; parentReadable: boolean; turtle: number; processing: number; led: number };
+    const sandboxAttribute = await page.locator("#f").getAttribute("sandbox");
+    return {
+      state,
+      output,
+      observed,
+      engineNote: await text("#engine-note"),
+      fidelityNote: await text("#fidelity-note"),
+      importsNote: await text("#imports-note"),
+      imageModeState: await text("#assets-mode-state"),
+      imageModeButton: await text("#assets-mode-toggle"),
+      imageModeSectionVisible: await frame.locator("#assets-section").isVisible(),
+      turtleCanvases: probe.turtle,
+      processingCanvases: probe.processing,
+      ledCells: probe.led,
+      requests,
+      runnerSelfOrigin: probe.origin,
+      sandboxAttribute: sandboxAttribute ?? "",
+      parentReadable: probe.parentReadable,
+      ...(stopMs !== undefined ? { stopMs } : {}),
+    };
+  } finally {
+    await context.close();
+  }
+}
+
+export { RUNNER_STOP_TIMEOUT_MS };

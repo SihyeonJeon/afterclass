@@ -29,8 +29,11 @@ import {
 import { RUNNER_STOP_TIMEOUT_MS } from "../../core/src/limits";
 import { FIXTURES, type Fixture } from "../fixtures/index";
 import { buildVerifyReport, renderVerifyReportText } from "../../core/src/engine-report";
-import { measureFixtureTable, measureVariants, writeDocTables, writeEngineTable } from "./engine-table";
+import { measureFixtureTable, measureRunnerRows, measureVariants, writeDocTables, writeEngineTable } from "./engine-table";
 import { launch, serveHarness } from "./runtime-measure";
+import { serveRunner } from "./runner-session";
+import { RUNTIME_FIXTURES } from "../fixtures/runtime/index";
+import { runRegressionChecks } from "./regression";
 
 const ROOT = resolve(fileURLToPath(new URL("../..", import.meta.url)));
 const DIST = join(ROOT, "dist");
@@ -652,11 +655,35 @@ async function runtimeMain(): Promise<void> {
   try {
     const outcomes = await measureFixtureTable(browser, origin, new Date().toISOString().slice(0, 10));
     const variants = await measureVariants(browser, origin);
-    writeEngineTable(outcomes, { variants });
+    const runnerServers = await serveRunner();
+    let regression: Awaited<ReturnType<typeof runRegressionChecks>> = [];
+    let runnerOutcomes: Awaited<ReturnType<typeof measureRunnerRows>> = [];
+    try {
+      runnerOutcomes = await measureRunnerRows(browser, runnerServers, new Date().toISOString().slice(0, 10));
+      regression = await runRegressionChecks(browser, runnerServers);
+    } finally {
+      runnerServers.close();
+    }
+    const runnerReport = buildVerifyReport(runnerOutcomes);
+    writeEngineTable(outcomes, {
+      variants,
+      regression,
+      runnerRows: runnerReport.rows,
+      runnerCounts: runnerReport.counts,
+      runnerNotRun: runnerReport.notRun,
+    });
     const report = buildVerifyReport(outcomes);
-    writeDocTables(report, variants);
+    writeDocTables(report, variants, regression, runnerReport);
+    console.log("Regression checks per shipped engine:");
+    for (const r of regression) console.log(`regression ${r.engine}: ${r.passed ? "passed" : "FAILED"}: ${r.check}${r.passed ? "" : ` (${r.detail})`}`);
+    console.log("\nRunner rows (what a visitor gets, with the predicted class):");
+    console.log(renderVerifyReportText(runnerReport));
+    console.log("Raw engine rows (every fixture under every engine):");
     console.log(renderVerifyReportText(report));
-    process.exitCode = report.notRun.length === 0 ? 0 : 1;
+    const allRun = report.notRun.length === 0 && runnerReport.notRun.length === 0;
+    const expectedFixtures = RUNTIME_FIXTURES.length;
+    const complete = runnerReport.fixturesRun + runnerReport.notRun.length === expectedFixtures;
+    process.exitCode = allRun && complete && regression.every((r) => r.passed) ? 0 : 1;
   } finally {
     await browser.close();
     server.close();

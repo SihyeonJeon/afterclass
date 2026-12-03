@@ -53,6 +53,13 @@ export interface RunnerEnv {
    * its own <canvas> elements inside this target.
    */
   turtleTarget?: unknown;
+  /**
+   * `Sk.TurtleGraphics.assets` and the image module's proxy: name to image. Absent means the
+   * lesson's assets are unavailable and no request is made for them.
+   */
+  assets?: (name: string) => unknown;
+  /** Text written to the output pane right after it is cleared for a run (for example, notes about assets). */
+  startNotes?: () => string;
   /** Shows an in-page prompt, resolves with the entered text. Rejects on cancel. */
   promptForInput(promptText: string): Promise<string>;
   /** Called with a short description when the run state changes. Optional. */
@@ -189,13 +196,20 @@ export function isImportErrorType(typeName: string): boolean {
   return typeName === "ImportError" || typeName === "ModuleNotFoundError";
 }
 
+let runtimeLabelText = "Skulpt 1.2.0";
+
+/** Name and version of the engine running the lesson, used in error wording. */
+export function setRuntimeLabel(label: string): void {
+  runtimeLabelText = label;
+}
+
 /**
  * Runtime-origin statement for an import error (Req 6.6). Names the module and
  * says the failure comes from the browser runtime, not from the lesson copy.
  */
-export function importErrorStatement(moduleName: string): string {
+export function importErrorStatement(moduleName: string, runtimeLabel = runtimeLabelText): string {
   return (
-    `The module "${moduleName}" is not available in this browser runtime (Skulpt 1.2.0). ` +
+    `The module "${moduleName}" is not available in this browser runtime (${runtimeLabel}). ` +
     `This failure comes from the browser runtime and not necessarily from the original lesson. ` +
     `It is not a problem with the lesson copy.`
   );
@@ -319,6 +333,8 @@ export async function runProgram(
 
   const main = files.find((f) => normalizeReadPath(f.name) === normalizeReadPath(mainFile));
   runEnv.output.clear();
+  const notes = runEnv.startNotes?.();
+  if (notes !== undefined && notes !== "") runEnv.output.append(notes);
   if (!main) {
     const error: RunError = {
       type: "FileNotFoundError",
@@ -368,7 +384,18 @@ export async function runProgram(
     // Sk.read otherwise. Lesson files are not DOM elements, so route open() through the
     // `read` callback above (the lesson files). Sk.inBrowser is read nowhere else.
     sk.inBrowser = false;
-    sk.TurtleGraphics = { ...(sk.TurtleGraphics ?? {}), target: runEnv.turtleTarget };
+    sk.TurtleGraphics = {
+      ...(sk.TurtleGraphics ?? {}),
+      target: runEnv.turtleTarget,
+      // Always a function, so a lesson's asset name never turns into a request by the engine.
+      assets: (name: string) => runEnv.assets?.(name),
+    };
+    // The image module would otherwise request the name it is given as a URL. Point it at a
+    // data URI, which fails without any request, unless the Runner has the image.
+    (sk as { imageProxy?: unknown }).imageProxy = (name: string) => {
+      const have = runEnv.assets?.(name);
+      return typeof have === "string" ? have : "data:,";
+    };
     sk.lastYield = Date.now();
 
     await sk.misceval.asyncToPromise(
@@ -382,6 +409,8 @@ export async function runProgram(
         },
       },
     );
+    // A Processing sketch ends through its own exit(); if that was the Stop control, say so.
+    if (stopRequested) throw new RunStopped();
     runEnv.onState?.("finished");
     return { status: "ok" };
   } catch (thrown) {

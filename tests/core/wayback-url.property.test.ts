@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as fc from 'fast-check';
-import { build, validate } from '../../core/src/wayback-url';
+import { ARCHIVED_IMAGE_ORIGIN, build, buildAssetImageUrl, validate } from '../../core/src/wayback-url';
 
 const ts = fc.string({ unit: fc.constantFrom(...'0123456789'.split('')), minLength: 14, maxLength: 14 });
 const tailChar = fc.constantFrom(
@@ -69,6 +69,33 @@ describe('wayback-url properties', () => {
           expect(e).toBeInstanceOf(RangeError);
         }
       }),
+      { numRuns: 100 },
+    );
+  });
+
+  // Feature: embed-resurrection, Property 21: Archived image URL has the im_ capture shape
+  // **Validates: Requirements 19.1, 19.6**
+  it('buildAssetImageUrl returns web.archive.org/web/<ts>im_/<url> with both inputs unmodified', () => {
+    fc.assert(
+      fc.property(ts, fc.string({ unit: 'binary' }), (stamp, assetUrl) => {
+        const url = buildAssetImageUrl(stamp, assetUrl);
+        expect(url).toBe(`${ARCHIVED_IMAGE_ORIGIN}/web/${stamp}im_/${assetUrl}`);
+        expect(url.startsWith('https://web.archive.org/web/')).toBe(true);
+        expect(url.slice('https://web.archive.org/web/'.length + 14)).toBe(`im_/${assetUrl}`);
+      }),
+      { numRuns: 100 },
+    );
+  });
+
+  it('buildAssetImageUrl rejects a timestamp that is not exactly 14 digits', () => {
+    fc.assert(
+      fc.property(
+        fc.string({ unit: 'binary' }).filter((t) => !/^\d{14}$/.test(t)),
+        fc.string(),
+        (stamp, assetUrl) => {
+          expect(() => buildAssetImageUrl(stamp, assetUrl)).toThrow(RangeError);
+        },
+      ),
       { numRuns: 100 },
     );
   });

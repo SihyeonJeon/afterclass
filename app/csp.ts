@@ -36,3 +36,33 @@ export function buildCsp(proxyUrl: string | undefined, dev = false): string {
   ];
   return directives.join('; ');
 }
+
+/**
+ * Content-Security-Policy for app/runner.html (the sandboxed lesson runner).
+ *
+ * `img-src` allows `web.archive.org` in addition to `'self'` and `data:`. That is the only new
+ * origin. The policy is static: a meta tag cannot depend on the visitor's choice, so the
+ * browser permits requests to web.archive.org images whether or not archived image mode is on.
+ * The gate that sends no such request while the mode is off is application code in the Runner,
+ * not this policy (docs/runtime-fidelity.md).
+ *
+ * 'unsafe-eval' is required by Skulpt, which compiles Python to JavaScript at run time.
+ */
+export const ARCHIVE_IMAGE_ORIGIN = 'https://web.archive.org';
+
+export function buildRunnerCsp(dev = false): string {
+  const directives = [
+    "default-src 'none'",
+    "script-src 'self' 'unsafe-eval'",
+    dev ? "style-src 'self' 'unsafe-inline'" : "style-src 'self'",
+    `img-src 'self' data: ${ARCHIVE_IMAGE_ORIGIN}`,
+    dev ? "connect-src 'self' ws: http:" : "connect-src 'none'",
+    "font-src 'none'",
+    "media-src 'none'",
+    "object-src 'none'",
+    "frame-src 'none'",
+    "base-uri 'none'",
+    "form-action 'none'",
+  ];
+  return directives.join('; ');
+}

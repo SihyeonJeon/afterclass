@@ -11,7 +11,16 @@
 
 import type { CaptureAdapter, CaptureFetchError } from "../../../core/src/adapter";
 import { extractLesson } from "../../../core/src/extract";
-import { assetsNote, classifyFidelity } from "../../../core/src/fidelity";
+import {
+  FIXTURE_CAVEAT,
+  assetAvailability,
+  assetsNote,
+  cannotRunMessage,
+  classifyFidelity,
+  classifyLessonFidelity,
+  ENGINE_LABEL,
+  type LessonFidelity,
+} from "../../../core/src/fidelity";
 import { encodeFragment, FRAGMENT_LENGTH_LIMIT, type FragmentPayload } from "../../../core/src/fragment";
 import type {
   ExtractionError,
@@ -105,6 +114,55 @@ export function buildProvenance(entry: IndexEntry, lesson: Pick<Lesson, "lastUpd
   return p;
 }
 
+function noteList(doc: Document, notes: readonly string[]): HTMLElement {
+  const ul = doc.createElement("ul");
+  ul.className = "fidelity-notes";
+  for (const n of notes) {
+    const li = doc.createElement("li");
+    li.textContent = n;
+    ul.append(li);
+  }
+  return ul;
+}
+
+/** Class line, notes and caveat for a lesson. Plain text only. */
+export function fidelityElements(doc: Document, v: LessonFidelity, typeText: string): HTMLElement[] {
+  const out: HTMLElement[] = [];
+  const head = doc.createElement("p");
+  head.className = "fidelity-note";
+  head.textContent =
+    v.fidelityClass === "cannot run here"
+      ? `Fidelity class: ${v.fidelityClass}. ${cannotRunMessage(v)}`
+      : `Fidelity class: ${v.fidelityClass}. Python engine: ${ENGINE_LABEL[v.engine]}.`;
+  out.push(head);
+  if (v.notes.length > 0) out.push(noteList(doc, v.notes));
+  const caveat = doc.createElement("p");
+  caveat.className = "hint";
+  caveat.textContent = v.fidelityClass === "cannot run here" ? typeText : `${typeText} ${FIXTURE_CAVEAT}`;
+  out.push(caveat);
+  return out;
+}
+
+/** The lesson's files as read-only text. */
+export function readOnlyFiles(doc: Document, lesson: Pick<Lesson, "files">): HTMLElement {
+  const box = doc.createElement("section");
+  box.className = "readonly-files";
+  const h = doc.createElement("h4");
+  h.textContent = "Files (read-only text)";
+  box.append(h);
+  for (const f of lesson.files) {
+    const label = doc.createElement("p");
+    label.className = "mono";
+    label.textContent = f.name;
+    const pre = doc.createElement("pre");
+    pre.className = "mono readonly-file";
+    pre.tabIndex = 0;
+    pre.textContent = f.content;
+    box.append(label, pre);
+  }
+  return box;
+}
+
 export function payloadFromLesson(entry: IndexEntry, lesson: Lesson): FragmentPayload {
   const payload: FragmentPayload = {
     files: lesson.files,
@@ -115,6 +173,10 @@ export function payloadFromLesson(entry: IndexEntry, lesson: Lesson): FragmentPa
   };
   if (lesson.lastUpdated !== undefined) payload.lastUpdated = lesson.lastUpdated;
   if (lesson.assetNames.length > 0) payload.assetNames = lesson.assetNames;
+  // Asset addresses are carried so the Runner can offer archived images on opt-in (Req 19).
+  // The image mode itself starts off; the replacement panel lets the teacher record a choice.
+  const refs = lesson.assetReferences.filter((r) => r.url !== "");
+  if (refs.length > 0) payload.assetReferences = refs;
   return payload;
 }
 
@@ -301,11 +363,15 @@ export function createLessonWorkspace(options: LessonWorkspaceOptions): LessonWo
       title.setAttribute("role", "status");
       resultBox.append(title);
 
-      const fidelity = classifyFidelity(entry.type);
-      resultBox.append(el(doc, "p", "fidelity-note", `Fidelity: ${fidelity.text}`));
+      const typeNote = classifyFidelity(entry.type);
+      const verdict = classifyLessonFidelity(lesson, { type: entry.type });
+      resultBox.append(...fidelityElements(doc, verdict, typeNote.text));
 
       const avail = runnerAvailability(fragment);
-      if (avail.show) {
+      if (!verdict.runOffered) {
+        // Cannot run here: the files as read-only text, no Run control, no runner frame.
+        resultBox.append(readOnlyFiles(doc, lesson));
+      } else if (avail.show) {
         const runnerMount = el(doc, "div", "runner-mount");
         const runnerStatus = el(doc, "p", "hint");
         runnerStatus.setAttribute("role", "status");
@@ -360,7 +426,25 @@ export function createLessonWorkspace(options: LessonWorkspaceOptions): LessonWo
       }
       if (prov.lastUpdated !== undefined) addRow(dl, "Last updated", prov.lastUpdated);
       provBox.append(provHeading, dl);
-      if (prov.assets !== "") provBox.append(el(doc, "p", "assets-note", prov.assets));
+      if (prov.assets !== "") {
+        provBox.append(el(doc, "p", "assets-note", prov.assets));
+        // Availability comes from index data already loaded; no request is made to find out.
+        const list = el(doc, "ul", "assets-list");
+        for (const r of lesson.assetReferences) {
+          list.append(
+            el(doc, "li", undefined, `${r.name !== "" ? r.name : "(unnamed asset)"}: ${assetAvailability(r.url, null)}`),
+          );
+        }
+        provBox.append(list);
+        provBox.append(
+          el(
+            doc,
+            "p",
+            "hint",
+            "Archived image mode is off. The Runner starts with it off and asks web.archive.org for nothing until a visitor turns it on there.",
+          ),
+        );
+      }
       resultBox.append(provBox);
 
       const another = el(doc, "button", undefined, "Use a different capture");

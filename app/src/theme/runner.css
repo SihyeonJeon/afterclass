@@ -62,6 +62,15 @@ button:disabled { border-color: var(--border); color: var(--muted); cursor: not-
   font: 0.95rem/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
+.output-row { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-start; }
+.output-col { flex: 1 1 20rem; min-width: 0; }
+.side-col { flex: 0 1 18rem; }
+.note { color: var(--muted); font-size: 0.9rem; }
+.led-matrix { display: grid; grid-template-columns: repeat(8, 1.6rem); grid-template-rows: repeat(8, 1.6rem); gap: 2px; background: #333; padding: 2px; width: max-content; }
+.led { width: 1.6rem; height: 1.6rem; border-radius: 3px; }
+.readings { padding-left: 1.2rem; margin: 0.5rem 0; }
+.processing { max-width: 100%; overflow: auto; border: 1px dashed var(--border); min-height: 2rem; }
+.processing:empty { display: none; }
 .prompt-host { margin-top: 0.5rem; }
 .input-prompt input { font: inherit; padding: 0.3rem; min-width: 12rem; }
 

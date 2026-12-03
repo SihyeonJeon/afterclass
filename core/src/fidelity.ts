@@ -32,10 +32,11 @@ export function classifyFidelity(type: TypeSegment | "unrecognized" | "unspecifi
 }
 
 /**
- * Top-level modules that Skulpt 1.2.0 is not known to provide.
- * Best-effort and conservative: this list is a documented set of commonly
- * imported modules, not a verified inventory of the Skulpt standard library.
- * A module absent from this list may still fail at run time.
+ * Top-level modules that neither engine provides. Each name was probed on 2026-12-03 with
+ * `import <name>` in the measurement harness under both engines, and the import raised under
+ * both (docs/runtime-fidelity.md). The list is a set of commonly imported modules, not an
+ * inventory of either standard library: a module absent from this list may still fail at
+ * run time, and the Runner then reports the import error.
  */
 export const SKULPT_MISSING_MODULES: readonly string[] = [
   "numpy", "scipy", "pandas", "matplotlib", "sklearn", "PIL", "cv2",
@@ -45,8 +46,9 @@ export const SKULPT_MISSING_MODULES: readonly string[] = [
   "asyncio", "ctypes", "sched", "select",
   "pathlib", "shutil", "tempfile", "dataclasses",
   "http", "smtplib", "email", "zipfile", "gzip", "uuid", "secrets",
-  "sense_hat",
   "sympy", "seaborn", "plotly", "tensorflow", "torch",
+  "json", "os", "functools", "heapq", "typing", "enum", "abc",
+  "statistics", "decimal", "fractions",
 ];
 
 const MISSING_SET: ReadonlySet<string> = new Set(SKULPT_MISSING_MODULES);
@@ -100,12 +102,15 @@ export function missingSkulptModules(modules: readonly string[]): string[] {
 export function missingModulesNote(missing: readonly string[]): string {
   if (missing.length === 0) return "";
   const base = `Skulpt 1.2.0 does not provide: ${missing.join(", ")}. This lesson imports them, so it may fail to run here.`;
-  return missing.includes("sense_hat") ? `${base} ${SENSE_HAT_NOTE}` : base;
+  return base;
 }
 
-/** Added when a lesson imports `sense_hat`. Trinket ran those lessons on its own Sense HAT emulator. */
+/**
+ * Added when a lesson imports `sense_hat`. Trinket ran those lessons on its own Sense HAT
+ * emulator. This Runner has its own small emulator with fixed, labelled emulated values.
+ */
 export const SENSE_HAT_NOTE =
-  "sense_hat used Trinket's Sense HAT emulator, which this Runner does not have.";
+  "sense_hat runs on this Runner's own emulator. LED colours and sensor readings are emulated values, not measurements, and only the listed calls are supported.";
 
 /**
  * Note about Trinket-hosted assets (images etc.). Their URLs pointed at Trinket's own
@@ -205,7 +210,8 @@ export const FORK_ONLY_CONSTRUCTS: readonly ConstructId[] = ENGINE_CHOICE.filter
 
 const INT_TRIPLE_ARG = /\.\s*(?:color|pencolor|fillcolor)\s*\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*[,)]/g;
 const TUPLE_ARG = /\.\s*(?:color|pencolor|fillcolor)\s*\(\s*\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*\)/;
-const ADDSHAPE_TWO_ARGS = /\.\s*addshape\s*\(\s*(?:'[^'\n]*'|"[^"\n]*"|[A-Za-z_][\w.]*)\s*,/;
+// Any addshape call: a side measurement (docs/runtime-fidelity.md) found the stock engine rejects both the one- and the two-argument form.
+const ADDSHAPE_TWO_ARGS = /\.\s*addshape\s*\(/;
 const ONCLICK_OR_ONKEY = /\.\s*(?:onclick|onkey|onkeypress|onkeyrelease)\s*\(/;
 
 function nonAsciiStringLiteral(code: string): boolean {
@@ -263,3 +269,249 @@ export const ENGINE_LABEL: Record<EngineKind, string> = {
   stock: "Skulpt 1.2.0",
   fork: "Trinket's Skulpt fork 0.11.1.34 (skulpt-dist)",
 };
+
+/* ------------------------------------------------------------------------- *
+ * Asset availability (Req 19.2, 19.3)
+ * ------------------------------------------------------------------------- */
+
+export type AssetAvailability = "archived copy available" | "no archived copy found" | "availability unknown";
+
+/**
+ * What the already-loaded Capture_Index records about asset URLs. The index built today
+ * records trinket embed captures only, so no deployed index carries this data and every
+ * asset reads "availability unknown" until an index with asset records exists.
+ */
+export interface AssetIndexData {
+  /** Asset URLs with a recorded Internet Archive image capture. */
+  archived: ReadonlySet<string>;
+  /** Asset URLs recorded as having no capture. */
+  noCapture: ReadonlySet<string>;
+}
+
+/**
+ * Availability of an archived copy for one asset URL, from index data already in memory.
+ * There is no network-capable code path here: it never requests an asset or a Wayback URL.
+ */
+export function assetAvailability(assetUrl: string, index: AssetIndexData | null): AssetAvailability {
+  if (index === null || typeof assetUrl !== "string") return "availability unknown";
+  if (index.archived.has(assetUrl)) return "archived copy available";
+  if (index.noCapture.has(assetUrl)) return "no archived copy found";
+  return "availability unknown";
+}
+
+/* ------------------------------------------------------------------------- *
+ * Per-lesson fidelity class (Req 20)
+ * ------------------------------------------------------------------------- */
+
+import type { AssetReference, LessonFile } from "./types";
+import type { EngineTableFacts } from "./engine-report";
+
+export type FidelityClass = "runs" | "runs with notes" | "cannot run here";
+
+/** The parts of a lesson the classifier reads. Both a Lesson and a decoded fragment payload fit. */
+export interface ClassifiableLesson {
+  files: readonly LessonFile[];
+  language?: string;
+  assetNames?: readonly string[];
+  assetReferences?: readonly AssetReference[];
+}
+
+export interface LessonFidelity {
+  fidelityClass: FidelityClass;
+  /** One note per reason for `runs with notes`; for `cannot run here`, the sentence naming the cause comes first. */
+  notes: string[];
+  /** Module or construct that makes the lesson unable to run here. Empty unless `cannot run here`. */
+  causes: string[];
+  engine: EngineKind;
+  runOffered: boolean;
+}
+
+/**
+ * What the Engine_Table records (docs/engine-table.json and docs/runtime-fidelity.md).
+ * `rejectedModules` lists modules an engine fails to import in the Runner's configuration;
+ * `rejectedConstructs` lists constructs it fails on; `differingConstructs` lists constructs
+ * it runs with a difference. The Runner's own emulator provides `sense_hat`, so that module is
+ * handled as an emulated module and never as rejected.
+ */
+export const ENGINE_FACTS: EngineTableFacts = {
+  rejectedModules: {
+    stock: ["processing", ...SKULPT_MISSING_MODULES],
+    fork: [...SKULPT_MISSING_MODULES],
+  },
+  rejectedConstructs: {
+    stock: ["turtle-color-int-form", "addshape-image"],
+    fork: [],
+  },
+  differingConstructs: { stock: [], fork: [] },
+};
+
+/** Measured cause per rejected module or construct, from the Engine_Table. */
+export const FACT_CAUSES: Record<string, string> = {
+  processing:
+    "the stock engine failed the processing fixture (ExternalError: TypeError: Cannot set properties of undefined (setting 'logger')), and the fork needs the canvas the Runner provides",
+  "turtle-color-int-form": "the stock engine raised ValueError: bad color sequence",
+  "addshape-image": "the stock engine raised a TypeError in addshape()",
+  "emoji-literal": "the engine rejected a non-ASCII string literal (SyntaxError)",
+};
+
+const CONSTRUCT_LABEL: Record<ConstructId, string> = {
+  "turtle-color-int-form": "turtle colour given as three integers",
+  "addshape-image": "turtle addshape()",
+  "processing-module": "the processing module",
+  "turtle-handlers": "turtle onclick/onkey handlers",
+  "emoji-literal": "a non-ASCII string literal",
+  "sense-hat-module": "the sense_hat module",
+};
+
+/** Constructs whose rejection is recorded as `rejectedConstructs` entries by construct id. */
+const CONSTRUCT_FACT_ID: Partial<Record<ConstructId, string>> = {
+  "turtle-color-int-form": "turtle-color-int-form",
+  "addshape-image": "addshape-image",
+  "emoji-literal": "emoji-literal",
+};
+
+export interface ClassifyOptions {
+  /** Engine table facts. Defaults to ENGINE_FACTS. */
+  facts?: EngineTableFacts;
+  /** Causes that replace or add to FACT_CAUSES, for example a measured failure to create the Processing canvas. */
+  causes?: Record<string, string>;
+  /** Overrides the type segment used for the language check (the index's type, for example `html`). */
+  type?: string;
+}
+
+function emptyResult(engine: EngineKind): LessonFidelity {
+  return { fidelityClass: "runs", notes: [], causes: [], engine, runOffered: true };
+}
+
+/**
+ * Predict how a lesson will run: exactly one Fidelity_Class with notes. Pure, never throws,
+ * and returns the same result for the same input (no clock, no randomness).
+ */
+export function classifyLessonFidelity(lesson: ClassifiableLesson, options: ClassifyOptions = {}): LessonFidelity {
+  try {
+    return classifyUnsafe(lesson, options);
+  } catch {
+    return {
+      fidelityClass: "cannot run here",
+      notes: ["The lesson could not be analysed, so it is not offered to run."],
+      causes: ["analysis failed"],
+      engine: DEFAULT_ENGINE,
+      runOffered: false,
+    };
+  }
+}
+
+function classifyUnsafe(lesson: ClassifiableLesson, options: ClassifyOptions): LessonFidelity {
+  const facts = options.facts ?? ENGINE_FACTS;
+  const causeText: Record<string, string> = { ...FACT_CAUSES, ...(options.causes ?? {}) };
+  const files = Array.isArray(lesson?.files) ? lesson.files : [];
+  const type = options.type ?? lesson?.language ?? "python";
+  const code = files.map((f) => (typeof f?.content === "string" ? f.content : "")).join("\n");
+  const imports = files.flatMap((f) => scanImports(typeof f?.content === "string" ? f.content : ""));
+  const constructs = scanConstructs(code, imports);
+  const { engine } = chooseEngine(constructs);
+  const out = emptyResult(engine);
+
+  if (type !== "python" && type !== "python3") {
+    out.fidelityClass = "cannot run here";
+    out.causes = [`type ${type === "" ? "(none)" : type}`];
+    out.notes = [FIDELITY_TEXT_UNSUPPORTED];
+    out.runOffered = false;
+    return out;
+  }
+
+  // Causes: modules and constructs the chosen engine is recorded as rejecting.
+  const causes: string[] = [];
+  const reasons: string[] = [];
+  const rejectedModules = new Set(facts.rejectedModules[engine]);
+  for (const mod of imports) {
+    if (mod !== "sense_hat" && rejectedModules.has(mod) && !causes.includes(mod)) {
+      causes.push(mod);
+      reasons.push(`The module "${mod}" is not available here${causeText[mod] !== undefined ? `: ${causeText[mod]}` : " (an import of it failed under both engines when measured)"}.`);
+    }
+  }
+  const rejectedConstructs = new Set(facts.rejectedConstructs[engine]);
+  for (const c of constructs) {
+    const factId = CONSTRUCT_FACT_ID[c];
+    if (factId !== undefined && rejectedConstructs.has(factId)) {
+      const label = CONSTRUCT_LABEL[c];
+      causes.push(label);
+      reasons.push(`The construct ${label} is not supported here${causeText[factId] !== undefined ? `: ${causeText[factId]}` : ""}.`);
+    }
+  }
+  if (causes.length > 0) {
+    out.fidelityClass = "cannot run here";
+    out.causes = causes;
+    out.notes = reasons;
+    out.runOffered = false;
+    return out;
+  }
+
+  // Notes: things that run, with a difference or a caveat.
+  const notes: string[] = [];
+  const names = lesson.assetNames ?? [];
+  const refs = lesson.assetReferences ?? [];
+  const assetCount = Math.max(names.length, refs.length);
+  if (assetCount > 0) {
+    notes.push(
+      assetsNote(names.length >= refs.length ? [...names] : refs.map((r) => r.name)) +
+        " Archived images load only if the visitor turns on archived image mode.",
+    );
+  }
+  if (imports.includes("sense_hat")) {
+    notes.push(SENSE_HAT_NOTE);
+    const unsupportedCalls = scanSenseHatCallNames(code);
+    if (unsupportedCalls.length > 0) {
+      notes.push(
+        `Calls found that the emulator does not support, no value will be returned: ${unsupportedCalls.map((n) => `${n}()`).join(", ")}.`,
+      );
+    }
+  }
+  const differing = new Set(facts.differingConstructs[engine]);
+  for (const c of constructs) {
+    const factId = CONSTRUCT_FACT_ID[c] ?? c;
+    if (differing.has(factId)) notes.push(`${CONSTRUCT_LABEL[c]} runs with a difference on this engine (docs/runtime-fidelity.md).`);
+  }
+  if (type === "python3") notes.push(FIDELITY_TEXT_PYTHON3);
+
+  out.notes = notes;
+  out.fidelityClass = notes.length > 0 ? "runs with notes" : "runs";
+  return out;
+}
+
+/**
+ * Names called on a SenseHat object that the emulator does not support. Duplicated here in
+ * a few lines (the emulator lives in app/ and core may not import from it); both are checked
+ * against the same supported list by a test.
+ */
+export const SENSE_HAT_SUPPORTED_CALLS: readonly string[] = [
+  "SenseHat", "clear", "set_pixel", "get_pixel", "set_pixels", "get_pixels",
+  "show_message", "show_letter", "get_temperature", "get_temperature_from_pressure",
+  "get_humidity", "get_pressure",
+];
+
+function scanSenseHatCallNames(code: string): string[] {
+  const found: string[] = [];
+  const names = new Set<string>();
+  for (const m of code.matchAll(/^\s*([A-Za-z_]\w*)\s*=\s*(?:[A-Za-z_]\w*\.)?SenseHat\s*\(/gm)) {
+    if (m[1] !== undefined) names.add(m[1]);
+  }
+  const add = (method: string | undefined): void => {
+    if (method !== undefined && !SENSE_HAT_SUPPORTED_CALLS.includes(method) && !found.includes(method)) found.push(method);
+  };
+  for (const name of names) {
+    for (const m of code.matchAll(new RegExp(`(?<![\\w.])${name}\\s*\\.\\s*([A-Za-z_]\\w*)\\s*\\(`, "g"))) add(m[1]);
+  }
+  for (const m of code.matchAll(/SenseHat\s*\(\s*\)\s*\.\s*([A-Za-z_]\w*)\s*\(/g)) add(m[1]);
+  return found;
+}
+
+/** Sentence for a lesson that cannot run here: names the cause, says what is shown instead. */
+export function cannotRunMessage(result: LessonFidelity): string {
+  const named = result.causes.join(", ");
+  return `This lesson cannot run here: ${named}. Its files are shown as read-only text.`;
+}
+
+/** The one-sentence caveat shown beside every fidelity class. */
+export const FIXTURE_CAVEAT =
+  "The checks behind these labels ran original test lessons, not this one. A label predicts; it does not show this lesson prints what it printed on Trinket.";

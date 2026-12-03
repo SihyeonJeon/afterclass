@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite';
 import type { Plugin } from 'vite';
 import { fileURLToPath } from 'node:url';
-import { buildCsp } from './app/csp';
+import { buildCsp, buildRunnerCsp } from './app/csp';
 
 const here = (p: string): string => fileURLToPath(new URL(p, import.meta.url));
 
@@ -15,7 +15,7 @@ function normaliseBase(raw: string | undefined): string {
   return b;
 }
 
-// Fills the CSP placeholder in app/index.html. runner.html carries its own fixed policy.
+// Fills the CSP placeholders in app/index.html and app/runner.html.
 function cspPlugin(): Plugin {
   let dev = false;
   return {
@@ -26,6 +26,7 @@ function cspPlugin(): Plugin {
     transformIndexHtml: {
       order: 'pre',
       handler(html) {
+        if (html.includes('__RUNNER_CSP__')) return html.replace('__RUNNER_CSP__', buildRunnerCsp(dev));
         if (!html.includes('__CSP__')) return html;
         return html.replace('__CSP__', buildCsp(process.env.VITE_PROXY_URL, dev));
       },

@@ -1,5 +1,5 @@
 import { deflateSync, inflateSync, strFromU8, strToU8 } from "fflate";
-import type { LessonFile } from "./types";
+import type { AssetReference, LessonFile } from "./types";
 
 /**
  * Fragment codec (scheme version 1):
@@ -21,6 +21,15 @@ export interface FragmentPayload {
   assetNames?: string[];
   /** Number of asset names dropped by the cap (only present when > 0). */
   assetsOmitted?: number;
+  /**
+   * Asset names with the asset URLs as written in the capture, for the opt-in archived image
+   * mode (Req 19). Absent means none. At most MAX_ASSET_REFERENCES entries, each field at most
+   * MAX_ASSET_REFERENCE_FIELD_LENGTH code points; an entry with a longer field is dropped
+   * (a cut URL would name a different file).
+   */
+  assetReferences?: AssetReference[];
+  /** True when the sender chose to load archived images. Absent means false. */
+  archivedImageMode?: boolean;
 }
 
 export type FragmentDecodeError =
@@ -50,6 +59,10 @@ export const MAX_INFLATED_BYTES = 4 * 1024 * 1024;
 export const MAX_ASSET_NAMES = 20;
 /** Longer names are truncated to this many code points. */
 export const MAX_ASSET_NAME_LENGTH = 100;
+
+/** Asset reference caps (Req 19.9, 19.12). */
+export const MAX_ASSET_REFERENCES = 20;
+export const MAX_ASSET_REFERENCE_FIELD_LENGTH = 100;
 
 const VERSION_CHAR = "1";
 const B64URL_ALPHABET =
@@ -153,6 +166,20 @@ function capAssets(names: readonly string[], alreadyOmitted: number): { names: s
   return { names: kept, omitted: alreadyOmitted + Math.max(0, names.length - MAX_ASSET_NAMES) };
 }
 
+/** Keep at most MAX_ASSET_REFERENCES well-formed entries whose fields fit; drop the rest. */
+function capReferences(refs: readonly AssetReference[]): AssetReference[] {
+  const out: AssetReference[] = [];
+  for (const r of refs) {
+    if (out.length >= MAX_ASSET_REFERENCES) break;
+    const name = wellFormed(r.name);
+    const url = wellFormed(r.url);
+    if (Array.from(name).length > MAX_ASSET_REFERENCE_FIELD_LENGTH) continue;
+    if (Array.from(url).length > MAX_ASSET_REFERENCE_FIELD_LENGTH) continue;
+    out.push({ name, url });
+  }
+  return out;
+}
+
 /** Build the exact JSON shape, normalizing strings. Tolerates malformed input without throwing. */
 function normalize(payload: FragmentPayload): Record<string, unknown> {
   const files = Array.isArray(payload?.files) ? payload.files : [];
@@ -174,6 +201,15 @@ function normalize(payload: FragmentPayload): Record<string, unknown> {
   const capped = capAssets(rawNames, prior);
   if (capped.names.length > 0) obj.assetNames = capped.names;
   if (capped.omitted > 0) obj.assetsOmitted = capped.omitted;
+  if (Array.isArray(payload?.assetReferences)) {
+    const refs = capReferences(
+      payload.assetReferences.filter(
+        (r): r is AssetReference => typeof r === "object" && r !== null && typeof r.name === "string" && typeof r.url === "string",
+      ),
+    );
+    if (refs.length > 0) obj.assetReferences = refs;
+  }
+  if (payload?.archivedImageMode === true) obj.archivedImageMode = true;
   return obj;
 }
 
@@ -216,6 +252,21 @@ function validateShape(
   ) {
     return { ok: false, field: "assetsOmitted" };
   }
+  let references: AssetReference[] | undefined;
+  if (v.assetReferences !== undefined) {
+    if (!Array.isArray(v.assetReferences)) return { ok: false, field: "assetReferences" };
+    const raw: AssetReference[] = [];
+    for (const r of v.assetReferences) {
+      if (!isRecord(r) || typeof r.name !== "string" || typeof r.url !== "string") {
+        return { ok: false, field: "assetReferences" };
+      }
+      raw.push({ name: r.name, url: r.url });
+    }
+    references = capReferences(raw);
+  }
+  if (v.archivedImageMode !== undefined && typeof v.archivedImageMode !== "boolean") {
+    return { ok: false, field: "archivedImageMode" };
+  }
   const payload: FragmentPayload = {
     files,
     name: v.name as string,
@@ -230,6 +281,8 @@ function validateShape(
     if (capped.names.length > 0) payload.assetNames = capped.names;
     if (capped.omitted > 0) payload.assetsOmitted = capped.omitted;
   }
+  if (references !== undefined && references.length > 0) payload.assetReferences = references;
+  if (v.archivedImageMode === true) payload.archivedImageMode = true;
   return { ok: true, payload };
 }
 

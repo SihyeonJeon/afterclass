@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval'; style-src 'self'; img-src 'self' data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="__RUNNER_CSP__">
   <meta name="referrer" content="no-referrer">
   <title>Archived lesson runner</title>
   <link rel="stylesheet" href="./src/theme/runner.css">
@@ -34,10 +34,34 @@
         </div>
       </section>
 
-      <section aria-labelledby="output-heading">
-        <h2 id="output-heading">Output</h2>
-        <pre id="output" class="output" tabindex="0" aria-label="Program output"></pre>
-        <div id="prompt-host" class="prompt-host"></div>
+      <div class="output-row">
+        <section aria-labelledby="output-heading" class="output-col">
+          <h2 id="output-heading">Output</h2>
+          <pre id="output" class="output" tabindex="0" aria-label="Program output"></pre>
+          <div id="prompt-host" class="prompt-host"></div>
+        </section>
+
+        <section id="sense-hat" class="side-col" aria-labelledby="sense-hat-heading" hidden>
+          <h2 id="sense-hat-heading">Sense HAT (emulated values)</h2>
+          <p class="note">These LED colours and readings are emulated values. They do not come from a real Sense HAT.</p>
+          <div id="sense-hat-matrix" class="led-matrix" role="img" aria-label="8 by 8 LED matrix, emulated values"></div>
+          <ul id="sense-hat-readings" class="readings"></ul>
+          <p id="sense-hat-message"></p>
+          <p id="sense-hat-unsupported" role="status"></p>
+        </section>
+      </div>
+
+      <section id="assets-section" aria-labelledby="assets-heading" hidden>
+        <h2 id="assets-heading">Archived images</h2>
+        <p id="assets-mode-state"></p>
+        <p><button type="button" id="assets-mode-toggle" aria-describedby="assets-mode-desc"></button></p>
+        <p id="assets-mode-desc" class="note"></p>
+        <ul id="assets-list"></ul>
+      </section>
+
+      <section id="processing-section" aria-labelledby="processing-heading" hidden>
+        <h2 id="processing-heading">Processing sketch</h2>
+        <div id="processing" class="processing" role="img" aria-label="Processing sketch drawn by the program"></div>
       </section>
 
       <section aria-labelledby="turtle-heading">
@@ -48,6 +72,7 @@
       <section aria-labelledby="fidelity-heading">
         <h2 id="fidelity-heading">What to expect</h2>
         <p id="fidelity-note"></p>
+        <p id="engine-note"></p>
         <p id="imports-note" hidden></p>
         <p id="assets-note" hidden></p>
       </section>

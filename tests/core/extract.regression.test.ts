@@ -50,6 +50,7 @@ describe("observed capture layout", () => {
         language: "python",
         lastUpdated: "2020-01-02T03:04:05.000Z",
         assetNames: [],
+        assetReferences: [],
       },
     });
   });
@@ -100,6 +101,20 @@ describe("observed capture layout", () => {
     ];
     const r = extractLesson(page({ ...baseObject, assets }));
     expect(r.ok && r.lesson.assetNames).toEqual(["a.png", ""]);
+    // Req 19.1: the url is returned as written in the capture; nothing is fetched.
+    expect(r.ok && r.lesson.assetReferences).toEqual([
+      { name: "a.png", url: "https://assets.invalid/1" },
+      { name: "", url: "https://assets.invalid/2" },
+    ]);
+  });
+
+  it("keeps an asset url exactly as written and gives empty text when it is missing", () => {
+    const assets = [{ id: 1, name: "b.png", url: "//cdn.invalid/x y.png?a=1&b=2" }, { id: 2, name: "c.png" }];
+    const r = extractLesson(page({ ...baseObject, assets }));
+    expect(r.ok && r.lesson.assetReferences).toEqual([
+      { name: "b.png", url: "//cdn.invalid/x y.png?a=1&b=2" },
+      { name: "c.png", url: "" },
+    ]);
   });
 
   it("tolerates null name, null/missing lastUpdated and missing assets", () => {
@@ -107,7 +122,7 @@ describe("observed capture layout", () => {
     const r = extractLesson(page({ ...rest, name: null, lastUpdated: null }));
     expect(r).toEqual({
       ok: true,
-      lesson: { files: [{ name: "main.py", content: "print('hi')" }], name: "", language: "python", assetNames: [] },
+      lesson: { files: [{ name: "main.py", content: "print('hi')" }], name: "", language: "python", assetNames: [], assetReferences: [] },
     });
   });
 

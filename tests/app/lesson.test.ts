@@ -25,6 +25,7 @@ const lesson: Lesson = {
   language: 'python',
   lastUpdated: '2020-01-01T00:00:00Z',
   assetNames: ['a.png'],
+  assetReferences: [{ name: 'a.png', url: 'https://assets.invalid/a.png' }],
 };
 const result: LookupResult = {
   reference: { trinketId: entry.trinketId, typeSegment: 'python', occurrenceCount: 1 },

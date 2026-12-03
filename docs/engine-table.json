@@ -181,5 +181,207 @@
         "message": "Error: Processing module: Canvas element not specified"
       }
     }
-  ]
+  ],
+  "regression": [
+    {
+      "engine": "stock",
+      "check": "imports between lesson files",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "engine": "stock",
+      "check": "runner uses the stock engine (Skulpt 1.2.0)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "engine": "stock",
+      "check": "sandbox attribute is allow-scripts only",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "engine": "stock",
+      "check": "runner has an opaque origin and cannot read its parent",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "engine": "stock",
+      "check": "no third-party requests by default",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "engine": "stock",
+      "check": "open() of a lesson file",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "engine": "stock",
+      "check": "input() prompting",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "engine": "stock",
+      "check": "Stop within 2000 ms (measured 206 ms)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "engine": "fork",
+      "check": "imports between lesson files",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "engine": "fork",
+      "check": "runner uses the fork engine (Trinket's Skulpt fork 0.11.1.34 (skulpt-dist))",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "engine": "fork",
+      "check": "sandbox attribute is allow-scripts only",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "engine": "fork",
+      "check": "runner has an opaque origin and cannot read its parent",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "engine": "fork",
+      "check": "no third-party requests by default",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "engine": "fork",
+      "check": "open() of a lesson file",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "engine": "fork",
+      "check": "input() prompting",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "engine": "fork",
+      "check": "Stop within 2000 ms (measured 204 ms)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "engine": "fork",
+      "check": "processing: canvas created inside the sandboxed Runner",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "engine": "fork",
+      "check": "processing: Stop ends the draw loop within 2000 ms (measured 2 ms)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "engine": "fork",
+      "check": "archived images: mode starts off and no request goes to web.archive.org or an asset address",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "engine": "fork",
+      "check": "archived images: after opt-in the image is requested as web.archive.org/web/<timestamp>im_/<asset address>",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "engine": "fork",
+      "check": "archived images: a failed image is named in the output and the program continues",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "engine": "fork",
+      "check": "archived images: a link that records the mode opens with it on, and the control to turn it off is shown",
+      "passed": true,
+      "detail": ""
+    }
+  ],
+  "runnerRows": [
+    {
+      "fixture": "turtle-color-form",
+      "engine": "fork",
+      "engineVersion": "trinketapp/skulpt-dist 0.11.1.34",
+      "result": {
+        "kind": "finished normally"
+      },
+      "runDate": "2026-12-03",
+      "predictedClass": "runs"
+    },
+    {
+      "fixture": "addshape-image",
+      "engine": "fork",
+      "engineVersion": "trinketapp/skulpt-dist 0.11.1.34",
+      "result": {
+        "kind": "finished normally"
+      },
+      "runDate": "2026-12-03",
+      "predictedClass": "runs"
+    },
+    {
+      "fixture": "turtle-handlers",
+      "engine": "stock",
+      "engineVersion": "Skulpt 1.2.0",
+      "result": {
+        "kind": "finished normally"
+      },
+      "runDate": "2026-12-03",
+      "predictedClass": "runs"
+    },
+    {
+      "fixture": "processing-sketch",
+      "engine": "fork",
+      "engineVersion": "trinketapp/skulpt-dist 0.11.1.34",
+      "result": {
+        "kind": "finished normally"
+      },
+      "runDate": "2026-12-03",
+      "predictedClass": "runs"
+    },
+    {
+      "fixture": "emoji-print",
+      "engine": "stock",
+      "engineVersion": "Skulpt 1.2.0",
+      "result": {
+        "kind": "finished normally"
+      },
+      "runDate": "2026-12-03",
+      "predictedClass": "runs"
+    },
+    {
+      "fixture": "sensehat-basic",
+      "engine": "stock",
+      "engineVersion": "Skulpt 1.2.0",
+      "result": {
+        "kind": "finished normally"
+      },
+      "runDate": "2026-12-03",
+      "predictedClass": "runs with notes"
+    }
+  ],
+  "runnerCounts": {
+    "finished normally": 6,
+    "finished with a failure": 0,
+    "did not finish": 0
+  },
+  "runnerNotRun": []
 }

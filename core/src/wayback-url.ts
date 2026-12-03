@@ -70,3 +70,19 @@ export function build(timestamp: string, originalUrl: string): string {
   if (!result.ok) throw new RangeError(`invalid original URL: ${result.reason}`);
   return url;
 }
+
+/**
+ * Build `https://web.archive.org/web/<timestamp>im_/<assetUrl>`, the Internet Archive's image
+ * capture of an asset URL (Req 19.6). The asset URL is used exactly as given; it ends up in
+ * the path of a web.archive.org URL and is requested only by an `<img>` after the visitor opts
+ * in. Throws a RangeError when the timestamp is not exactly 14 digits.
+ */
+export function buildAssetImageUrl(timestamp: string, assetUrl: string): string {
+  if (typeof timestamp !== 'string' || !TIMESTAMP_RE.test(timestamp)) {
+    throw new RangeError('timestamp must be exactly 14 digits');
+  }
+  return `${WAYBACK_PREFIX}${timestamp}im_/${assetUrl}`;
+}
+
+/** Origin the Runner may load archived images from, and nothing else (Req 19.10). */
+export const ARCHIVED_IMAGE_ORIGIN = 'https://web.archive.org';

@@ -21,8 +21,13 @@ const text = fc.oneof(
   fc.array(fc.oneof(tricky, fc.string({ maxLength: 6 })), { maxLength: 12 }).map((a) => a.join("")),
 );
 
-const optionalUpdated = { requiredKeys: ["files" as const, "name" as const, "language" as const, "assetNames" as const] };
-const assetNames = fc.array(text, { maxLength: 3 });
+const optionalUpdated = { requiredKeys: ["files" as const, "name" as const, "language" as const, "assetReferences" as const] };
+// Zero to three assets, each with a name and a url (Req 19.1). Names and urls are arbitrary text.
+const assetRefs = fc.array(fc.record({ name: text, url: text }), { maxLength: 3 });
+const withAssets = <T extends object>(l: T & { assetReferences?: { name: string; url: string }[] }): T & { assetNames: string[]; assetReferences: { name: string; url: string }[] } => {
+  const refs = l.assetReferences ?? [];
+  return { ...l, assetNames: refs.map((r) => r.name), assetReferences: refs };
+};
 
 /** Variant A: the lesson's single source file as plain text. Never a string that variant B would claim. */
 const plainLessonArb: fc.Arbitrary<Lesson> = fc
@@ -32,11 +37,11 @@ const plainLessonArb: fc.Arbitrary<Lesson> = fc
       name: text,
       language: fc.constantFrom("python", "python3"),
       lastUpdated: text,
-      assetNames,
+      assetReferences: assetRefs,
     },
-    { requiredKeys: ["content", "name", "language", "assetNames"] },
+    { requiredKeys: ["content", "name", "language", "assetReferences"] },
   )
-  .map(({ content, ...rest }) => ({ files: [{ name: "main.py", content }], ...rest }) as Lesson);
+  .map(({ content, ...rest }) => withAssets({ files: [{ name: "main.py", content }], ...rest }) as unknown as Lesson);
 
 /** Variant B: one or more named files, any language string. */
 const multiLessonArb: fc.Arbitrary<Lesson> = fc
@@ -46,11 +51,11 @@ const multiLessonArb: fc.Arbitrary<Lesson> = fc
       name: text,
       language: text,
       lastUpdated: text,
-      assetNames,
+      assetReferences: assetRefs,
     },
     optionalUpdated,
   )
-  .map((l) => l as Lesson);
+  .map((l) => withAssets(l) as unknown as Lesson);
 
 interface Case {
   lesson: Lesson;
@@ -114,7 +119,7 @@ describe("extract properties", () => {
       .filter((c) => decodeFilesVariant(c) === undefined);
     fc.assert(
       fc.property(entityish, (content) => {
-        const lesson: Lesson = { files: [{ name: "main.py", content }], name: "n", language: "python", assetNames: [] };
+        const lesson: Lesson = { files: [{ name: "main.py", content }], name: "n", language: "python", assetNames: [], assetReferences: [] };
         const r = extractLesson(wrapLessonInCapturePage(lesson, prov, { variant: "plain" }));
         if (!r.ok) throw new Error(r.error.message);
         expect(r.lesson.files).toEqual(lesson.files);

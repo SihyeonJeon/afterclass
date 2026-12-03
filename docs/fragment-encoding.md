@@ -63,6 +63,22 @@ Reasoning:
 
 Other unmeasured limits: how much of a long link survives a learning management system, a chat tool, an email client or a Markdown renderer. These can truncate or wrap links well below browser ceilings. The limit above does not account for them.
 
+## Asset references and the image-mode flag
+
+`FragmentPayload` has two optional fields for the opt-in archived image mode (see `docs/runtime-fidelity.md`). The scheme version stays `1`: the fields are additive, and a fragment without them decodes as before (absent means no references and mode off).
+
+- `assetReferences`: `{ name, url }` entries, `url` as written in the capture. At most 20 entries. An entry with a name or url longer than 100 code points is dropped, not cut, because a cut URL names a different file.
+- `archivedImageMode`: written only when true (about 24 to 30 characters of encoded length).
+
+Added length, measured with an invented 20-line turtle lesson and invented 80-character asset URLs (one run, `FRAGMENT_LENGTH_LIMIT` is 8000):
+
+| Assets | Names only | With references | With references and mode flag |
+| --- | --- | --- | --- |
+| 3 | 291 | 396 (+105) | 420 |
+| 20 | 347 | 749 (+402) | 779 |
+
+Real asset URLs may be longer and less repetitive than these. These figures describe the invented example only. The limit is checked on the full payload, so a lesson whose references push the fragment over `FRAGMENT_LENGTH_LIMIT` is offered without references and with the mode off.
+
 ## Test
 
 `tests/core/fragment.measure.test.ts` re-encodes these lessons, checks they round-trip, prints the lengths, and asserts that `FRAGMENT_LENGTH_LIMIT` is not larger than the value written on the `FRAGMENT_LENGTH_LIMIT = <n>` line above.

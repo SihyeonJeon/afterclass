@@ -147,11 +147,15 @@ function validate(value: unknown): { ok: true; lesson: Lesson } | { ok: false; f
     return { ok: false, field: "assets" };
   }
   const assetNames: string[] = [];
+  const assetReferences: { name: string; url: string }[] = [];
   for (let i = 0; i < ((rawAssets as unknown[] | undefined | null)?.length ?? 0); i++) {
     const a = (rawAssets as unknown[])[i];
     if (!isRecord(a)) return { ok: false, field: `assets[${i}]` };
     // Count every entry even if its name is unusable, so the number stays honest.
-    assetNames.push(typeof a["name"] === "string" ? a["name"] : "");
+    const assetName = typeof a["name"] === "string" ? a["name"] : "";
+    assetNames.push(assetName);
+    // The url is kept exactly as written and is never requested here.
+    assetReferences.push({ name: assetName, url: typeof a["url"] === "string" ? a["url"] : "" });
   }
 
   const files = decodeFilesVariant(value["code"]) ?? [
@@ -163,6 +167,7 @@ function validate(value: unknown): { ok: true; lesson: Lesson } | { ok: false; f
     name: typeof rawName === "string" ? rawName : "",
     language,
     assetNames,
+    assetReferences,
   };
 
   const updated = value["lastUpdated"];
@@ -287,7 +292,7 @@ export function wrapLessonInCapturePage(
     assets: lesson.assetNames.map((name, i) => ({
       id: i,
       name,
-      url: "https://assets.invalid/fixture/" + i,
+      url: lesson.assetReferences[i]?.url ?? "https://assets.invalid/fixture/" + i,
       thumbnail: null,
     })),
     settings: { testsEnabled: false, nested: { brace: "}", semi: ";" } },

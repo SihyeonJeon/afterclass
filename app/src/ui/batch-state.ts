@@ -73,6 +73,7 @@ function toRow(entry: BatchEntry): BatchRow {
           language: o.payload.language,
           ...(o.payload.lastUpdated !== undefined ? { lastUpdated: o.payload.lastUpdated } : {}),
           assetNames: o.payload.assetNames ?? [],
+          assetReferences: o.payload.assetReferences ?? (o.payload.assetNames ?? []).map((name) => ({ name, url: "" })),
         },
       };
       break;

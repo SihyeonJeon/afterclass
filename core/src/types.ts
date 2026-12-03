@@ -51,6 +51,18 @@ export interface Lesson {
    * and never recovered; only the names are kept.
    */
   assetNames: string[];
+  /**
+   * The same `assets` entries with the `url` as written in the capture (empty text when the
+   * capture has none). Never fetched by the extractor. Same length and order as `assetNames`.
+   * The URL points at Trinket's storage; it is only used to build an Internet Archive image
+   * URL after the visitor opts in (Req 19).
+   */
+  assetReferences: AssetReference[];
+}
+
+export interface AssetReference {
+  name: string;
+  url: string;
 }
 
 export type ExtractionErrorKind =
