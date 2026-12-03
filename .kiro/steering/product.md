@@ -1,0 +1,34 @@
+# Product
+
+Kiroween 2026 entry, category Resurrection. Everything in this repo is written by Kiro. Open source, MIT.
+
+## Problem
+Trinket (trinket.io), a browser coding platform used in classrooms for 13 years, shut down on 31 August 2026. Its notice: "Trinket shut down on August 31, 2026. The site is no longer operating, and trinkets, courses, assignments, and account data are no longer accessible. Downloads are no longer available. ... We are not able to retrieve content or accounts."
+
+- Lesson pages, course sites and open textbooks embedded trinkets as iframes, e.g. `https://trinket.io/embed/python/007ce36640?toggleCode=true`. These are dead.
+- A GitHub code search on 3 December 2026 found 4,536 public files still containing `trinket.io/embed/python`.
+- Existing replacements give teachers a new editor or import an export saved before the shutdown. None restore an embed from its ID alone.
+- Some embed pages were captured by the Internet Archive Wayback Machine. A raw capture contains a JavaScript object `trinketObject` whose HTML-escaped JSON holds the lesson files (e.g. `main.py`), name, language and last-updated time.
+- Measured on a random sample of embeds found in public GitHub files: 9 of 41 (22 %) had an HTTP-200 capture; all 9 contained the lesson object. Most dead embeds cannot be recovered. The product must say so plainly for each one.
+
+## What we build
+A static web app that resurrects dead Trinket embeds.
+
+1. Visitor pastes a dead embed URL, a bare trinket ID, or a chunk of page HTML/Markdown with several embeds.
+2. For each embed, the app checks a prebuilt index of Wayback captures (ID, type, newest capture timestamp, original URL; locations only) and shows exactly one status: **recoverable**, **not captured**, or **lookup unavailable**.
+3. For a recoverable embed it retrieves the capture, extracts the files from `trinketObject`, and runs the lesson in the browser (Skulpt first; code editor, Run button, text output, turtle canvas).
+4. It produces a replacement for the teacher to paste where the iframe was: a link/iframe to this app's static runner with the code compressed into the URL fragment. No server, no account needed.
+5. It always shows the source: capture date, Wayback link, and that this is an archived copy by its original author.
+
+## Fidelity (do not overclaim)
+- One recovered lesson ran offline with Skulpt 1.2.0 and its printed output matched CPython exactly. That is one lesson, not a guarantee.
+- Trinket's `python` type originally ran in the browser on Skulpt. Its `python3` type ran on a server. Fidelity of `python3` lessons in a browser runtime is unknown. Report it per lesson; never assume it.
+- Unknown: how many of the 4,536 files point to distinct embeds, and how many of those are captured. Only the 22 % sample figure exists.
+
+## Hard rules
+- No other people's lesson code in the repo. The index stores capture locations only; lesson content is fetched at the visitor's request.
+- No accounts, no tracking, no runtime LLM calls.
+- Correctness over features. Never imply a lesson is recovered when it is not.
+
+## Interface
+Restrained haunted/séance theme that never gets in the way: clear labels, obvious next action, keyboard accessible, readable contrast. A judge said: "Scare me, then make it easy." Atmosphere in the header and empty/failure states; plain UI in working areas. Respect `prefers-reduced-motion`.
