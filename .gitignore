@@ -1,0 +1,12 @@
+node_modules/
+dist/
+scripts/.cache/
+captures/
+*.capture.html
+playwright-report/
+test-results/
+blob-report/
+.env
+.env.*
+scripts/config.local.json
+*.log

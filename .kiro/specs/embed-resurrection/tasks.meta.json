@@ -1,0 +1,239 @@
+{
+  "pbtResults": {
+    "4.2 Write property test for the reference round trip": {
+      "status": "passed",
+      "lastRunTimestamp": 1796268481368
+    },
+    "4.3 Write property test for finding every inserted reference and inventing none": {
+      "status": "passed",
+      "lastRunTimestamp": 1796268482064
+    },
+    "4.4 Write property test for URL variations collapsing to the same reference": {
+      "status": "passed",
+      "lastRunTimestamp": 1796268483105
+    },
+    "4.5 Write property test for duplicate counting": {
+      "status": "passed",
+      "lastRunTimestamp": 1796268483800
+    },
+    "4.6 Write property test that the parser never throws": {
+      "status": "passed",
+      "lastRunTimestamp": 1796268484350
+    },
+    "6.2 Write property test for the fragment round trip": {
+      "status": "passed",
+      "lastRunTimestamp": 1796268500429
+    },
+    "6.3 Write property test for URL-safe output": {
+      "status": "passed",
+      "lastRunTimestamp": 1796268501414
+    },
+    "6.4 Write property test for no-throw encode and decode": {
+      "status": "passed",
+      "lastRunTimestamp": 1796268501616
+    },
+    "7.3 Write property test for status assignment": {
+      "status": "passed",
+      "lastRunTimestamp": 1796268693882
+    },
+    "7.4 Write property test for shard failure isolation": {
+      "status": "passed",
+      "lastRunTimestamp": 1796268694252
+    },
+    "8.5 Write property test for the batch report round trip": {
+      "status": "passed",
+      "lastRunTimestamp": 1796268702461
+    },
+    "8.6 Write property test that one failing capture does not block a batch": {
+      "status": "passed",
+      "lastRunTimestamp": 1796268702522
+    }
+  },
+  "executionHistory": {
+    "1.1 Create `package.json`, `tsconfig.json`, `.gitignore` and `LICENSE`": [
+      {
+        "executionId": "f1fdebe2-ca8a-4b61-8d41-d44ac86238d8",
+        "chatSessionId": "sess_8b91be50-da7b-46ff-834d-9e792edf30f6",
+        "timestamp": 1796268174759
+      }
+    ],
+    "1.2 Create `vite.config.ts` and `vitest.config.ts`": [
+      {
+        "executionId": "f1fdebe2-ca8a-4b61-8d41-d44ac86238d8",
+        "chatSessionId": "sess_8b91be50-da7b-46ff-834d-9e792edf30f6",
+        "timestamp": 1796268235785
+      }
+    ],
+    "2.1 Create `core/src/types.ts` and `core/src/limits.ts`": [
+      {
+        "executionId": "f1fdebe2-ca8a-4b61-8d41-d44ac86238d8",
+        "chatSessionId": "sess_8b91be50-da7b-46ff-834d-9e792edf30f6",
+        "timestamp": 1796268265657
+      }
+    ],
+    "3.1 Create `core/src/wayback-url.ts`": [
+      {
+        "executionId": "f1fdebe2-ca8a-4b61-8d41-d44ac86238d8",
+        "chatSessionId": "sess_8b91be50-da7b-46ff-834d-9e792edf30f6",
+        "timestamp": 1796268302723
+      }
+    ],
+    "4.1 Create `core/src/parse-refs.ts`": [
+      {
+        "executionId": "f1fdebe2-ca8a-4b61-8d41-d44ac86238d8",
+        "chatSessionId": "sess_8b91be50-da7b-46ff-834d-9e792edf30f6",
+        "timestamp": 1796268302737
+      }
+    ],
+    "5.1 Create `core/src/extract.ts`": [
+      {
+        "executionId": "f1fdebe2-ca8a-4b61-8d41-d44ac86238d8",
+        "chatSessionId": "sess_8b91be50-da7b-46ff-834d-9e792edf30f6",
+        "timestamp": 1796268303050
+      }
+    ],
+    "6.1 Create `core/src/fragment.ts`": [
+      {
+        "executionId": "f1fdebe2-ca8a-4b61-8d41-d44ac86238d8",
+        "chatSessionId": "sess_8b91be50-da7b-46ff-834d-9e792edf30f6",
+        "timestamp": 1796268303766
+      }
+    ],
+    "7.1 Create `core/src/adapter.ts`": [
+      {
+        "executionId": "f1fdebe2-ca8a-4b61-8d41-d44ac86238d8",
+        "chatSessionId": "sess_8b91be50-da7b-46ff-834d-9e792edf30f6",
+        "timestamp": 1796268304149
+      }
+    ],
+    "8.1 Create `core/src/fidelity.ts`": [
+      {
+        "executionId": "f1fdebe2-ca8a-4b61-8d41-d44ac86238d8",
+        "chatSessionId": "sess_8b91be50-da7b-46ff-834d-9e792edf30f6",
+        "timestamp": 1796268396812
+      }
+    ],
+    "3.2 Write property test for Wayback URL build and validate": [
+      {
+        "executionId": "f1fdebe2-ca8a-4b61-8d41-d44ac86238d8",
+        "chatSessionId": "sess_8b91be50-da7b-46ff-834d-9e792edf30f6",
+        "timestamp": 1796268396826
+      },
+      {
+        "executionId": "f1fdebe2-ca8a-4b61-8d41-d44ac86238d8",
+        "chatSessionId": "sess_8b91be50-da7b-46ff-834d-9e792edf30f6",
+        "timestamp": 1796268520198
+      }
+    ],
+    "4.2 Write property test for the reference round trip": [
+      {
+        "executionId": "f1fdebe2-ca8a-4b61-8d41-d44ac86238d8",
+        "chatSessionId": "sess_8b91be50-da7b-46ff-834d-9e792edf30f6",
+        "timestamp": 1796268396840
+      }
+    ],
+    "5.2 Write property test that the extractor never throws": [
+      {
+        "executionId": "f1fdebe2-ca8a-4b61-8d41-d44ac86238d8",
+        "chatSessionId": "sess_8b91be50-da7b-46ff-834d-9e792edf30f6",
+        "timestamp": 1796268396851
+      }
+    ],
+    "6.2 Write property test for the fragment round trip": [
+      {
+        "executionId": "f1fdebe2-ca8a-4b61-8d41-d44ac86238d8",
+        "chatSessionId": "sess_8b91be50-da7b-46ff-834d-9e792edf30f6",
+        "timestamp": 1796268397011
+      }
+    ],
+    "3. Implement Wayback URL building and validation": [
+      {
+        "executionId": "f1fdebe2-ca8a-4b61-8d41-d44ac86238d8",
+        "chatSessionId": "sess_8b91be50-da7b-46ff-834d-9e792edf30f6",
+        "timestamp": 1796268520210
+      }
+    ],
+    "7.2 Create `core/src/index-lookup.ts`": [
+      {
+        "executionId": "f1fdebe2-ca8a-4b61-8d41-d44ac86238d8",
+        "chatSessionId": "sess_8b91be50-da7b-46ff-834d-9e792edf30f6",
+        "timestamp": 1796268521024
+      }
+    ],
+    "8.3 Create `core/src/batch.ts`": [
+      {
+        "executionId": "f1fdebe2-ca8a-4b61-8d41-d44ac86238d8",
+        "chatSessionId": "sess_8b91be50-da7b-46ff-834d-9e792edf30f6",
+        "timestamp": 1796268521719
+      },
+      {
+        "executionId": "f1fdebe2-ca8a-4b61-8d41-d44ac86238d8",
+        "chatSessionId": "sess_8b91be50-da7b-46ff-834d-9e792edf30f6",
+        "timestamp": 1796268631805
+      }
+    ],
+    "8.2 Write unit tests for fidelity classification": [
+      {
+        "executionId": "f1fdebe2-ca8a-4b61-8d41-d44ac86238d8",
+        "chatSessionId": "sess_8b91be50-da7b-46ff-834d-9e792edf30f6",
+        "timestamp": 1796268522667
+      }
+    ],
+    "6.5 Measure encoded lengths and set the fragment length limit": [
+      {
+        "executionId": "f1fdebe2-ca8a-4b61-8d41-d44ac86238d8",
+        "chatSessionId": "sess_8b91be50-da7b-46ff-834d-9e792edf30f6",
+        "timestamp": 1796268523199
+      }
+    ],
+    "8. Implement fidelity classification and batch aggregation": [
+      {
+        "executionId": "f1fdebe2-ca8a-4b61-8d41-d44ac86238d8",
+        "chatSessionId": "sess_8b91be50-da7b-46ff-834d-9e792edf30f6",
+        "timestamp": 1796268631812
+      }
+    ],
+    "7.3 Write property test for status assignment": [
+      {
+        "executionId": "f1fdebe2-ca8a-4b61-8d41-d44ac86238d8",
+        "chatSessionId": "sess_8b91be50-da7b-46ff-834d-9e792edf30f6",
+        "timestamp": 1796268632810
+      }
+    ],
+    "8.4 Write property test for batch count consistency": [
+      {
+        "executionId": "f1fdebe2-ca8a-4b61-8d41-d44ac86238d8",
+        "chatSessionId": "sess_8b91be50-da7b-46ff-834d-9e792edf30f6",
+        "timestamp": 1796268633308
+      }
+    ],
+    "7.4 Write property test for shard failure isolation": [
+      {
+        "executionId": "f1fdebe2-ca8a-4b61-8d41-d44ac86238d8",
+        "chatSessionId": "sess_8b91be50-da7b-46ff-834d-9e792edf30f6",
+        "timestamp": 1796268638533
+      }
+    ],
+    "8.5 Write property test for the batch report round trip": [
+      {
+        "executionId": "f1fdebe2-ca8a-4b61-8d41-d44ac86238d8",
+        "chatSessionId": "sess_8b91be50-da7b-46ff-834d-9e792edf30f6",
+        "timestamp": 1796268638546
+      }
+    ],
+    "8.6 Write property test that one failing capture does not block a batch": [
+      {
+        "executionId": "f1fdebe2-ca8a-4b61-8d41-d44ac86238d8",
+        "chatSessionId": "sess_8b91be50-da7b-46ff-834d-9e792edf30f6",
+        "timestamp": 1796268639042
+      }
+    ],
+    "9. Checkpoint - core library": [
+      {
+        "executionId": "f1fdebe2-ca8a-4b61-8d41-d44ac86238d8",
+        "chatSessionId": "sess_8b91be50-da7b-46ff-834d-9e792edf30f6",
+        "timestamp": 1796268714822
+      }
+    ]
+  }
+}

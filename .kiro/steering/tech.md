@@ -42,7 +42,7 @@ Lesson code is compressed into the URL fragment so the runner needs no server. E
 - Retry HTTP 503 and 504 with exponential backoff and a retry cap.
 - CDX is slow (15–70 s per query) and sometimes returns 503. Set long timeouts.
 - Cache every response on disk; re-runs must not re-request cached pages.
-- CDX query shape: `https://web.archive.org/cdx/search/cdx?url=trinket.io/embed/python/&matchType=prefix&filter=statuscode:200&collapse=urlkey&fl=original,timestamp&page=N`
+- CDX query shape (a template): `https://web.archive.org/cdx/search/cdx?url=trinket.io/embed/python/&matchType=prefix&filter=statuscode:200&collapse=urlkey&fl=original,timestamp&page=N`. Run one query per recognized type segment, substituting `url=trinket.io/embed/<type>/` for each type (e.g. `python`, `python3`, `html`).
 - Raw capture URL shape: `https://web.archive.org/web/<14-digit-timestamp>id_/<original-url>`
 - The index holds ID, type, newest capture timestamp, original URL. No lesson content.
 - The runtime app does not call the CDX endpoint. It uses the prebuilt index, loaded as small shards keyed by ID prefix. If the manifest or a needed shard fails to load, show "lookup unavailable" for the affected references only.

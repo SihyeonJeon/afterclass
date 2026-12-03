@@ -13,8 +13,8 @@ Conventions for every task:
 
 ## Tasks
 
-- [ ] 1. Scaffold the repository
-  - [ ] 1.1 Create `package.json`, `tsconfig.json`, `.gitignore` and `LICENSE`
+- [x] 1. Scaffold the repository
+  - [x] 1.1 Create `package.json`, `tsconfig.json`, `.gitignore` and `LICENSE`
     - `package.json` scripts: `dev`, `build` (typecheck then Vite build to `dist/`), `test` (`vitest --run`), `typecheck` (`tsc --noEmit`), `build:index` (runs `scripts/build-index.ts`), `test:e2e`
     - devDependencies: `typescript`, `vite`, `vitest`, `fast-check`, `tsx` (to run Node scripts), `@playwright/test` (only for the single e2e check); runtime dependency: `fflate` only. Record a one-line justification for each in the README later (task 17.1)
     - `tsconfig.json` with `strict: true` and path coverage for `app/`, `core/`, `scripts/`, `proxy/`, `tests/`
@@ -22,161 +22,161 @@ Conventions for every task:
     - `LICENSE` holds the MIT text
     - _Requirements: 15.1, 15.2, 11.10, 14.6_
 
-  - [ ] 1.2 Create `vite.config.ts` and `vitest.config.ts`
+  - [x] 1.2 Create `vite.config.ts` and `vitest.config.ts`
     - Vite builds two HTML entries: `app/index.html` and `app/runner.html`, with `app/public/` copied as static files, output to `dist/`
     - Set the Vite `base` from an environment variable so GitHub Pages sub-path deploys work
     - Vitest runs `tests/core`, `tests/proxy`, `tests/scripts` and excludes `tests/e2e`
     - _Requirements: 15.2, 15.3_
 
-- [ ] 2. Define shared core types and limits
-  - [ ] 2.1 Create `core/src/types.ts` and `core/src/limits.ts`
+- [x] 2. Define shared core types and limits
+  - [x] 2.1 Create `core/src/types.ts` and `core/src/limits.ts`
     - Types from the design: `TypeSegment`, `EmbedReference`, `ReferenceStatus`, `IndexEntry`, `LookupResult`, `LessonFile`, `Lesson`, `ExtractionError`, `ExtractionResult`
     - `limits.ts` exports `MANUAL_DROP_MAX_BYTES` (5 MB), `RUNNER_STOP_TIMEOUT_MS` (2000), `CDX_REQUEST_TIMEOUT_MS` (120000) and a `RECOGNIZED_TYPE_SEGMENTS` list
     - _Requirements: 1.8, 3.5, 5.4, 11.6_
 
-- [ ] 3. Implement Wayback URL building and validation
-  - [ ] 3.1 Create `core/src/wayback-url.ts`
+- [x] 3. Implement Wayback URL building and validation
+  - [x] 3.1 Create `core/src/wayback-url.ts`
     - `build(timestamp, originalUrl)` returns `https://web.archive.org/web/<14-digit-timestamp>id_/<original-url>`
     - `validate(url)` accepts only `https` scheme, host exactly `web.archive.org`, path `/web/<14 digits>id_/https://trinket.io/embed/...`, no userinfo and no port. It returns a result value and never throws
     - _Requirements: 3.9, 12.1, 12.3, 12.4, 12.7, 12.10_
 
-  - [ ]* 3.2 Write property test for Wayback URL build and validate
+  - [x]* 3.2 Write property test for Wayback URL build and validate
     - **Property 8: Wayback URL build/validate round trip**
     - **Validates: Requirements 3.9, 12.1, 12.3, 12.4**
     - File: `tests/core/wayback-url.property.test.ts`
 
-- [ ] 4. Implement the reference parser
-  - [ ] 4.1 Create `core/src/parse-refs.ts`
+- [x] 4. Implement the reference parser
+  - [x] 4.1 Create `core/src/parse-refs.ts`
     - `parseReferences(text)` handles full URLs with `http`/`https`, query and fragment, iframe and Markdown wrapping, bare 10 or 12 hex IDs with strict boundary checks, unrecognized type segments (kept with `rawTypeSegment`), de-duplication by type and ID pair with `occurrenceCount`, and first-appearance order
     - `formatReferences(refs)` produces text that `parseReferences` parses back to an equivalent list
     - Never throws
     - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 1.10, 1.11, 1.12_
 
-  - [ ]* 4.2 Write property test for the reference round trip
+  - [x]* 4.2 Write property test for the reference round trip
     - **Property 1: Embed reference round trip**
     - **Validates: Requirements 1.5, 1.13**
     - File: `tests/core/parse-refs.property.test.ts`
 
-  - [ ]* 4.3 Write property test for finding every inserted reference and inventing none
+  - [x]* 4.3 Write property test for finding every inserted reference and inventing none
     - **Property 2: Reference parser finds every embedded reference and invents none**
     - **Validates: Requirements 1.1, 1.4, 1.7, 1.9, 1.11**
 
-  - [ ]* 4.4 Write property test for URL variations collapsing to the same reference
+  - [x]* 4.4 Write property test for URL variations collapsing to the same reference
     - **Property 3: URL variations collapse to the same reference**
     - **Validates: Requirements 1.2, 1.3, 1.7**
 
-  - [ ]* 4.5 Write property test for duplicate counting
+  - [x]* 4.5 Write property test for duplicate counting
     - **Property 4: Duplicate references are counted, not multiplied**
     - **Validates: Requirements 1.5, 1.6**
 
-  - [ ]* 4.6 Write property test that the parser never throws
+  - [x]* 4.6 Write property test that the parser never throws
     - **Property 5: Reference parser never throws**
     - **Validates: Requirements 1.10, 1.12**
 
-- [ ] 5. Implement lesson extraction
-  - [ ] 5.1 Create `core/src/extract.ts`
+- [x] 5. Implement lesson extraction
+  - [x] 5.1 Create `core/src/extract.ts`
     - `extractLesson(text)`: find `trinketObject`, scan the balanced JSON object while tracking string literals and escapes, un-escape HTML entities (named and numeric), `JSON.parse`, validate shape, return `Lesson` or a typed `ExtractionError` (`no-lesson-object`, `malformed-json`, `invalid-shape` with `field`, `truncated-input`)
     - Text only: no `eval`, no `Function`, no DOM
     - `wrapLessonInCapturePage(lesson, provenance)` test helper that writes the page shape with HTML-escaped JSON and `"__fixture": true` in the object
     - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7, 4.9, 4.10, 14.1_
 
-  - [ ]* 5.2 Write property test that the extractor never throws
+  - [x]* 5.2 Write property test that the extractor never throws
     - **Property 9: Extractor never throws**
     - **Validates: Requirements 4.10**
     - File: `tests/core/extract.property.test.ts`
 
-  - [ ]* 5.3 Write property test for the extraction round trip
+  - [x]* 5.3 Write property test for the extraction round trip
     - **Property 10: Extraction round trip**
     - **Validates: Requirements 4.1, 4.2, 4.9, 4.11**
     - Include generators for entities, quotes, backslashes and Unicode escapes in file contents
 
-  - [ ]* 5.4 Write property test for truncation
+  - [x]* 5.4 Write property test for truncation
     - **Property 11: Truncation always produces an error, never a false success**
     - **Validates: Requirements 4.7, 4.12**
 
-  - [ ]* 5.5 Write property test for missing marker and malformed JSON
+  - [x]* 5.5 Write property test for missing marker and malformed JSON
     - **Property 12: Missing marker and malformed JSON are classified correctly**
     - **Validates: Requirements 4.4, 4.5**
 
-- [ ] 6. Implement the fragment codec
-  - [ ] 6.1 Create `core/src/fragment.ts`
+- [x] 6. Implement the fragment codec
+  - [x] 6.1 Create `core/src/fragment.ts`
     - `FragmentPayload` with files, name, language, lastUpdated, captureTimestamp, originalUrl
     - `encodeFragment`: normalize lone surrogates to U+FFFD, JSON, UTF-8, `fflate` raw deflate, base64url without padding, prefixed with version character `'1'`
     - `decodeFragment` returns `{ok, payload}` or a typed `FragmentDecodeError` (`bad-version`, `bad-base64url`, `inflate-failed`, `bad-json`, `invalid-shape`) and never throws
     - Export `FRAGMENT_LENGTH_LIMIT` with the design's provisional value 8000, to be replaced in task 6.5
     - _Requirements: 7.1, 7.6, 7.7, 7.10, 7.12, 7.13, 8.6_
 
-  - [ ]* 6.2 Write property test for the fragment round trip
+  - [x]* 6.2 Write property test for the fragment round trip
     - **Property 13: Fragment round trip for well-formed Unicode payloads**
     - **Validates: Requirements 7.11, 8.6**
     - File: `tests/core/fragment.property.test.ts`
 
-  - [ ]* 6.3 Write property test for URL-safe output
+  - [x]* 6.3 Write property test for URL-safe output
     - **Property 14: Encoded fragment is always URL-safe**
     - **Validates: Requirements 7.7**
 
-  - [ ]* 6.4 Write property test for no-throw encode and decode
+  - [x]* 6.4 Write property test for no-throw encode and decode
     - **Property 15: Encoder never throws; decoder never throws and always returns a typed result**
     - **Validates: Requirements 7.10, 7.12, 7.13**
 
-  - [ ] 6.5 Measure encoded lengths and set the fragment length limit
+  - [x] 6.5 Measure encoded lengths and set the fragment length limit
     - Add `tests/core/fragment.measure.test.ts` that encodes representative lessons written in the test itself (small single file, several files, a large many-file worst case, each with provenance fields) and prints the encoded lengths
     - Write the measured lengths, the chosen `FRAGMENT_LENGTH_LIMIT` and the reasoning to `docs/fragment-encoding.md`, together with the scheme (version character, deflate, base64url, provenance inside the payload). State clearly which browser address-bar ceilings were measured and which come from published figures and are unverified
     - Update `FRAGMENT_LENGTH_LIMIT` in `core/src/fragment.ts` from the measurement. Assert in the test that the constant is not larger than the documented value
     - _Requirements: 7.6, 7.8, 7.9, 8.6_
 
-- [ ] 7. Implement the capture adapter interface and index lookup
-  - [ ] 7.1 Create `core/src/adapter.ts`
+- [x] 7. Implement the capture adapter interface and index lookup
+  - [x] 7.1 Create `core/src/adapter.ts`
     - `CaptureFetchError`, `CaptureResult` and the `CaptureAdapter` interface (`kind`, `fetchCapture(entry)`). Types only, no DOM and no network
     - _Requirements: 3.11_
 
-  - [ ] 7.2 Create `core/src/index-lookup.ts`
+  - [x] 7.2 Create `core/src/index-lookup.ts`
     - `IndexManifest`, `IndexSource`, `ShardLoadResult`, `resolveReferences(refs, source)`
     - Shard key is the first 2 hex characters of the ID; load the manifest once and only the shards needed; manifest failure marks all references `lookup unavailable`; a shard failure marks only references with that prefix; independent shard loads
     - Use the entry's type when the reference type is unspecified; a type mismatch gives `not captured`; `recoverable` only when an entry exists
     - Export a shard-tuple decoder `[id, type, timestamp, originalUrl]` to `IndexEntry` shared with the index builder
     - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.10, 2.11, 2.12_
 
-  - [ ]* 7.3 Write property test for status assignment
+  - [x]* 7.3 Write property test for status assignment
     - **Property 6: Index lookup assigns exactly one status, and it is the right one**
     - **Validates: Requirements 2.1, 2.2, 2.3, 2.6, 2.7, 2.12**
     - File: `tests/core/index-lookup.property.test.ts`, using an in-memory fake `IndexSource`
 
-  - [ ]* 7.4 Write property test for shard failure isolation
+  - [x]* 7.4 Write property test for shard failure isolation
     - **Property 7: Shard failure isolation**
     - **Validates: Requirements 2.4, 2.5**
 
-- [ ] 8. Implement fidelity classification and batch aggregation
-  - [ ] 8.1 Create `core/src/fidelity.ts`
+- [x] 8. Implement fidelity classification and batch aggregation
+  - [x] 8.1 Create `core/src/fidelity.ts`
     - `classifyFidelity(type)` returns the note text and whether Run is offered: `python` (ran on Skulpt originally, fidelity not verified until run), `python3` (server-side originally, fidelity in the browser unknown), all other types (unsupported, read-only files, no Run)
     - `scanImports(code)` best-effort import scan and `missingSkulptModules(modules)` against a documented list of modules Skulpt 1.2.0 does not provide
     - Copy never uses "recovered", "revived" or "restored" for a lesson that was not extracted, and never claims output matches Trinket
     - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.7, 6.8_
 
-  - [ ]* 8.2 Write unit tests for fidelity classification
+  - [x]* 8.2 Write unit tests for fidelity classification
     - Check the note text for `python`, `python3` and each unsupported type, the import scan, and the banned-word rule
     - _Requirements: 6.2, 6.3, 6.4, 6.5, 6.7, 6.8_
 
-  - [ ] 8.3 Create `core/src/batch.ts`
+  - [x] 8.3 Create `core/src/batch.ts`
     - `BatchRow`, `BatchReport`, `buildBatchReport(rows)`, `summarize(x, y)` giving "X of Y revived"
     - Rows hold metadata and the replacement URL only, never lesson file content
     - Per-row extraction state includes `awaiting-capture` and a per-row error that does not block other rows
     - _Requirements: 9.1, 9.2, 9.3, 9.5, 9.6, 9.7, 9.8, 9.9_
 
-  - [ ]* 8.4 Write property test for batch count consistency
+  - [x]* 8.4 Write property test for batch count consistency
     - **Property 17: Batch status counts are consistent**
     - **Validates: Requirements 9.2, 9.8, 9.9**
     - File: `tests/core/batch.property.test.ts`
 
-  - [ ]* 8.5 Write property test for the batch report round trip
+  - [x]* 8.5 Write property test for the batch report round trip
     - **Property 18: Batch report round trip**
     - **Validates: Requirements 9.10**
 
-  - [ ]* 8.6 Write property test that one failing capture does not block a batch
+  - [x]* 8.6 Write property test that one failing capture does not block a batch
     - **Property 19: One failing capture does not block the rest of a batch**
     - **Validates: Requirements 9.6**
 
-- [ ] 9. Checkpoint - core library
+- [x] 9. Checkpoint - core library
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 10. Create fixtures and the repository scan
