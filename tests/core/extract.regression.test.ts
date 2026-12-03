@@ -1,0 +1,155 @@
+import { describe, it, expect } from "vitest";
+import { extractLesson, decodeFilesVariant, NO_LESSON_OBJECT_MESSAGE } from "../../core/src/extract";
+import { build, validate } from "../../core/src/wayback-url";
+
+/**
+ * Regression tests for the observed capture layout. The pages below are written
+ * for this project (invented lesson text) but follow the layout seen in real
+ * Wayback captures: an unescaped JSON object assigned in a plain <script>, then
+ * other assignments. Found by checking against real captures, not by fast-check.
+ */
+
+const baseObject = {
+  id: 1,
+  code: "print('hi')",
+  lang: "python",
+  name: "Fixture",
+  description: null,
+  shortCode: "0123456789",
+  lastUpdated: "2020-01-02T03:04:05.000Z",
+  assets: [],
+  settings: { testsEnabled: false },
+  _owner: { id: 2 },
+  hash: "x",
+  snapshot: null,
+  metrics: {},
+};
+
+function page(obj: object, assign = " = "): string {
+  return (
+    "<html><script>\nwindow.foo = 1;\n" +
+    `trinketObject${assign}${JSON.stringify(obj)};\n` +
+    "draftObject   = undefined;\n" +
+    "</script></html>"
+  );
+}
+
+describe("observed capture layout", () => {
+  it("variant A: plain code with entity-like text, semicolons, braces and script-close text is kept exactly", () => {
+    const code = [
+      "x = '&lt;b&gt; &quot;q&quot; &#39;s&#39; &amp;amp;'",
+      "d = {'a': 1}; e = '}' ; f = '</script>'",
+      "print('é 日本 😀 \\n')",
+    ].join("\n");
+    const r = extractLesson(page({ ...baseObject, code }));
+    expect(r).toEqual({
+      ok: true,
+      lesson: {
+        files: [{ name: "main.py", content: code }],
+        name: "Fixture",
+        language: "python",
+        lastUpdated: "2020-01-02T03:04:05.000Z",
+        assetNames: [],
+      },
+    });
+  });
+
+  it.each(["=", " = ", "  =   ", "\t=\n"])("tolerates whitespace %j around =", (assign) => {
+    expect(extractLesson(page(baseObject, assign)).ok).toBe(true);
+  });
+
+  it("reads JSON-escaped script-close text (<\\/script>) and \\u003c", () => {
+    const text = page(baseObject).replace("print('hi')", "a<\\/script>b\\u003cc");
+    const r = extractLesson(text);
+    expect(r.ok && r.lesson.files[0]?.content).toBe("a</script>b<c");
+  });
+
+  it("variant B: entity-escaped JSON array of files, with entity-like text inside the files", () => {
+    const files = [
+      { name: "main.py", content: 'print("a < b")\nx = "&lt;"' },
+      { name: "data.txt", content: "&amp;quot; ; }" },
+    ];
+    const code = JSON.stringify(files)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+    const r = extractLesson(page({ ...baseObject, code }));
+    expect(r.ok && r.lesson.files).toEqual(files);
+  });
+
+  it("falls back to variant A when code is not a strict non-empty array of {name, content} strings", () => {
+    for (const code of ["[]", '[{"name":"a"}]', '[{"name":"a","content":1}]', '{"name":"a","content":"b"}', "[1]", "print(1)"]) {
+      const r = extractLesson(page({ ...baseObject, code }));
+      expect(r.ok && r.lesson.files).toEqual([{ name: "main.py", content: code }]);
+    }
+  });
+
+  it("a plain-text lesson whose whole source is a valid variant B array is read as variant B (documented ambiguity)", () => {
+    const code = '[{"name": "a.py", "content": "b"}]';
+    expect(decodeFilesVariant(code)).toEqual([{ name: "a.py", content: "b" }]);
+    const r = extractLesson(page({ ...baseObject, code }));
+    expect(r.ok && r.lesson.files).toEqual([{ name: "a.py", content: "b" }]);
+  });
+
+  it("lists asset names and counts every entry, without fetching", () => {
+    const assets = [
+      { id: 1, name: "a.png", url: "https://assets.invalid/1", thumbnail: null },
+      { id: 2, name: 5, url: "https://assets.invalid/2", thumbnail: null },
+    ];
+    const r = extractLesson(page({ ...baseObject, assets }));
+    expect(r.ok && r.lesson.assetNames).toEqual(["a.png", ""]);
+  });
+
+  it("tolerates null name, null/missing lastUpdated and missing assets", () => {
+    const { assets: _a, ...rest } = baseObject;
+    const r = extractLesson(page({ ...rest, name: null, lastUpdated: null }));
+    expect(r).toEqual({
+      ok: true,
+      lesson: { files: [{ name: "main.py", content: "print('hi')" }], name: "", language: "python", assetNames: [] },
+    });
+  });
+
+  it("there is no `files` key: an object that has files but no code is invalid-shape on code", () => {
+    const { code: _c, ...rest } = baseObject;
+    const r = extractLesson(page({ ...rest, files: [{ name: "main.py", content: "x" }] }));
+    expect(!r.ok && r.error).toMatchObject({ kind: "invalid-shape", field: "code" });
+  });
+
+  it.each([
+    ["lang", 3],
+    ["code", null],
+    ["name", 3],
+    ["lastUpdated", 3],
+    ["assets", "x"],
+  ])("invalid-shape names %s", (key, value) => {
+    const r = extractLesson(page({ ...baseObject, [key]: value }));
+    expect(!r.ok && r.error).toMatchObject({ kind: "invalid-shape", field: key });
+  });
+
+  it("an object ending without a closing brace is truncated-input", () => {
+    const r = extractLesson('<script>trinketObject = {"code": "a;}";');
+    expect(!r.ok && r.error.kind).toBe("truncated-input");
+  });
+
+  it("Wayback's own 'page not available' page has no marker; the message hints at the query string", () => {
+    const r = extractLesson("<html><title>Wayback Machine</title><p>This page is not available.</p></html>");
+    expect(r).toEqual({ ok: false, error: { kind: "no-lesson-object", message: NO_LESSON_OBJECT_MESSAGE } });
+    expect(NO_LESSON_OBJECT_MESSAGE).toContain("?toggleCode=true");
+  });
+
+  it("a mention of the name without an assignment is not a lesson object", () => {
+    const r = extractLesson(`<p>trinketObject.foo()</p>${page(baseObject)}`);
+    expect(r.ok).toBe(true);
+  });
+});
+
+describe("capture URL uses the stored original URL verbatim", () => {
+  it("keeps the query string", () => {
+    const original = "https://trinket.io/embed/python/007ce36640?toggleCode=true";
+    const url = build("20240101000000", original);
+    expect(url).toBe(`https://web.archive.org/web/20240101000000id_/${original}`);
+    expect(validate(url)).toEqual({ ok: true });
+  });
+});

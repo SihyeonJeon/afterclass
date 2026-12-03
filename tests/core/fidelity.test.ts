@@ -5,6 +5,8 @@ import {
   missingSkulptModules,
   missingModulesNote,
   importErrorNote,
+  assetsNote,
+  SENSE_HAT_NOTE,
   SKULPT_MISSING_MODULES,
   FIDELITY_TEXT_PYTHON,
   FIDELITY_TEXT_PYTHON3,
@@ -102,5 +104,25 @@ describe("notes", () => {
     const note = importErrorNote("requests");
     expect(note).toContain('"requests"');
     expect(note).toContain("browser runtime");
+  });
+});
+
+describe("sense_hat and assets", () => {
+  it("scanImports + missingSkulptModules classify sense_hat as an unsupported module", () => {
+    const mods = scanImports("from sense_hat import SenseHat\nimport turtle");
+    expect(missingSkulptModules(mods)).toEqual(["sense_hat"]);
+    const note = missingModulesNote(["sense_hat"]);
+    expect(note).toContain("does not provide: sense_hat");
+    expect(note).toContain(SENSE_HAT_NOTE);
+    expect(missingModulesNote(["numpy"])).not.toContain("Sense HAT");
+  });
+
+  it("assetsNote counts assets and lists names; empty for none", () => {
+    expect(assetsNote([])).toBe("");
+    expect(assetsNote(["a.png"])).toBe("1 asset was hosted by Trinket and is not recovered. Names: a.png.");
+    expect(assetsNote(["a.png", "b.png"])).toBe(
+      "2 assets were hosted by Trinket and are not recovered. Names: a.png, b.png.",
+    );
+    expect(assetsNote([""])).toBe("1 asset was hosted by Trinket and is not recovered.");
   });
 });

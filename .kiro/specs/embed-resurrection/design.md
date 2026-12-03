@@ -90,8 +90,9 @@ export interface LessonFile {
 export interface Lesson {
   files: LessonFile[];
   name: string;
-  language: string;                  // Trinket's own language/type string
-  lastUpdated?: string;               // ISO-ish text as found in the capture, optional
+  language: string;                  // Trinket's `lang` value
+  lastUpdated?: string;              // ISO timestamp text as found in the capture, optional
+  assetNames: string[];              // names of Trinket-hosted assets; never fetched, never recovered
 }
 
 export type ExtractionErrorKind =
@@ -157,12 +158,38 @@ export function extractLesson(captureText: string): ExtractionResult;
 export function wrapLessonInCapturePage(lesson: Lesson, provenance: {timestamp: string; originalUrl: string}): string; // test helper for the round-trip property
 ```
 
+Observed capture page shape (seven real captures 2017-2025 plus one from 2024; the first design guessed this shape and was wrong, see `docs/pbt-findings.md`):
+
+```html
+<script>
+  ...
+  trinketObject = { "id": 1, "code": "...", "lang": "python", "name": "...", "description": null,
+                    "shortCode": "<10 or 12 hex>", "lastUpdated": "<ISO>", "assets": [ {"id","name","url","thumbnail"} ],
+                    "settings": { ... }, "_owner": {...}, "hash": "...", "snapshot": ..., "metrics": {...} };
+  draftObject   = undefined;
+  ...
+</script>
+```
+
+The object is plain JSON written straight into the script. It is not HTML-entity-escaped as a whole. There is no `files` key. The marker occurs once; whitespace around `=` varies.
+
 Algorithm:
-1. Search for the literal marker `trinketObject` in `captureText`. Not found → `no-lesson-object`.
-2. From that point, find the balanced-brace JSON object that follows the marker (tracking string literals and escapes so braces inside strings don't confuse the scan). If the text ends before the closing brace is found → `truncated-input`.
-3. Un-escape HTML entities (`&quot;`, `&#39;`, `&amp;`, `&lt;`, `&gt;`, numeric entities) in the matched slice, then `JSON.parse`. Parse failure → `malformed-json`.
-4. Validate the parsed shape against the expected `trinketObject` structure (files array of `{name, content}` roughly, title/name, language/type, modified/updated time). First missing/mistyped field → `invalid-shape` with `field` set to that key's path.
-5. Build and return a `Lesson`.
+1. Find each occurrence of the literal `trinketObject` that is followed by optional whitespace and `=`. None → `no-lesson-object`, with a message that also says that Wayback's own "page not available" page (HTTP 404, returned when the capture is requested without the exact original URL, query string included) has no lesson object.
+2. After `=` and whitespace the next character must be `{`; the end of the text → `truncated-input`; any other character → `malformed-json`. This is slightly stricter than "the first `{` after the marker": nothing but whitespace may sit between `=` and the object, so an unrelated later `{` is never mistaken for the lesson.
+3. Scan from that `{` to its matching `}`, tracking string literals and escapes, so `;`, `}` and `</script>` inside strings do not end the object. No regex to the next `;` or `</script>`. No end before the text ends → `truncated-input`.
+4. `JSON.parse` the slice as written. **No entity decoding of the object.** Parse failure → `malformed-json`.
+5. Validate: `code` string and `lang` string are required (`invalid-shape`, field named). `name` may be missing or null (becomes `""`), otherwise a string. `lastUpdated` may be missing or null (omitted), otherwise a string. `assets` may be missing or null, otherwise an array of objects; one asset name per entry (`""` when an entry has no string `name`, so the count stays honest). All other keys are ignored.
+6. Decide the code variant (below) and build the `Lesson`. If several occurrences exist, the first that yields a lesson wins; otherwise the first error is returned.
+
+`code` variants:
+- **B (multi-file), tried first, strictly:** entity-decode `code` once (named subset `quot apos amp lt gt`, numeric; anything else left as written), `JSON.parse`, require a non-empty array in which every element has string `name` and string `content`. Success gives those files.
+- **A (plain text), the fallback for any failure above:** `code` untouched is the content of one file named `main.py` for lang `python` and `python3` (the only observed case). For other languages the name is the placeholder `main.txt`, because no other language has been observed.
+
+Ambiguity: a plain-text lesson whose entire source is a valid variant B array (for example `[{"name": "a.py", "content": "b"}]`) is read as variant B. This is accepted because no signal in the capture distinguishes the two, the text is a valid Python expression statement that does nothing when run, and a real lesson is very unlikely to consist of only that. A lesson that merely contains such text among other statements, or contains entity-like text, is not valid JSON as a whole and stays variant A, so its text is not decoded. Tests record this case (`tests/core/extract.regression.test.ts`) and the generators exclude such strings from variant A so the round-trip property stays well-defined (`decodeFilesVariant` is exported for that).
+
+Assets: `url` points at Trinket's own storage, which is offline. The extractor only records names. The app shows "N assets were hosted by Trinket and are not recovered" with the names (`assetsNote` in `fidelity.ts`) and never requests the URLs. The fragment payload does not carry asset names, so the runner page does not show this note; only the lesson view in the app does.
+
+Capture URLs: `wayback-url.build` takes the original URL exactly as stored in the index, including its query string (e.g. `?toggleCode=true`). The URL must never be rebuilt from the ID and type alone.
 
 This is parsed as text throughout; nothing is ever passed to `eval`, `Function`, `innerHTML`, or an iframe `src` with archived content (Req 4.3, 13.9).
 
@@ -323,13 +350,15 @@ Driven purely by `Lesson.language` / the resolved `TypeSegment`, computed by a s
 | `python3` | Run control offered, executes in Skulpt (browser runtime) | "This type originally ran on a server; its fidelity in this browser runtime is unknown." |
 | any other recognized type (`html`, `glowscript`, `blocks`, `pygame`, `music`, `java`, `R`) or `unrecognized` | No Run control; files shown read-only | "The Runner does not support this type; files are shown as read-only text." |
 
+Two further per-lesson notes come from the extracted lesson, not from its type. Assets: `assetsNote(names)` gives "N assets were hosted by Trinket and are not recovered" plus names (Req 6.10). `sense_hat`: it is in `SKULPT_MISSING_MODULES`, so `missingModulesNote` names it and adds that Trinket's Sense HAT emulator is not available here (Req 6.11).
+
 If a Skulpt import error occurs for either `python` or `python3`, the Runner appends to the Fidelity_Note that the failure "comes from the browser runtime and not necessarily from the original lesson" (Req 6.6), naming the missing module both before attempting a run (static scan of `import` statements, best-effort) and after (from the caught exception) per Req 6.5.
 
 ## Open points resolved
 
 **(a) CDX query per type segment.** The tech steering's CDX shape (`url=trinket.io/embed/python/&matchType=prefix&...`) is a **template**, not the literal query. `scripts/build-index.ts` iterates once per recognized `TypeSegment` (`python`, `python3`, `html`, `glowscript`, `blocks`, `pygame`, `music`, `java`, `R`), substituting `url=trinket.io/embed/<type>/` each time, still obeying all politeness rules globally (the 2-concurrent cap and backoff apply across all in-flight requests for all type queries combined, not per type — `ia-client.ts` holds one shared queue/semaphore used by every call `build-index.ts` makes regardless of which type it's currently paginating). Each type's pagination loop runs to completion (next `page` until an empty page) before or interleaved with the next type's, subject only to the shared concurrency cap. This is documented in `docs/index-format.md` alongside the manifest/shard layout.
 
-**(b) Fixture marker convention (Req 14.5).** Every fixture file under `tests/fixtures/` that embeds a `trinketObject` MUST include a top-level `"__fixture": true` field inside the lesson JSON object that `wrapLessonInCapturePage` writes (set automatically by the fixture-building test helper, never by hand). A repository test (`tests/fixtures/marker.test.ts`) scans every file under `tests/fixtures/` and every shard file under `app/public/index/` for the literal text `trinketObject`; if found, it `JSON.parse`s the matched object and fails the test if `__fixture` is not `true`. Since `app/public/index/` shards are pure location tuples and never contain the string `trinketObject` at all, this test also doubles as a check that the index never accidentally grows lesson content.
+**(b) Fixture marker convention (Req 14.5).** Every fixture file under `tests/fixtures/` that embeds a `trinketObject` MUST include a top-level `"__fixture": true` field inside the lesson JSON object that `wrapLessonInCapturePage` writes (an extra key, ignored by the extractor) (set automatically by the fixture-building test helper, never by hand). A repository test (`tests/fixtures/marker.test.ts`) scans every file under `tests/fixtures/` and every shard file under `app/public/index/` for the literal text `trinketObject`; if found, it locates the object with the same string-aware scan as the extractor (the object is unescaped JSON, so no entity decoding) and `JSON.parse`s it and fails the test if `__fixture` is not `true`. Since `app/public/index/` shards are pure location tuples and never contain the string `trinketObject` at all, this test also doubles as a check that the index never accidentally grows lesson content.
 
 **(c) Placeholder limits.** `5 MB` drop cap, `2 s` stop time, and `120 s` CDX timeout are each defined as a single named, exported constant (`MANUAL_DROP_MAX_BYTES`, `RUNNER_STOP_TIMEOUT_MS`, `CDX_REQUEST_TIMEOUT_MS`) placed next to the code that enforces them (`app/adapters/manual.ts`, `app/runner/*`, `scripts/ia-client.ts` respectively) and re-exported from a small `core/src/limits.ts` so tests and docs reference the same values rather than duplicating literals. They are treated as provisional: `RUNNER_STOP_TIMEOUT_MS` is verified by an example test against representative busy-loop and infinite-turtle-draw fixtures; the other two are policy values from the requirements/steering documents and are not expected to change without a steering update.
 
@@ -391,23 +420,29 @@ For any syntactically valid 14-digit timestamp and any `originalUrl` under `http
 
 For any arbitrary string given to `extractLesson`, the function returns either `{ok: true, lesson}` or `{ok: false, error}` and never throws.
 
-**Validates: Requirements 4.10**
+**Validates: Requirements 4.13**
 
 ### Property 10: Extraction round trip
 
-For any valid `Lesson` value (including file contents containing HTML entities, escaped quotes, escaped backslashes, Unicode escapes, and empty-string fields where permitted), wrapping it into a capture-shaped page with `wrapLessonInCapturePage` (which performs the same HTML-entity escaping a real capture would have) and then running `extractLesson` on the result returns `{ok: true, lesson}` with `lesson` deep-equal to the original.
+For any valid `Lesson` of either code variant, written by `wrapLessonInCapturePage` in the observed layout (the object as plain JSON inside a `<script>`, `trinketObject` followed by `=` with varying whitespace, then further assignments such as `draftObject   = undefined;`, the real key set with invented values, and `lesson.assetNames` as `assets`), `extractLesson` returns `{ok: true, lesson}` deep-equal to the original. Generators cover: variant A (single `main.py`, never a string that variant B would claim) and variant B (1 to 4 named files, any language string); content containing entity-like text, quotes, backslashes, braces, semicolons, `</script>` raw and as `<\/script>` and `\u003c`, text that looks like `trinketObject = {`, and non-ASCII; the object written with `JSON.stringify`, with `</` as `<\/`, or with every `<` as `\u003c`; optional `lastUpdated`; zero to three assets.
 
-**Validates: Requirements 4.1, 4.2, 4.9, 4.11**
+**Validates: Requirements 4.1, 4.2, 4.9, 4.10, 4.11, 4.12, 4.14**
+
+### Property 20: Plain-text code is returned untouched
+
+For any variant A lesson whose content is built from entity-like pieces (`&lt;`, `&quot;`, `&#39;`, `&amp;`, `&amp;lt;`, `&#x41;`) that variant B does not claim, the extracted file content is identical to the written content: entities are not decoded.
+
+**Validates: Requirements 4.10**
 
 ### Property 11: Truncation always produces an error, never a false success
 
-For any valid capture-shaped page text produced by `wrapLessonInCapturePage`, cutting the text at any position strictly before the end of the embedded JSON object causes `extractLesson` to return `{ok: false, error}` (never `{ok: true, ...}` and never a throw).
+For any valid capture-shaped page text produced by `wrapLessonInCapturePage`, (either variant) cutting the text at any position strictly before the end of the embedded JSON object, the closing brace included, causes `extractLesson` to return `{ok: false, error}` (never `{ok: true, ...}` and never a throw).
 
-**Validates: Requirements 4.7, 4.12**
+**Validates: Requirements 4.7, 4.15**
 
 ### Property 12: Missing marker and malformed JSON are classified correctly
 
-For any text constructed to contain no occurrence of the literal `trinketObject`, `extractLesson` returns kind `no-lesson-object`. For any text containing the marker followed by a byte sequence that is not valid JSON after entity-unescaping, `extractLesson` returns kind `malformed-json`.
+For any text constructed to contain no occurrence of the literal `trinketObject`, `extractLesson` returns kind `no-lesson-object`. For any text containing the marker followed by `=` and a balanced `{...}` that is not valid JSON, `extractLesson` returns kind `malformed-json`.
 
 **Validates: Requirements 4.4, 4.5**
 
@@ -456,8 +491,8 @@ For any batch of references where exactly one reference's supplied capture text 
 ### Reflection on property redundancy
 
 Reviewed all properties above for redundancy before finalizing:
-- Req 4.1, 4.2, 4.9 and 4.11 were all individually "testable" in prework but are fully subsumed by the single round-trip Property 10 (if the round trip holds, fields are present, correctly typed, and escape sequences survive exactly) — kept as one property instead of four.
-- Req 4.7 and 4.12 (truncation) were merged into one property (Property 11) since they describe the same behavior at "any cut point," not two separate behaviors.
+- Req 4.1, 4.2, 4.9, 4.10, 4.11, 4.12 and 4.14 were all individually "testable" in prework but are fully subsumed by the single round-trip Property 10 (if the round trip holds, fields are present, correctly typed, and escape sequences survive exactly) — kept as one property instead of four.
+- Req 4.7 and 4.15 (truncation) were merged into one property (Property 11) since they describe the same behavior at "any cut point," not two separate behaviors.
 - Req 2.1 and 2.12 both state the "exactly one status" invariant — merged into Property 6 rather than duplicated.
 - Req 7.1, 7.2 (encode/build and decode/load) and 7.10, 7.11 were consolidated: the encode-then-decode round trip (Property 13) already implies that encoding succeeds and decoding recovers the payload; the "never throws" half was split out separately (Property 15) because it is a distinct universal claim (holds even for inputs that are *not* valid encoder output, which the round-trip property by construction never generates).
 - Req 8.6 (provenance fields survive) was folded into Property 13 rather than given its own property, since provenance fields are ordinary fields of `FragmentPayload` and the round trip already covers them.

@@ -17,6 +17,7 @@ const lessonArb: fc.Arbitrary<Lesson> = fc.record({
   }),
   name: fc.string({ maxLength: 12 }),
   language: fc.constantFrom("python", "python3"),
+  assetNames: fc.array(fc.string({ maxLength: 8 }), { maxLength: 2 }),
 });
 
 const errorKindArb = fc.constantFrom(

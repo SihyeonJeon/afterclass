@@ -45,6 +45,7 @@ export const SKULPT_MISSING_MODULES: readonly string[] = [
   "asyncio", "ctypes", "sched", "signal", "select",
   "pathlib", "shutil", "tempfile", "dataclasses",
   "http", "smtplib", "email", "zipfile", "gzip", "uuid", "secrets",
+  "sense_hat",
   "sympy", "seaborn", "plotly", "tensorflow", "torch",
 ];
 
@@ -98,7 +99,27 @@ export function missingSkulptModules(modules: readonly string[]): string[] {
 /** Fidelity note addendum naming missing modules (Req 6.5). Empty if none. */
 export function missingModulesNote(missing: readonly string[]): string {
   if (missing.length === 0) return "";
-  return `Skulpt 1.2.0 does not provide: ${missing.join(", ")}. This lesson imports them, so it may fail to run here.`;
+  const base = `Skulpt 1.2.0 does not provide: ${missing.join(", ")}. This lesson imports them, so it may fail to run here.`;
+  return missing.includes("sense_hat") ? `${base} ${SENSE_HAT_NOTE}` : base;
+}
+
+/** Added when a lesson imports `sense_hat`. Trinket ran those lessons on its own Sense HAT emulator. */
+export const SENSE_HAT_NOTE =
+  "sense_hat used Trinket's Sense HAT emulator, which this Runner does not have.";
+
+/**
+ * Note about Trinket-hosted assets (images etc.). Their URLs pointed at Trinket's own
+ * storage, which is offline; they are never fetched. Empty if there are none.
+ * (This is the one place the word "recovered" appears, and it is a negative statement.)
+ */
+export function assetsNote(assetNames: readonly string[]): string {
+  const n = assetNames.length;
+  if (n === 0) return "";
+  const named = assetNames.filter((a) => a !== "");
+  const list = named.length > 0 ? ` Names: ${named.join(", ")}.` : "";
+  return n === 1
+    ? `1 asset was hosted by Trinket and is not recovered.${list}`
+    : `${n} assets were hosted by Trinket and are not recovered.${list}`;
 }
 
 /** Text shown after a run ends in an import error (Req 6.6). */

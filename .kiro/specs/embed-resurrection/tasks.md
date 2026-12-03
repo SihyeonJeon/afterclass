@@ -75,24 +75,24 @@ Conventions for every task:
 
 - [x] 5. Implement lesson extraction
   - [x] 5.1 Create `core/src/extract.ts`
-    - `extractLesson(text)`: find `trinketObject`, scan the balanced JSON object while tracking string literals and escapes, un-escape HTML entities (named and numeric), `JSON.parse`, validate shape, return `Lesson` or a typed `ExtractionError` (`no-lesson-object`, `malformed-json`, `invalid-shape` with `field`, `truncated-input`)
+    - `extractLesson(text)`: find `trinketObject =`, scan the balanced JSON object that follows (unescaped, plain JSON) while tracking string literals and escapes, `JSON.parse`, validate `code`/`lang`/`name`/`lastUpdated`/`assets`, decide code variant B (entity-decoded JSON array of files, strict) else A (plain text, untouched), return `Lesson` or a typed `ExtractionError` (`no-lesson-object`, `malformed-json`, `invalid-shape` with `field`, `truncated-input`)
     - Text only: no `eval`, no `Function`, no DOM
-    - `wrapLessonInCapturePage(lesson, provenance)` test helper that writes the page shape with HTML-escaped JSON and `"__fixture": true` in the object
-    - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7, 4.9, 4.10, 14.1_
+    - `wrapLessonInCapturePage(lesson, provenance, options)` test helper that writes the observed page layout (unescaped JSON object in a `<script>`, trailing assignments, both code variants) with `"__fixture": true` in the object. Revised after a check against real captures; see `docs/pbt-findings.md`
+    - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7, 4.9, 4.10, 4.11, 4.12, 4.13, 14.1_
 
   - [x]* 5.2 Write property test that the extractor never throws
     - **Property 9: Extractor never throws**
-    - **Validates: Requirements 4.10**
+    - **Validates: Requirements 4.13**
     - File: `tests/core/extract.property.test.ts`
 
   - [x]* 5.3 Write property test for the extraction round trip
     - **Property 10: Extraction round trip**
-    - **Validates: Requirements 4.1, 4.2, 4.9, 4.11**
-    - Include generators for entities, quotes, backslashes and Unicode escapes in file contents
+    - **Validates: Requirements 4.1, 4.2, 4.9, 4.10, 4.11, 4.12, 4.14**
+    - Generators cover both code variants in the observed layout (entity-like text, quotes, backslashes, braces, semicolons, `</script>`-like text escaped as JSON would be, non-ASCII). Also Property 20 (plain-text code is never entity-decoded) and `tests/core/extract.regression.test.ts`
 
   - [x]* 5.4 Write property test for truncation
     - **Property 11: Truncation always produces an error, never a false success**
-    - **Validates: Requirements 4.7, 4.12**
+    - **Validates: Requirements 4.7, 4.15**
 
   - [x]* 5.5 Write property test for missing marker and malformed JSON
     - **Property 12: Missing marker and malformed JSON are classified correctly**
@@ -182,7 +182,7 @@ Conventions for every task:
 - [ ] 10. Create fixtures and the repository scan
   - [ ] 10.1 Write original fixture lessons and capture pages
     - Under `tests/fixtures/`: a small `print` lesson, a multi-file lesson, a `turtle` lesson, a lesson using `input()`, a `python3`-typed lesson, a lesson with entities, quotes, backslashes and non-ASCII text, and a truncated page and a no-marker page for error cases
-    - Each capture page uses the `trinketObject` page shape produced by `wrapLessonInCapturePage` and contains `"__fixture": true`. All lesson text is written for this project
+    - Each capture page uses the observed `trinketObject` page layout produced by `wrapLessonInCapturePage` and contains `"__fixture": true`. All lesson text is written for this project
     - A small matching sample `app/public/index/manifest.json` and shard files whose entries point at the fixture IDs, for the e2e check. Locations only
     - _Requirements: 14.1, 14.2_
 
@@ -192,7 +192,7 @@ Conventions for every task:
 
   - [ ]* 10.3 Write unit tests that extract each fixture
     - Success cases return the expected lesson; the truncated and no-marker pages return `truncated-input` and `no-lesson-object`
-    - _Requirements: 4.4, 4.7, 4.9_
+    - _Requirements: 4.4, 4.7, 4.9, 4.10_
 
 - [ ] 11. Build the Skulpt runner
   - [ ] 11.1 Add Skulpt 1.2.0 static assets

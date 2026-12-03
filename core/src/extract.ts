@@ -1,9 +1,17 @@
 /**
  * Lesson extraction from Wayback capture text.
  *
+ * Observed capture layout (checked against real captures, 2017-2025): a plain
+ * `<script>` block holds `trinketObject = { ...JSON... };` followed by other
+ * assignments such as `draftObject   = undefined;`. The object is plain JSON
+ * written directly into the script. It is NOT HTML-entity-escaped as a whole.
+ * Text such as `&lt;` inside a string value is part of the lesson and is kept
+ * exactly as written, except in the one place the format entity-escapes on
+ * purpose (the `code` string of the multi-file variant, see below).
+ *
  * The capture is treated as text only. Nothing here evaluates, renders or
- * injects archived content: we locate the `trinketObject` value with a
- * string-aware brace scan, un-escape HTML entities, and `JSON.parse` it.
+ * injects archived content. We locate the object by a string- and escape-aware
+ * brace scan (never a regex to the next `;` or `</script>`) and `JSON.parse` it.
  * No DOM, no network, no Node-only APIs.
  */
 
@@ -16,6 +24,19 @@ import type {
 } from "./types";
 
 const MARKER = "trinketObject";
+
+/** Name given to the single file of a plain-text (variant A) lesson. */
+const PLAIN_FILE_NAMES: Readonly<Record<string, string>> = {
+  python: "main.py",
+  python3: "main.py",
+};
+/** Observed only for python; other languages are unverified, so the name is a placeholder. */
+const FALLBACK_PLAIN_FILE_NAME = "main.txt";
+
+export const NO_LESSON_OBJECT_MESSAGE =
+  "No trinketObject found in the capture. If this came from Wayback's own \"page not available\" page, " +
+  "the capture URL was probably missing the exact original URL including its query string " +
+  "(for example ?toggleCode=true). Use the original URL stored in the index, unchanged.";
 
 /** Fixed, small entity table. Anything else is left as written. */
 const NAMED_ENTITIES: Readonly<Record<string, string>> = {
@@ -54,13 +75,11 @@ type Scan =
   | { kind: "truncated" }
   | { kind: "no-object" };
 
-/** Find the balanced `{...}` starting at the first `{` in `text`. String- and escape-aware. */
-function scanObject(text: string): Scan {
-  const start = text.indexOf("{");
-  if (start === -1) {
-    // Nothing but the assignment punctuation after the marker means the value was cut off.
-    return /^[\s=:"'(]*$/.test(text) ? { kind: "truncated" } : { kind: "no-object" };
-  }
+/**
+ * Find the balanced `{...}` that starts at `text[start]`. String- and escape-aware,
+ * so `;`, `}` and `</script>` inside string values do not end the object.
+ */
+function scanObject(text: string, start: number): Scan {
   let depth = 0;
   let inString = false;
   let escaped = false;
@@ -86,60 +105,90 @@ function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }
 
-function pick(obj: Record<string, unknown>, keys: readonly string[]): { key: string; value: unknown } | undefined {
-  for (const key of keys) {
-    if (Object.prototype.hasOwnProperty.call(obj, key) && obj[key] !== undefined) {
-      return { key, value: obj[key] };
-    }
+/**
+ * Variant B of `code`: after HTML-entity decoding, a JSON array of
+ * `{ name: string, content: string }` objects. Strict: anything else returns
+ * `undefined` and the caller falls back to variant A with the untouched text.
+ * Exported so tests can tell which plain-text strings would be read as variant B.
+ */
+export function decodeFilesVariant(code: string): LessonFile[] | undefined {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(unescapeHtmlEntities(code));
+  } catch {
+    return undefined;
   }
-  return undefined;
+  if (!Array.isArray(parsed) || parsed.length === 0) return undefined;
+  const files: LessonFile[] = [];
+  for (const f of parsed as unknown[]) {
+    if (!isRecord(f) || typeof f["name"] !== "string" || typeof f["content"] !== "string") {
+      return undefined;
+    }
+    files.push({ name: f["name"], content: f["content"] });
+  }
+  return files;
 }
-
-// Canonical key first; the rest are tolerated aliases.
-const NAME_KEYS = ["name", "title"] as const;
-const LANGUAGE_KEYS = ["language", "lang", "type"] as const;
-const UPDATED_KEYS = ["lastUpdated", "updated", "updated_at", "modified"] as const;
 
 function validate(value: unknown): { ok: true; lesson: Lesson } | { ok: false; field: string } {
   if (!isRecord(value)) return { ok: false, field: "trinketObject" };
 
-  if (!Array.isArray(value["files"])) return { ok: false, field: "files" };
-  const files: LessonFile[] = [];
-  const rawFiles = value["files"] as unknown[];
-  for (let i = 0; i < rawFiles.length; i++) {
-    const f = rawFiles[i];
-    if (!isRecord(f)) return { ok: false, field: `files[${i}]` };
-    if (typeof f["name"] !== "string") return { ok: false, field: `files[${i}].name` };
-    if (typeof f["content"] !== "string") return { ok: false, field: `files[${i}].content` };
-    files.push({ name: f["name"], content: f["content"] });
+  if (typeof value["code"] !== "string") return { ok: false, field: "code" };
+  if (typeof value["lang"] !== "string") return { ok: false, field: "lang" };
+  const language = value["lang"];
+
+  // A missing or null title is tolerated (shown as empty); any other type is not.
+  const rawName = value["name"];
+  if (rawName !== undefined && rawName !== null && typeof rawName !== "string") {
+    return { ok: false, field: "name" };
   }
 
-  const name = pick(value, NAME_KEYS);
-  if (!name || typeof name.value !== "string") return { ok: false, field: name?.key ?? "name" };
-
-  const language = pick(value, LANGUAGE_KEYS);
-  if (!language || typeof language.value !== "string") {
-    return { ok: false, field: language?.key ?? "language" };
+  const rawAssets = value["assets"];
+  if (rawAssets !== undefined && rawAssets !== null && !Array.isArray(rawAssets)) {
+    return { ok: false, field: "assets" };
+  }
+  const assetNames: string[] = [];
+  for (let i = 0; i < ((rawAssets as unknown[] | undefined | null)?.length ?? 0); i++) {
+    const a = (rawAssets as unknown[])[i];
+    if (!isRecord(a)) return { ok: false, field: `assets[${i}]` };
+    // Count every entry even if its name is unusable, so the number stays honest.
+    assetNames.push(typeof a["name"] === "string" ? a["name"] : "");
   }
 
-  const lesson: Lesson = { files, name: name.value, language: language.value };
+  const files = decodeFilesVariant(value["code"]) ?? [
+    { name: PLAIN_FILE_NAMES[language] ?? FALLBACK_PLAIN_FILE_NAME, content: value["code"] },
+  ];
 
-  const updated = pick(value, UPDATED_KEYS);
-  if (updated && updated.value !== null) {
-    if (typeof updated.value !== "string") return { ok: false, field: updated.key };
-    lesson.lastUpdated = updated.value;
+  const lesson: Lesson = {
+    files,
+    name: typeof rawName === "string" ? rawName : "",
+    language,
+    assetNames,
+  };
+
+  const updated = value["lastUpdated"];
+  if (updated !== undefined && updated !== null) {
+    if (typeof updated !== "string") return { ok: false, field: "lastUpdated" };
+    lesson.lastUpdated = updated;
   }
   return { ok: true, lesson };
 }
 
-function extractAt(captureText: string, markerIndex: number): ExtractionResult {
-  const rest = unescapeHtmlEntities(captureText.slice(markerIndex + MARKER.length));
-  const scan = scanObject(rest);
-  if (scan.kind === "truncated") {
-    return fail("truncated-input", "The capture ends before the end of the lesson object.");
+/** Matches the text between the marker and the value: optional space, `=`, optional space. */
+const ASSIGN_RE = /^\s*=\s*/;
+
+/** Returns undefined when this marker occurrence is not followed by an assignment. */
+function extractAt(captureText: string, markerIndex: number): ExtractionResult | undefined {
+  const after = captureText.slice(markerIndex + MARKER.length);
+  const assign = ASSIGN_RE.exec(after);
+  if (!assign) return undefined;
+  const start = assign[0].length;
+  if (start >= after.length) {
+    return fail("truncated-input", "The capture ends before the lesson object starts.");
   }
-  if (scan.kind === "no-object") {
-    return fail("malformed-json", "No JSON object follows trinketObject.");
+  if (after[start] !== "{") return fail("malformed-json", "No JSON object follows trinketObject =.");
+  const scan = scanObject(after, start);
+  if (scan.kind !== "object") {
+    return fail("truncated-input", "The capture ends before the end of the lesson object.");
   }
   let parsed: unknown;
   try {
@@ -156,24 +205,21 @@ function extractAt(captureText: string, markerIndex: number): ExtractionResult {
 
 /**
  * Extract a Lesson from capture text. Never throws; returns a typed error instead.
- * If the marker occurs several times, the first occurrence that yields a lesson wins;
- * otherwise the error for the first occurrence is returned.
+ * Only occurrences of `trinketObject` followed by `=` count. If there are several,
+ * the first that yields a lesson wins; otherwise the error for the first one is returned.
  */
 export function extractLesson(captureText: string): ExtractionResult {
   try {
-    if (typeof captureText !== "string") {
-      return fail("no-lesson-object", "No trinketObject found in the capture.");
-    }
-    let from = captureText.indexOf(MARKER);
-    if (from === -1) return fail("no-lesson-object", "No trinketObject found in the capture.");
+    if (typeof captureText !== "string") return fail("no-lesson-object", NO_LESSON_OBJECT_MESSAGE);
     let firstError: ExtractionResult | undefined;
+    let from = captureText.indexOf(MARKER);
     while (from !== -1) {
       const result = extractAt(captureText, from);
-      if (result.ok) return result;
-      firstError ??= result;
+      if (result?.ok) return result;
+      if (result) firstError ??= result;
       from = captureText.indexOf(MARKER, from + MARKER.length);
     }
-    return firstError as ExtractionResult;
+    return firstError ?? fail("no-lesson-object", NO_LESSON_OBJECT_MESSAGE);
   } catch {
     // Defensive: the contract is "never throw".
     return fail("malformed-json", "The capture could not be read.");
@@ -189,28 +235,75 @@ function escapeHtml(text: string): string {
     .replace(/'/g, "&#39;");
 }
 
+export interface WrapOptions {
+  /**
+   * `plain`: `code` is the single source file as-is (variant A). The lesson must have
+   * exactly one file. `files`: `code` is the entity-escaped JSON array of files (variant B).
+   * Default: `plain` for a single-file lesson, otherwise `files`.
+   */
+  variant?: "plain" | "files";
+  /** Text between the marker and the object. Must match `\s*=\s*`. Default ` = `. */
+  assign?: string;
+  /**
+   * How the object's JSON is written. `none`: as JSON.stringify does. `slash`: `</` written
+   * as `<\/`. `u003c`: every `<` written as `\u003c`. All three are valid JSON.
+   */
+  jsonEscapes?: "none" | "slash" | "u003c";
+}
+
+/** Text that follows the object in the generated page. The object ends right before `;` + this. */
+export const FIXTURE_PAGE_TRAILER = "\ndraftObject   = undefined;\nsomethingElse = null;\n</script>\n";
+
 /**
- * Test helper: write a capture page in the `trinketObject` shape, with the JSON
- * HTML-escaped and a `"__fixture": true` marker inside the object.
- * Provenance goes in an HTML comment outside the object.
+ * Test helper: write a capture page in the observed layout. The object is plain JSON
+ * inside a `<script>` block, followed by other assignments. It carries the keys seen in real
+ * captures with invented values, plus `"__fixture": true` (an ignored extra key). Provenance
+ * goes in an HTML comment outside the object.
  */
 export function wrapLessonInCapturePage(
   lesson: Lesson,
   provenance: { timestamp: string; originalUrl: string },
+  options: WrapOptions = {},
 ): string {
+  const variant = options.variant ?? (lesson.files.length === 1 ? "plain" : "files");
+  const assign = options.assign ?? " = ";
+  if (!/^\s*=\s*$/.test(assign)) throw new RangeError("assign must be whitespace, =, whitespace");
+  let code: string;
+  if (variant === "plain") {
+    if (lesson.files.length !== 1) throw new RangeError("plain variant needs exactly one file");
+    code = lesson.files[0]!.content;
+  } else {
+    code = escapeHtml(JSON.stringify(lesson.files.map((f) => ({ name: f.name, content: f.content }))));
+  }
   const object: Record<string, unknown> = {
     __fixture: true,
-    files: lesson.files.map((f) => ({ name: f.name, content: f.content })),
+    id: 1,
+    code,
+    lang: lesson.language,
     name: lesson.name,
-    language: lesson.language,
+    description: null,
+    shortCode: "0123456789ab",
+    lastUpdated: lesson.lastUpdated ?? null,
+    assets: lesson.assetNames.map((name, i) => ({
+      id: i,
+      name,
+      url: "https://assets.invalid/fixture/" + i,
+      thumbnail: null,
+    })),
+    settings: { testsEnabled: false, nested: { brace: "}", semi: ";" } },
+    _owner: { id: 2, name: "fixture author" },
+    hash: "fixture",
+    snapshot: null,
+    metrics: { runs: 0 },
   };
-  if (lesson.lastUpdated !== undefined) object["lastUpdated"] = lesson.lastUpdated;
-  const escaped = escapeHtml(JSON.stringify(object));
+  let json = JSON.stringify(object);
+  if (options.jsonEscapes === "slash") json = json.replace(/<\//g, "<\\/");
+  else if (options.jsonEscapes === "u003c") json = json.replace(/</g, "\\u003c");
   const note = escapeHtml(`${provenance.timestamp} ${provenance.originalUrl}`);
   return (
     "<!DOCTYPE html>\n<html><head><meta charset=\"utf-8\"></head><body>\n" +
     `<!-- capture ${note} -->\n` +
-    `<script>var trinketObject = ${escaped};</script>\n` +
+    `<script>\nvar before = 1;\ntrinketObject${assign}${json};${FIXTURE_PAGE_TRAILER}` +
     "</body></html>\n"
   );
 }

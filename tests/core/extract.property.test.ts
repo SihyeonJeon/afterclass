@@ -1,31 +1,72 @@
-import { describe, it } from "vitest";
+import { describe, it, expect } from "vitest";
 import fc from "fast-check";
-import { extractLesson, wrapLessonInCapturePage } from "../../core/src/extract";
+import {
+  extractLesson,
+  wrapLessonInCapturePage,
+  decodeFilesVariant,
+  FIXTURE_PAGE_TRAILER,
+  type WrapOptions,
+} from "../../core/src/extract";
 import type { Lesson } from "../../core/src/types";
 
-// Strings that stress escaping: entities, quotes, backslashes, Unicode escapes, non-ASCII.
+// Strings that stress escaping: entities, quotes, backslashes, Unicode escapes, braces,
+// semicolons, script-closing text (raw and JSON-escaped), non-ASCII.
 const tricky = fc.constantFrom(
-  "&amp;", "&quot;", "&lt;", "&gt;", "&#39;", "&#x41;", "&amp;quot;", "&", ";",
-  '"', "'", "\\", "\\n", "\\u0041", "\\\\", "{", "}", "</script>", "é", "日本", "😀", "\n", "\t",
+  "&amp;", "&quot;", "&lt;", "&gt;", "&#39;", "&#x41;", "&amp;quot;", "&amp;lt;", "&", ";",
+  '"', "'", "\\", "\\n", "\\u0041", "\\\\", "{", "}", "};", "</script>", "<\\/script>", "<", "\\u003c",
+  "é", "日本", "😀", "\n", "\t", "trinketObject", "trinketObject = {", "draftObject = undefined;",
 );
 const text = fc.oneof(
   fc.string({ maxLength: 40 }),
   fc.array(fc.oneof(tricky, fc.string({ maxLength: 6 })), { maxLength: 12 }).map((a) => a.join("")),
 );
 
-const lessonArb: fc.Arbitrary<Lesson> = fc
+const optionalUpdated = { requiredKeys: ["files" as const, "name" as const, "language" as const, "assetNames" as const] };
+const assetNames = fc.array(text, { maxLength: 3 });
+
+/** Variant A: the lesson's single source file as plain text. Never a string that variant B would claim. */
+const plainLessonArb: fc.Arbitrary<Lesson> = fc
   .record(
     {
-      files: fc.array(fc.record({ name: text, content: text }), { maxLength: 4 }),
+      content: text.filter((c) => decodeFilesVariant(c) === undefined),
+      name: text,
+      language: fc.constantFrom("python", "python3"),
+      lastUpdated: text,
+      assetNames,
+    },
+    { requiredKeys: ["content", "name", "language", "assetNames"] },
+  )
+  .map(({ content, ...rest }) => ({ files: [{ name: "main.py", content }], ...rest }) as Lesson);
+
+/** Variant B: one or more named files, any language string. */
+const multiLessonArb: fc.Arbitrary<Lesson> = fc
+  .record(
+    {
+      files: fc.array(fc.record({ name: text, content: text }), { minLength: 1, maxLength: 4 }),
       name: text,
       language: text,
       lastUpdated: text,
+      assetNames,
     },
-    { requiredKeys: ["files", "name", "language"] },
+    optionalUpdated,
   )
   .map((l) => l as Lesson);
 
-const prov = { timestamp: "20240101000000", originalUrl: "https://trinket.io/embed/python/007ce36640" };
+interface Case {
+  lesson: Lesson;
+  options: WrapOptions;
+}
+const layoutArb = fc.record({
+  assign: fc.constantFrom("=", " = ", "   =  ", "\t=\n  ", " =\n"),
+  jsonEscapes: fc.constantFrom("none" as const, "slash" as const, "u003c" as const),
+});
+const caseArb: fc.Arbitrary<Case> = fc.oneof(
+  fc.tuple(plainLessonArb, layoutArb).map(([lesson, l]) => ({ lesson, options: { ...l, variant: "plain" as const } })),
+  fc.tuple(multiLessonArb, layoutArb).map(([lesson, l]) => ({ lesson, options: { ...l, variant: "files" as const } })),
+);
+const lessonArb: fc.Arbitrary<Lesson> = caseArb.map((c) => c.lesson);
+
+const prov = { timestamp: "20240101000000", originalUrl: "https://trinket.io/embed/python/007ce36640?toggleCode=true" };
 
 describe("extract properties", () => {
   it("Property 9: Extractor never throws", () => {
@@ -36,8 +77,8 @@ describe("extract properties", () => {
           fc.string({ maxLength: 200 }),
           fc.string({ maxLength: 200 }).map((s) => `trinketObject = ${s}`),
           fc.array(fc.constantFrom("trinketObject", "{", "}", '"', "\\", "&quot;", "&#x;", "&#99999999;", ":", "="), { maxLength: 30 }).map((a) => a.join("")),
-          lessonArb.chain((l) => {
-            const page = wrapLessonInCapturePage(l, prov);
+          caseArb.chain((c) => {
+            const page = wrapLessonInCapturePage(c.lesson, prov, c.options);
             return fc.nat(page.length).map((n) => page.slice(0, n));
           }),
         ),
@@ -50,31 +91,49 @@ describe("extract properties", () => {
     );
   });
 
-  it("Property 10: Extraction round trip", () => {
+  it("Property 10: Extraction round trip, both code variants, observed layout", () => {
     // Feature: embed-resurrection, Property 10: Extraction round trip
     fc.assert(
-      fc.property(lessonArb, (lesson) => {
-        const r = extractLesson(wrapLessonInCapturePage(lesson, prov));
+      fc.property(caseArb, ({ lesson, options }) => {
+        const r = extractLesson(wrapLessonInCapturePage(lesson, prov, options));
         if (!r.ok) throw new Error(`${r.error.kind}: ${r.error.message}`);
-        if (JSON.stringify(r.lesson) !== JSON.stringify(lesson)) {
-          throw new Error(`mismatch: ${JSON.stringify(r.lesson)} vs ${JSON.stringify(lesson)}`);
-        }
+        expect(r.lesson).toEqual(lesson);
       }),
-      { numRuns: 100 },
+      { numRuns: 300 },
+    );
+  });
+
+  it("Property 20: plain-text code is never entity-decoded", () => {
+    // Feature: embed-resurrection, Property 20: Plain-text code is returned untouched
+    const entityish = fc
+      .array(fc.constantFrom("&lt;", "&gt;", "&quot;", "&#39;", "&amp;", "&#x41;", "&amp;lt;", "&", "x", " ", "\n"), {
+        minLength: 1,
+        maxLength: 12,
+      })
+      .map((a) => a.join(""))
+      .filter((c) => decodeFilesVariant(c) === undefined);
+    fc.assert(
+      fc.property(entityish, (content) => {
+        const lesson: Lesson = { files: [{ name: "main.py", content }], name: "n", language: "python", assetNames: [] };
+        const r = extractLesson(wrapLessonInCapturePage(lesson, prov, { variant: "plain" }));
+        if (!r.ok) throw new Error(r.error.message);
+        expect(r.lesson.files).toEqual(lesson.files);
+      }),
+      { numRuns: 200 },
     );
   });
 
   it("Property 11: Truncation always produces an error, never a false success", () => {
     // Feature: embed-resurrection, Property 11: Truncation always produces an error, never a false success
     fc.assert(
-      fc.property(lessonArb, fc.nat(), (lesson, seed) => {
-        const page = wrapLessonInCapturePage(lesson, prov);
-        const end = page.indexOf("};</script>"); // index of the object's closing brace
-        const cut = seed % (end + 1); // 0..end, strictly before the closing brace's end
+      fc.property(caseArb, fc.nat(), ({ lesson, options }, seed) => {
+        const page = wrapLessonInCapturePage(lesson, prov, options);
+        const end = page.indexOf(";" + FIXTURE_PAGE_TRAILER) - 1; // index of the object's closing brace
+        const cut = seed % (end + 1); // 0..end: the closing brace is always cut off
         const r = extractLesson(page.slice(0, cut));
         if (r.ok) throw new Error(`false success at cut ${cut}`);
       }),
-      { numRuns: 100 },
+      { numRuns: 200 },
     );
   });
 
@@ -89,7 +148,7 @@ describe("extract properties", () => {
     );
 
     // Marker followed by a balanced brace pair whose body is not JSON (unquoted key start).
-    const body = fc.string({ maxLength: 30 }).map((s) => s.replace(/[{}"&\\]/g, ""));
+    const body = fc.string({ maxLength: 30 }).map((s) => s.replace(/[{}"\\]/g, ""));
     fc.assert(
       fc.property(fc.string({ maxLength: 20 }).filter((s) => !s.includes("trinketObject")), body, (pre, b) => {
         const r = extractLesson(`${pre}trinketObject = {x${b}};`);

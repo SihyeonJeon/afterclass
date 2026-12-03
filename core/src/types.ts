@@ -43,8 +43,14 @@ export interface LessonFile {
 export interface Lesson {
   files: LessonFile[];
   name: string;
-  language: string;                  // Trinket's own language/type string
-  lastUpdated?: string;              // ISO-ish text as found in the capture, optional
+  language: string;                  // Trinket's `lang` value
+  lastUpdated?: string;              // ISO timestamp text as found in the capture, optional
+  /**
+   * Names of the `assets` entries (images etc.) that Trinket hosted. Their URLs
+   * pointed at Trinket's own storage, which is offline. They are never fetched
+   * and never recovered; only the names are kept.
+   */
+  assetNames: string[];
 }
 
 export type ExtractionErrorKind =

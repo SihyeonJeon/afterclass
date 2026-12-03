@@ -29,7 +29,9 @@ The requirements below do not assume any of the unknown figures.
 - **Fetch_Proxy**: The serverless proxy in `proxy/` that fetches allow-listed Wayback URLs and adds CORS headers.
 - **Allow_List**: The rule set in `core/` that decides whether a URL may be fetched by the Fetch_Proxy.
 - **Extractor**: The component in `core/` that reads a Capture as text and returns a Lesson or a typed error.
-- **Lesson**: The extracted data from `trinketObject`: files (name and content), lesson name, language and last-updated time.
+- **Lesson**: The extracted data from `trinketObject`: files (name and content), lesson name, language (`lang`), last-updated time (`lastUpdated`) and the names of the assets Trinket hosted (`assets`).
+- **Capture_Page_Shape**: The layout seen in real Wayback captures (2017-2025). A plain `<script>` block holds one assignment `trinketObject = { ...JSON... };` followed by other assignments such as `draftObject   = undefined;`. Whitespace around `=` varies. The object is plain JSON written directly into the script and is not HTML-entity-escaped as a whole. Its keys include `id`, `code`, `lang`, `name`, `description`, `shortCode`, `lastUpdated`, `assets`, `settings`, `_owner`, `hash`, `snapshot` and `metrics`. There is no `files` key.
+- **Code_Variant**: How the `code` string holds the lesson. Variant A: the single source file as plain text (`main.py` for `python`). Variant B: a string that, after HTML-entity decoding, is a JSON array of `{ "name": string, "content": string }` objects.
 - **Extraction_Error**: A typed error returned by the Extractor. Kinds are `no-lesson-object`, `malformed-json`, `invalid-shape` and `truncated-input`.
 - **Runner**: The static page `runner.html` and its Skulpt wrapper that edits and runs Lesson code in the browser.
 - **Skulpt**: The in-browser Python runtime, version 1.2.0, loaded as a static asset from `app/public/vendor/skulpt/`.
@@ -99,7 +101,7 @@ The requirements below do not assume any of the unknown figures.
 6. WHERE a Fetch_Proxy URL is configured, THE App SHALL offer the Proxy_Adapter in addition to the Manual_Adapter.
 7. WHEN the Proxy_Adapter is used for a `recoverable` Embed_Reference, THE Proxy_Adapter SHALL request the Capture URL built from the Capture_Index entry through the Fetch_Proxy.
 8. IF the Proxy_Adapter request fails or times out, THEN THE App SHALL report the failure and offer the Manual_Adapter for the same Embed_Reference.
-9. WHEN a Capture URL is built, THE `wayback-url` module SHALL produce `https://web.archive.org/web/<14-digit-timestamp>id_/<original-url>` from a timestamp and an original URL.
+9. WHEN a Capture URL is built, THE `wayback-url` module SHALL produce `https://web.archive.org/web/<14-digit-timestamp>id_/<original-url>` from a timestamp and an original URL, using the original URL exactly as stored in the Capture_Index, including any query string such as `?toggleCode=true`. Requesting a capture without the exact original URL returns Wayback's own "page not available" page with HTTP 404.
 10. THE App SHALL provide all of its recovery features with the Manual_Adapter alone on static hosting.
 11. THE Capture_Adapter interface SHALL be defined in `core/` and SHALL not depend on the DOM or on network APIs.
 
@@ -109,18 +111,21 @@ The requirements below do not assume any of the unknown figures.
 
 #### Acceptance Criteria
 
-1. WHEN the Extractor receives Capture text containing `trinketObject`, THE Extractor SHALL locate the object, un-escape its HTML entities, parse it as JSON and return a Lesson.
-2. THE Extractor SHALL return in the Lesson the files with their names and content, the lesson name, the language and the last-updated time.
+1. WHEN the Extractor receives Capture text in the Capture_Page_Shape, THE Extractor SHALL locate the object that follows `trinketObject` and `=` by a string- and escape-aware scan from its first `{` to the matching `}`, parse it as JSON and return a Lesson. THE Extractor SHALL not locate the object with a pattern that ends at the next `;` or `</script>`.
+2. THE Extractor SHALL return in the Lesson the files with their names and content, the lesson name, the language, the last-updated time when present and the asset names.
 3. THE Extractor SHALL treat the Capture as text only and SHALL not execute, evaluate, render or inject any part of it.
-4. IF the Capture text has no `trinketObject`, THEN THE Extractor SHALL return the Extraction_Error `no-lesson-object`.
-5. IF the located object is not valid JSON after un-escaping, THEN THE Extractor SHALL return the Extraction_Error `malformed-json`.
-6. IF the parsed JSON lacks a required field or a field has the wrong type, THEN THE Extractor SHALL return the Extraction_Error `invalid-shape` and name the failing field.
+4. IF the Capture text has no `trinketObject` followed by `=`, THEN THE Extractor SHALL return the Extraction_Error `no-lesson-object`, and its message SHALL say that Wayback's own "page not available" page has no lesson object and that the Capture URL must use the original URL from the Capture_Index unchanged, including its query string.
+5. IF the located object is not valid JSON, or a non-whitespace character other than `{` follows `trinketObject =`, THEN THE Extractor SHALL return the Extraction_Error `malformed-json`.
+6. IF the parsed JSON lacks `code` or `lang` as a string, or `name`, `lastUpdated` or `assets` has the wrong type, THEN THE Extractor SHALL return the Extraction_Error `invalid-shape` and name the failing field. A missing or null `name`, `lastUpdated` or `assets` is accepted.
 7. IF the Capture text ends before the end of the `trinketObject` value, THEN THE Extractor SHALL return the Extraction_Error `truncated-input`.
 8. WHEN the Extractor returns an Extraction_Error, THE App SHALL show a message that states the error kind in words and offers to try another Capture.
-9. WHEN the escaped JSON contains HTML entities, escaped quotes, escaped backslashes or Unicode escapes, THE Extractor SHALL return file content identical to the original characters.
-10. FOR ALL arbitrary input strings, THE Extractor SHALL return either a Lesson or an Extraction_Error and SHALL not throw an error.
-11. FOR ALL valid Lessons, wrapping the Lesson in the `trinketObject` page shape with HTML escaping and then extracting SHALL return a Lesson equal to the original (round-trip property).
-12. FOR ALL valid Capture texts cut at an arbitrary position before the end of the object, THE Extractor SHALL return an Extraction_Error.
+9. THE Extractor SHALL decide the Code_Variant by first attempting variant B strictly (HTML-entity decode the `code` string, `JSON.parse`, require a non-empty array in which every element has string `name` and string `content`) and, when that fails for any reason, SHALL use variant A with the `code` text untouched as the content of one file. For lang `python` and `python3` that file is named `main.py`.
+10. WHEN the Code_Variant is A, THE Extractor SHALL return the `code` text exactly as written, including text such as `&lt;`, `&quot;` and `&#39;`, which is lesson source and SHALL not be decoded.
+11. WHEN the object contains JSON string escapes (quotes, backslashes, `\uXXXX`, `\/`) or lesson text containing braces, semicolons, `</script>`-like text or non-ASCII characters, THE Extractor SHALL return file content identical to the original characters.
+12. THE Extractor SHALL return one asset name for each entry of `assets` and SHALL not fetch any asset.
+13. FOR ALL arbitrary input strings, THE Extractor SHALL return either a Lesson or an Extraction_Error and SHALL not throw an error.
+14. FOR ALL valid Lessons of either Code_Variant, writing the Lesson in the Capture_Page_Shape (object unescaped in a script, followed by other assignments) and then extracting SHALL return a Lesson equal to the original (round-trip property).
+15. FOR ALL valid Capture texts cut at an arbitrary position before the end of the object, THE Extractor SHALL return an Extraction_Error.
 
 ### Requirement 5: Run a lesson in the browser
 
@@ -156,6 +161,8 @@ The requirements below do not assume any of the unknown figures.
 7. THE App SHALL not display the words "recovered", "revived" or "restored" for a Lesson that has not been extracted successfully.
 8. THE App SHALL not display a claim that output matches the original Trinket output.
 9. THE App SHALL describe the CPython match measured for one Lesson only in documentation, as a single measurement and not as a guarantee.
+10. WHEN a Lesson has N > 0 assets, THE App SHALL state in the Fidelity_Note that N assets were hosted by Trinket and are not recovered, and SHALL list their names. THE App SHALL not request the asset URLs.
+11. WHEN a Lesson imports `sense_hat`, THE Runner SHALL classify it as a module Skulpt 1.2.0 does not provide and SHALL state that Trinket ran it on a Sense HAT emulator the Runner does not have.
 
 ### Requirement 7: Produce a server-free replacement
 
