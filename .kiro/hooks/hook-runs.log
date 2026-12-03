@@ -1,0 +1,43 @@
+2026-12-03T03:42:01.279Z guard-trinket-capture PreToolUse allowed tool=fs_write path=tests/scripts/hooks.test.ts
+2026-12-03T03:42:27.184Z guard-trinket-capture PreToolUse allowed tool=str_replace path=core/src/fidelity.ts
+2026-12-03T03:42:28.237Z test-core-on-save PostFileSave pass saved=core/src/fidelity.ts ran=tests/core/fidelity.test.ts tests=21 passed (21)
+2026-12-03T03:42:37.397Z guard-trinket-capture PreToolUse allowed tool=str_replace path=core/src/fidelity.ts
+2026-12-03T03:42:37.484Z guard-trinket-capture PreToolUse blocked tool=fs_write path=tests/fixtures/should-be-blocked.html
+2026-12-03T03:42:38.289Z test-core-on-save PostFileSave pass saved=core/src/fidelity.ts ran=tests/core/fidelity.test.ts tests=21 passed (21)
+2026-12-03T03:43:06.632Z guard-trinket-capture PreToolUse allowed tool=fs_write path=hook-probe.tmp
+2026-12-03T03:43:10.686Z typecheck-on-stop Stop typecheck: PASS
+2026-12-03T03:43:32.432Z guard-trinket-capture PreToolUse allowed tool=fs_write path=docs/kiro-hooks.md
+2026-12-03T03:43:51.388Z typecheck-on-stop Stop typecheck: PASS
+2026-12-03T03:45:48.794Z guard-trinket-capture PreToolUse allowed tool=fs_write path=tests/fixtures/index.ts
+2026-12-03T03:46:18.782Z guard-trinket-capture PreToolUse allowed tool=fs_write path=tests/fixtures/index.ts
+2026-12-03T03:46:51.266Z guard-trinket-capture PreToolUse allowed tool=fs_write path=tests/fixtures/generate.ts
+2026-12-03T03:48:07.530Z guard-trinket-capture PreToolUse allowed tool=fs_write path=tests/core/fixtures-extract.test.ts
+2026-12-03T03:48:08.950Z test-core-on-save PostFileSave pass saved=tests/core/fixtures-extract.test.ts ran=tests/core/fixtures-extract.test.ts tests=12 passed (12)
+2026-12-03T03:48:29.008Z guard-trinket-capture PreToolUse allowed tool=fs_write path=tests/core/fixture-marker.test.ts
+2026-12-03T03:48:30.121Z test-core-on-save PostFileSave FAIL saved=tests/core/fixture-marker.test.ts ran=tests/core/fixture-marker.test.ts files=1 failed (1) tests=1 failed | 9 passed (10)
+2026-12-03T03:50:48.438Z guard-trinket-capture PreToolUse allowed tool=fs_write path=app/src/runner/editor.ts
+2026-12-03T03:50:52.373Z guard-trinket-capture PreToolUse allowed tool=fs_write path=tests/core/editor-helpers.test.ts
+2026-12-03T03:50:53.368Z test-core-on-save PostFileSave pass saved=tests/core/editor-helpers.test.ts ran=tests/core/editor-helpers.test.ts tests=5 passed (5)
+2026-12-03T03:51:38.916Z guard-trinket-capture PreToolUse allowed tool=fs_write path=app/src/runner/skulpt.d.ts
+2026-12-03T03:52:18.003Z guard-trinket-capture PreToolUse allowed tool=fs_write path=app/src/runner/skulpt-wrapper.ts
+2026-12-03T03:52:37.962Z guard-trinket-capture PreToolUse allowed tool=str_replace path=app/src/runner/skulpt-wrapper.ts
+2026-12-03T03:52:37.999Z guard-trinket-capture PreToolUse allowed tool=str_replace path=app/src/runner/skulpt-wrapper.ts
+2026-12-03T03:54:37.292Z guard-trinket-capture PreToolUse allowed tool=fs_write path=app/src/runner/messages.ts
+2026-12-03T03:55:01.147Z guard-trinket-capture PreToolUse allowed tool=fs_write path=app/src/runner/runner-model.ts
+2026-12-03T03:55:22.921Z guard-trinket-capture PreToolUse allowed tool=fs_write path=app/src/runner/runner-main.ts
+2026-12-03T03:55:33.010Z guard-trinket-capture PreToolUse allowed tool=fs_write path=app/runner.html
+2026-12-03T03:55:41.305Z guard-trinket-capture PreToolUse allowed tool=fs_write path=app/src/theme/runner.css
+2026-12-03T03:59:30.397Z guard-trinket-capture PreToolUse allowed tool=fs_write path=app/src/runner/host-controller.ts
+2026-12-03T03:59:40.802Z guard-trinket-capture PreToolUse allowed tool=fs_write path=app/src/runner/host.ts
+2026-12-03T03:59:54.829Z guard-trinket-capture PreToolUse allowed tool=fs_write path=tests/core/host-controller.test.ts
+2026-12-03T03:59:55.923Z test-core-on-save PostFileSave pass saved=tests/core/host-controller.test.ts ran=tests/core/host-controller.test.ts tests=6 passed (6)
+2026-12-03T04:00:47.140Z guard-trinket-capture PreToolUse allowed tool=fs_write path=app/src/adapters/index-source.ts
+2026-12-03T04:00:53.159Z guard-trinket-capture PreToolUse allowed tool=fs_write path=app/src/adapters/manual.ts
+2026-12-03T04:01:14.766Z guard-trinket-capture PreToolUse allowed tool=str_replace path=.kiro/specs/embed-resurrection/design.md
+2026-12-03T04:06:18.394Z guard-trinket-capture PreToolUse allowed tool=fs_write path=app/src/ui/batch-state.ts
+2026-12-03T04:06:57.742Z guard-trinket-capture PreToolUse allowed tool=fs_write path=app/src/ui/lesson.ts
+2026-12-03T04:08:40.964Z guard-trinket-capture PreToolUse allowed tool=fs_write path=app/src/ui/replacement.ts
+2026-12-03T04:09:05.279Z guard-trinket-capture PreToolUse allowed tool=fs_write path=tests/app/replacement.test.ts
+2026-12-03T04:16:36.064Z guard-trinket-capture PreToolUse allowed tool=fs_write path=tests/e2e/verify-app.ts
+2026-12-03T04:16:40.659Z guard-trinket-capture PreToolUse allowed tool=str_replace path=package.json
+2026-12-03T04:25:02.217Z typecheck-on-stop Stop typecheck: PASS

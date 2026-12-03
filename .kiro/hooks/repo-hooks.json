@@ -1,0 +1,31 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "test-core-on-save",
+      "description": "After a file under core/src/ or tests/core/ is saved, run the related Vitest files (whole core suite if no mapping). Logs to hook-runs.log.",
+      "trigger": "PostFileSave",
+      "matcher": "(^|/)(core/src|tests/core)/.*\\.ts$",
+      "action": { "type": "command", "command": "node_modules/.bin/tsx scripts/hooks/test-on-save.ts" },
+      "timeout": 300,
+      "enabled": true
+    },
+    {
+      "name": "guard-trinket-capture",
+      "description": "Before any file write, block content that looks like a real Trinket lesson capture (a trinketObject assignment without the \"__fixture\": true marker). Logs to hook-runs.log.",
+      "trigger": "PreToolUse",
+      "matcher": "write",
+      "action": { "type": "command", "command": "node_modules/.bin/tsx scripts/hooks/guard-capture.ts" },
+      "timeout": 30,
+      "enabled": true
+    },
+    {
+      "name": "typecheck-on-stop",
+      "description": "When the agent stops, run npm run typecheck and print a one-line result. Logs to hook-runs.log.",
+      "trigger": "Stop",
+      "action": { "type": "command", "command": "node_modules/.bin/tsx scripts/hooks/typecheck-on-stop.ts" },
+      "timeout": 180,
+      "enabled": true
+    }
+  ]
+}

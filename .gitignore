@@ -10,3 +10,6 @@ blob-report/
 .env.*
 scripts/config.local.json
 *.log
+
+# Hook evidence log is tracked on purpose
+!.kiro/hooks/hook-runs.log
