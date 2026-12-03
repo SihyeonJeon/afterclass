@@ -211,9 +211,9 @@ export function setRuntimeLabel(label: string): void {
  */
 export function importErrorStatement(moduleName: string, runtimeLabel = runtimeLabelText): string {
   return (
-    `The module "${moduleName}" is not available in this browser runtime (${runtimeLabel}). ` +
+    `The module "${moduleName}" isn't available in this browser runtime (${runtimeLabel}). ` +
     `This failure comes from the browser runtime and not necessarily from the original lesson. ` +
-    `It is not a problem with the lesson copy.`
+    `It isn't a problem with the lesson copy.`
   );
 }
 

@@ -13,4 +13,4 @@ export const DEMO_TIMESTAMP = "20260101000000";
 
 /** Said wherever the demonstration's result is shown (Req 30.2). */
 export const DEMO_NOTICE =
-  "This is a demonstration. The lesson was written for this project. It is not a recovered lesson, and no archived copy of it exists.";
+  "This is a demonstration. The lesson was written for this project. It isn't a recovered lesson, and no archived copy of it exists.";

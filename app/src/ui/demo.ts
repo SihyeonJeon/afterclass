@@ -115,7 +115,7 @@ export function mountDemo(mounts: DemoMounts): DemoHandle {
       button.disabled = false;
       return;
     }
-    stages.set("lookup", "done", "Found in the bundled demo index. This index is not the real one and the capture is not from the archive.");
+    stages.set("lookup", "done", "Found in the bundled demo index. This index isn't the real one and the capture isn't from the archive.");
     state.reset([result]);
     workspace.select(result);
     button.disabled = false;

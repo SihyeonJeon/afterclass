@@ -43,7 +43,7 @@
 
         <section id="sense-hat" class="side-col" aria-labelledby="sense-hat-heading" hidden>
           <h2 id="sense-hat-heading">Sense HAT (emulated values)</h2>
-          <p class="note">These LED colours and readings are emulated values. They do not come from a real Sense HAT.</p>
+          <p class="note">These LED colours and readings are emulated values. They don't come from a real Sense HAT.</p>
           <div id="sense-hat-matrix" class="led-matrix" role="img" aria-label="8 by 8 LED matrix, emulated values"></div>
           <ul id="sense-hat-readings" class="readings"></ul>
           <p id="sense-hat-message"></p>
@@ -55,6 +55,13 @@
         <h2 id="assets-heading">Archived images</h2>
         <p id="assets-mode-state"></p>
         <p id="assets-progress" role="status" hidden></p>
+        <div id="assets-stall" role="group" aria-labelledby="assets-stall-text" hidden>
+          <p id="assets-stall-text"></p>
+          <p>
+            <button type="button" id="assets-stall-continue">try the rest</button>
+            <button type="button" id="assets-stall-skip">skip the rest and run</button>
+          </p>
+        </div>
         <p><button type="button" id="assets-mode-toggle" aria-describedby="assets-mode-desc"></button></p>
         <p id="assets-mode-desc" class="note"></p>
         <ul id="assets-list"></ul>

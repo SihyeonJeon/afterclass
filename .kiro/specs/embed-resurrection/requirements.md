@@ -581,7 +581,7 @@ Measured background (outside check of build c5f3112 with a real Processing lesso
 1. FOR each asset, THE Runner SHALL try these Image_Attempts in order and stop at the first that loads as an image: (a) timestamp `2` (the archive's latest capture), (b) the lesson's capture timestamp, (c) the Capture_Cutoff timestamp (the capture nearest the shutdown). An attempt whose timestamp equals an earlier one, or that is not 14 digits (except `2`), SHALL be left out.
 2. THE Runner SHALL record for each asset which attempt loaded, or that none did, and SHALL show it beside the asset in the asset list and in one summary line in the images section. The program's own output SHALL NOT receive that line; it receives only a note for each image that did not load.
 3. WHILE Archived_Image_Mode is on, THE Runner SHALL make every asset in the lesson's asset list available to `loadImage`, `addshape` and `open`, whether or not the name appears literally in the source.
-4. THE Runner SHALL load at most 6 images at a time, SHALL give each attempt at most 8 seconds and each asset at most 15 seconds in total, and SHALL treat an asset that exceeds its time as failed.
+4. THE Runner SHALL load at most 6 images at a time, SHALL give each attempt and each asset the times that Requirement 37.1 sets (first build: 8 and 15 seconds, replaced after the measurement), and SHALL treat an asset that exceeds its time as failed.
 5. WHILE images load, THE Runner SHALL show "N of M images loaded" (with ", F not loaded" added when some failed), SHALL keep Run disabled, and SHALL start the program once every asset has settled (loaded or failed).
 6. THE Stop control SHALL cancel the image loading, settle the rest as failed and not start the program.
 7. WHILE Archived_Image_Mode is off, THE Runner SHALL send no request (unchanged from Requirement 19.7).
@@ -631,6 +631,44 @@ Measured background (7 of 7 real captures): the lesson object has `shortCode`, e
 3. WHEN the demonstration is started again, THE frame SHALL return to dead and be lit again.
 4. THE stage list, the demonstration notice and the replacement panel SHALL stay below the frame.
 5. THE browser verification SHALL check at 1280x800 and 390x844 that after the demonstration the frame in the first screen is lit, holds the Runner, is the element with the "No signal" text, and is within the viewport after the start.
+
+### Requirement 37: Archived image limits set from measured archive times
+
+**User Story:** As a teacher whose lesson draws archived images, I want the images the archive has to load, and I want to be asked before the Runner spends minutes on images the archive never kept.
+
+Measured background (outside re-check of build 0add28f, a real Processing lesson with 3 PNG assets): the archived address redirected to a good 2026-08-29 PNG capture and the request then ended `net::ERR_ABORTED`; curl needed 3.8 to 6.5 s to the first byte for each address. The probe `tests/e2e/archive-timing.ts` reproduces this with public images that are not lesson assets and records the load times at parallelism 1, 3 and 6 (`docs/runtime-fidelity.md`).
+
+#### Acceptance Criteria
+
+1. THE Runner SHALL give one attempt at most the time `docs/runtime-fidelity.md` derives from the probe (at least 1.5 times the longest load the probe measured), and one asset at most 1.5 times that, and SHALL state both numbers and the probe's times in that document.
+2. WHEN a request is still in progress at its limit, THE Runner SHALL abandon it only if the platform gives no sign that data is arriving. `docs/runtime-fidelity.md` SHALL state what the platform exposes for a cross-origin `Image` (measured by the probe).
+3. THE Runner SHALL keep at most 6 images loading at a time and SHALL NOT repeat a request that failed except through the fixed attempt list of Requirement 32.1.
+4. WHEN the first 3 assets to settle have failed on every attempt and no asset has loaded, THE Runner SHALL stop starting new assets, SHALL say so in the images section with the number of assets left, and SHALL offer two controls: one that tries the rest and one that skips them. Assets in flight SHALL finish.
+5. WHEN the visitor skips the rest, THE Runner SHALL report each skipped asset as "not loaded (skipped, no request was made)", SHALL send no further request, and SHALL start the program. Stop SHALL cancel the question like any other loading.
+6. THE question SHALL be asked at most once per run, and never while any asset has loaded.
+7. THE browser verification SHALL intercept the archive locally and check: 21 assets that all answer with an error show the question after 3 assets have failed, and no request is made for an asset that had not started when the question appeared (at most 6 are in flight) until the visitor answers; "try the rest" loads the rest; "skip" starts the program with the rest reported as skipped.
+
+### Requirement 38: Wording rules for everything a judge reads
+
+#### Acceptance Criteria
+
+1. THE documents `README.md`, `docs/README.template.md`, `docs/kiro-usage.md`, the other `docs/*.md` files the README links, `docs/submission.md`, `.kiro/steering/*.md` and every string the app and the Runner show SHALL follow these rules. Code identifiers, quoted error messages, licence texts and the generated engine tables are exempt.
+2. Negatives SHALL be contractions or recast as what the thing does. At most 2 of "does not", "is not", "are not", "was not", "do not", "it is not" per document or screen.
+3. A contrast SHALL be two plain statements. "not X but Y" and "X rather than Y" SHALL NOT appear. Cause and consequence SHALL be two sentences or joined with "so"; "which is why" SHALL NOT appear.
+4. The words usually, typically, generally, roughly, mainly, commonly, widely, slightly and gradually SHALL appear at most 2 times per document. "tends to" and "depends on" SHALL appear at most 2 times per document in total.
+5. "genuinely", "reliable", "worth knowing", "non-negotiable" and "built around" SHALL NOT appear. A product, file or object SHALL NOT be the subject of "carries".
+6. A question SHALL NOT be answered in the next word. En dashes SHALL NOT appear. Em dashes SHALL appear at most 3 times per 1000 words.
+7. A test SHALL enforce these rules on the listed documents and on the UI strings.
+
+### Requirement 39: Submission text
+
+#### Acceptance Criteria
+
+1. `docs/submission.md` SHALL have five sections ready to paste into the Devpost form: name, category and a tagline under 140 characters; description of features and functionality; how Kiro was used, one answer per organizer prompt; third-party code and data with licences; testing instructions for judges.
+2. THE description SHALL quote only short phrases of Trinket's shutdown notice, give the measured figures with their scope (60 sampled, 41 answered, 9 usable; seven real lessons checked), and state the limits: manual copy step, `python3` and server-side types, images only if the archive kept them.
+3. THE Kiro section SHALL say Kiro CLI was the only surface used and that no Kiro power was used.
+4. THE third-party section SHALL state that no recovered lesson is in the repository.
+5. THE file SHALL follow Requirement 38.
 
 ## Non-Goals
 

@@ -39,12 +39,12 @@ function boot(): void {
   /** A pasted page that is for another lesson, opened as its own entry (Req 35.4). */
   async function openOwnEntry(id: string, lesson: Lesson): Promise<{ ok: true } | { ok: false; message: string }> {
     const refs = parseReferences(id);
-    if (refs.length === 0) return { ok: false, message: `${id} is not an ID this page can look up. The page was not used.` };
+    if (refs.length === 0) return { ok: false, message: `${id} isn't an ID this page can look up. The page wasn't used.` };
     let [found] = await resolveReferences(refs, source);
     if (found !== undefined && needsLiveCheck(found)) [found] = await runLiveChecks([found]);
     if (found === undefined || found.status !== 'recoverable' || found.entry === undefined) {
       const why = found?.status === 'lookup unavailable' ? 'The lookup could not be completed.' : 'It has no capture in the index and the live check found none.';
-      return { ok: false, message: `${why} So there is no capture address to cite for ${id}, and the page was not used.` };
+      return { ok: false, message: `${why} So there is no capture address to cite for ${id}, and the page wasn't used.` };
     }
     const key = batchState.add(found);
     if (!currentResults.some((r) => referenceKey(r.reference) === key)) currentResults = [...currentResults, found];

@@ -25,5 +25,38 @@
   "resources": [
     "file://package.json"
   ],
-  "includeMcpJson": false
+  "includeMcpJson": false,
+  "permissions": {
+    "rules": [
+      {
+        "capability": "shell",
+        "match": [
+          "git commit*",
+          "git add*",
+          "git reset*",
+          "git clean*",
+          "git push*",
+          "git checkout*"
+        ],
+        "effect": "deny"
+      },
+      {
+        "capability": "fs_read",
+        "effect": "allow"
+      },
+      {
+        "capability": "shell",
+        "effect": "allow"
+      },
+      {
+        "capability": "skill",
+        "effect": "allow"
+      }
+    ]
+  },
+  "kiroUpgrade": {
+    "revision": 3,
+    "fingerprint": "sha256:915c93bd09c2e4a67c0f394821783d5cc87581893590f054618d085332eca97c",
+    "source": "sha256:f651f7474b45815be0b42654f1af24c695886d24dcccc6f283d5c27dc2c71009"
+  }
 }

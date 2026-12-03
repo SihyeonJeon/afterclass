@@ -59,17 +59,19 @@ proxy/                 Optional serverless fetch proxy (not deployed; the app wo
   src/allow.ts         URL allow-list (shared logic imports from core/wayback-url)
 tests/
   core/                Vitest + fast-check properties and unit tests
+  app/                 Vitest tests of the UI and the Runner modules; wording.test.ts enforces the wording rules (wording-rules.ts) on the documents and the UI strings
   proxy/               allow-list tests
   scripts/             ia-client retry/concurrency tests (mocked network)
   fixtures/            original lessons, wrapped in trinketObject page shape
                        (index/: sample index for the fixture IDs, used by the e2e server only)
                        (runtime/: the Fidelity_Fixtures for the engine measurement)
   e2e/                 browser checks: recover.spec.ts (the single Playwright check, npm run test:e2e),
-                       archive-image-checks.ts (archive intercepted: image rule, progress, policy, gutter),
+                       archive-image-checks.ts (archive intercepted: image rule, progress, stall question, policy, gutter),
+                       archive-timing.ts (probe page against the real archive: image load times; run by hand, not in CI),
                        audit-lesson.ts (evidence for the fidelity auditor agent), judge-path.ts (for the release checker agent),
                        screenshots.ts (docs/screens/), serve-dist.ts, verify-app.ts (paste -> recover -> run -> replacement link),
                        verify-app.ts --runtime (engine table, Runner rows, regression checks)
-docs/                  kiro-usage.md (how Kiro was used), kiro/ (real outputs of the agents and the MCP session), README.template.md, screens/, encoding scheme, adapter contract, index format, index-build totals, fidelity notes
+docs/                  submission.md (Devpost text), kiro-usage.md (how Kiro was used), kiro/ (real outputs of the agents and the MCP session), README.template.md, screens/, encoding scheme, adapter contract, index format, index-build totals, fidelity notes
 .github/workflows/     CI (test) and Pages deploy
 LICENSE                MIT
 README.md

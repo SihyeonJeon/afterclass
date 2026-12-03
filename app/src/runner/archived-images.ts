@@ -21,10 +21,17 @@ export const BLANK_IMAGE_DATA_URI = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAA
 
 /** Images loading at the same time (Req 32.4). */
 export const IMAGE_CONCURRENCY = 6;
-/** Time for one attempt, in milliseconds (Req 32.4). */
-export const IMAGE_ATTEMPT_TIMEOUT_MS = 8000;
-/** Time for all attempts of one asset, in milliseconds (Req 32.4). */
-export const IMAGE_ASSET_TIMEOUT_MS = 15000;
+/**
+ * Time for one attempt, in milliseconds (Req 37.1). The probe measured loads of up to 16.9 s
+ * through the archive's redirect at parallelism 1, 3 and 6 (docs/runtime-fidelity.md). An
+ * `Image` shows no sign that data is arriving, so this is a fixed limit: 1.5 times the longest
+ * load, rounded up to 30 s.
+ */
+export const IMAGE_ATTEMPT_TIMEOUT_MS = 30000;
+/** Time for all attempts of one asset, in milliseconds: 1.5 times the attempt limit (Req 37.1). */
+export const IMAGE_ASSET_TIMEOUT_MS = 45000;
+/** Assets that must settle as failed, with none loaded, before the visitor is asked (Req 37.4). */
+export const STALL_AFTER = 3;
 
 /**
  * `Image` loader: resolves with the loaded image, or rejects when it cannot be loaded. When the
@@ -41,6 +48,16 @@ export interface AssetLoadResult {
   url?: string;
   /** Number of requests made for this asset. */
   tried: number;
+  /** True when the visitor chose to skip the rest and no request was made for this asset. */
+  skipped?: boolean;
+}
+
+/** What the visitor is asked when the first assets all failed on every attempt (Req 37.4). */
+export interface StallInfo {
+  /** Assets that have settled, all failed. */
+  settled: number;
+  /** Assets not started yet. */
+  remaining: number;
 }
 
 export interface PreloadProgress {
@@ -75,6 +92,12 @@ export interface PreloadOptions {
   onProgress?: (p: PreloadProgress) => void;
   signal?: AbortSignal;
   concurrency?: number;
+  /**
+   * Called at most once, when `stallAfter` assets have failed on every attempt and none has
+   * loaded. New assets wait for the answer: true tries the rest, false skips them (Req 37.4).
+   */
+  onStall?: (info: StallInfo) => Promise<boolean>;
+  stallAfter?: number;
   attemptTimeoutMs?: number;
   assetTimeoutMs?: number;
   timers?: TimerApi;
@@ -151,8 +174,22 @@ export async function preloadArchivedImages(options: PreloadOptions): Promise<Pr
   const progress: PreloadProgress = { loaded: 0, failed: 0, total: assets.length };
   options.onProgress?.({ ...progress });
 
+  let asked = false;
+  let skipRest = false;
+  let stallAnswer: Promise<void> | null = null;
+  const stallAfter = options.stallAfter ?? STALL_AFTER;
+
+  let next = 0;
+
   async function loadAsset(index: number): Promise<void> {
     const ref = assets[index]!;
+    if (skipRest) {
+      imageSlots[index] = await options.blank();
+      slots[index] = { name: ref.name, outcome: "failed", tried: 0, skipped: true };
+      progress.failed++;
+      options.onProgress?.({ ...progress });
+      return;
+    }
     const attempts = imageAttempts(options.captureTimestamp, ref.url);
     const startedAt = Date.now();
     const out: AssetLoadResult = { name: ref.name, outcome: "failed", tried: 0 };
@@ -177,11 +214,23 @@ export async function preloadArchivedImages(options: PreloadOptions): Promise<Pr
     if (out.outcome === "loaded") progress.loaded++;
     else progress.failed++;
     options.onProgress?.({ ...progress });
+    if (!asked && options.onStall !== undefined && !options.signal?.aborted && progress.loaded === 0 && progress.failed >= stallAfter && next < assets.length) {
+      asked = true;
+      stallAnswer = options.onStall({ settled: progress.failed, remaining: assets.length - next }).then(
+        (again) => {
+          skipRest = !again;
+        },
+        () => {
+          skipRest = true;
+        },
+      );
+    }
   }
 
-  let next = 0;
   const worker = async (): Promise<void> => {
-    while (next < assets.length) {
+    while (true) {
+      if (stallAnswer !== null) await stallAnswer;
+      if (next >= assets.length) break;
       const mine = next++;
       await loadAsset(mine);
     }
@@ -210,7 +259,14 @@ export function describeAssetResult(r: AssetLoadResult): string {
   if (r.outcome === "loaded" && r.attempt !== undefined) {
     return r.tried === 1 ? `loaded (${ATTEMPT_LABEL[r.attempt]})` : `loaded (${ATTEMPT_LABEL[r.attempt]}, attempt ${r.tried})`;
   }
+  if (r.skipped === true) return "not loaded (skipped, no request was made)";
   return r.tried === 0 ? "not loaded (no request was made)" : `not loaded (tried ${r.tried} ${r.tried === 1 ? "capture" : "captures"})`;
+}
+
+/** The question shown when the first assets all failed on every attempt (Req 37.4). */
+export function stallText(info: StallInfo): string {
+  const rest = info.remaining === 1 ? "1 more image is" : `${info.remaining} more images are`;
+  return `None of the first ${info.settled} images loaded from web.archive.org (up to 3 captures tried for each), so the archive may have no image captures for this lesson. ${rest} still to try. Try the rest, or skip them and run the program without them?`;
 }
 
 /** One summary line, shown in the images section after loading (Req 32.2). Not written to the program's output. */
@@ -274,5 +330,5 @@ export function imageFailureNote(
     return `This lesson needs ${count} that Trinket hosted (${list}). Trinket's copies are gone and nothing was requested. To try the Internet Archive's copies, use the "${MODE_OFF_LABEL}" control, then run again. Not every image was archived.`;
   }
   const failed = failedNames.length > 0 ? ` These did not load from web.archive.org: ${failedNames.join(", ")}.` : "";
-  return `This lesson needs ${count} that Trinket hosted (${list}), requested from web.archive.org because archived image mode is on.${failed} An image the archive does not have stops the program here.`;
+  return `This lesson needs ${count} that Trinket hosted (${list}), requested from web.archive.org because archived image mode is on.${failed} An image the archive doesn't have stops the program here.`;
 }

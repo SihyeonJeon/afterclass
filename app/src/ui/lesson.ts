@@ -55,14 +55,14 @@ export function describeExtractionError(error: ExtractionError): string {
     case "no-lesson-object":
       return (
         "No lesson was found in that text (error: no lesson object). " +
-        "This usually means the page is Wayback's own \"page not available\" page. " +
+        "This can mean the page is Wayback's own \"page not available\" page. " +
         "Open the capture link above exactly as given, including everything after the question mark, and copy that page."
       );
     case "malformed-json":
-      return "The lesson data in that text could not be read because it is not valid JSON (error: malformed JSON). The copy may have been changed when it was saved.";
+      return "The lesson data in that text could not be read because it isn't valid JSON (error: malformed JSON). The copy may have been changed when it was saved.";
     case "invalid-shape": {
       const where = error.field !== undefined ? ` The problem is with the field "${error.field}".` : "";
-      return `The lesson data was found, but it does not have the expected shape (error: invalid shape).${where}`;
+      return `The lesson data was found, but it doesn't have the expected shape (error: invalid shape).${where}`;
     }
     case "truncated-input":
       return "The text stops before the lesson data ends (error: truncated input). The copy was probably cut short. Copy the whole page source and try again.";
@@ -72,7 +72,7 @@ export function describeExtractionError(error: ExtractionError): string {
 /** What a page that is for another lesson is told (Req 35.3). */
 export function describeMismatch(selectedId: string, verdict: Extract<IdentityVerdict, { kind: "mismatch" }>, page: Pick<Lesson, "shortCode" | "objectId">): string {
   return (
-    `This page is for another lesson: ${describePageIdentity(page)}. You selected ${selectedId}, so this page was not used for it. ` +
+    `This page is for another lesson: ${describePageIdentity(page)}. You selected ${selectedId}, so this page wasn't used for it. ` +
     "Nothing was run and no replacement link was made for the selected embed."
   );
 }
@@ -440,7 +440,7 @@ export function createLessonWorkspace(options: LessonWorkspaceOptions): LessonWo
       title.setAttribute("role", "status");
       resultBox.append(title);
       if (identity === "unverified") {
-        const note = el(doc, "p", "identity-note", `Identity not verified: this page carried no ${ref.trinketId.length === 24 ? "id" : "shortCode"} to compare with ${ref.trinketId}. You chose to use it.`);
+        const note = el(doc, "p", "identity-note", `Identity not verified: this page had no ${ref.trinketId.length === 24 ? "id" : "shortCode"} to compare with ${ref.trinketId}. You chose to use it.`);
         resultBox.append(note);
       }
       if (demo !== undefined) demo.onStage("extract", "done", `Lesson read from the capture: ${fileCount}.`);
@@ -646,7 +646,7 @@ export function createLessonWorkspace(options: LessonWorkspaceOptions): LessonWo
         pending = null;
         showRecovered(lesson, "matched");
       } else {
-        if (demo !== undefined) demo.onStage("extract", "failed", "The demonstration capture is not for the demonstration embed.");
+        if (demo !== undefined) demo.onStage("extract", "failed", "The demonstration capture isn't for the demonstration embed.");
         showIdentityNotice(lesson, verdict);
       }
     }

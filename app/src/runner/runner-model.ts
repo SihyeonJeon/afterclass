@@ -41,4 +41,4 @@ export function assetNamesForNote(names: readonly string[] | undefined, omitted:
 
 /** What the Runner says about a lesson written for this project (Req 30.2). */
 export const DEMO_PROVENANCE_TEXT =
-  "This is a demonstration lesson written for this project. It is not a recovered lesson and it was not captured by the Internet Archive.";
+  "This is a demonstration lesson written for this project. It isn't a recovered lesson and it wasn't captured by the Internet Archive.";

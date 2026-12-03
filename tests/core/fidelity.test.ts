@@ -119,10 +119,10 @@ describe("sense_hat and assets", () => {
 
   it("assetsNote counts assets and lists names; empty for none", () => {
     expect(assetsNote([])).toBe("");
-    expect(assetsNote(["a.png"])).toBe("1 asset was hosted by Trinket and is not recovered. Names: a.png.");
+    expect(assetsNote(["a.png"])).toBe("1 asset was hosted by Trinket and isn't recovered. Names: a.png.");
     expect(assetsNote(["a.png", "b.png"])).toBe(
-      "2 assets were hosted by Trinket and are not recovered. Names: a.png, b.png.",
+      "2 assets were hosted by Trinket and aren't recovered. Names: a.png, b.png.",
     );
-    expect(assetsNote([""])).toBe("1 asset was hosted by Trinket and is not recovered.");
+    expect(assetsNote([""])).toBe("1 asset was hosted by Trinket and isn't recovered.");
   });
 });

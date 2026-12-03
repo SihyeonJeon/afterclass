@@ -15,11 +15,11 @@ export interface FidelityNote {
 }
 
 export const FIDELITY_TEXT_PYTHON =
-  "This type ran in the browser on Skulpt originally; fidelity for this lesson is not verified until it is run.";
+  "This type ran in the browser on Skulpt originally; fidelity for this lesson isn't verified until it is run.";
 export const FIDELITY_TEXT_PYTHON3 =
   "This type originally ran on a server; its fidelity in this browser runtime is unknown.";
 export const FIDELITY_TEXT_UNSUPPORTED =
-  "The Runner does not support this type; files are shown as read-only text.";
+  "The Runner doesn't support this type; files are shown as read-only text.";
 
 export function classifyFidelity(type: TypeSegment | "unrecognized" | "unspecified" | string): FidelityNote {
   if (type === "python") {
@@ -101,7 +101,7 @@ export function missingSkulptModules(modules: readonly string[]): string[] {
 /** Fidelity note addendum naming missing modules (Req 6.5). Empty if none. */
 export function missingModulesNote(missing: readonly string[]): string {
   if (missing.length === 0) return "";
-  const base = `Skulpt 1.2.0 does not provide: ${missing.join(", ")}. This lesson imports them, so it may fail to run here.`;
+  const base = `Skulpt 1.2.0 doesn't provide: ${missing.join(", ")}. This lesson imports them, so it may fail to run here.`;
   return base;
 }
 
@@ -123,8 +123,8 @@ export function assetsNote(assetNames: readonly string[]): string {
   const named = assetNames.filter((a) => a !== "");
   const list = named.length > 0 ? ` Names: ${named.join(", ")}.` : "";
   return n === 1
-    ? `1 asset was hosted by Trinket and is not recovered.${list}`
-    : `${n} assets were hosted by Trinket and are not recovered.${list}`;
+    ? `1 asset was hosted by Trinket and isn't recovered.${list}`
+    : `${n} assets were hosted by Trinket and aren't recovered.${list}`;
 }
 
 /**
@@ -512,7 +512,7 @@ export function classifyLessonFidelity(lesson: ClassifiableLesson, options: Clas
   } catch {
     return {
       fidelityClass: "cannot run here",
-      notes: ["The lesson could not be analysed, so it is not offered to run."],
+      notes: ["The lesson could not be analysed, so it isn't offered to run."],
       causes: ["analysis failed"],
       engine: DEFAULT_ENGINE,
       runOffered: false,
@@ -546,7 +546,7 @@ function classifyUnsafe(lesson: ClassifiableLesson, options: ClassifyOptions): L
   for (const mod of imports) {
     if (mod !== "sense_hat" && rejectedModules.has(mod) && !causes.includes(mod)) {
       causes.push(mod);
-      reasons.push(`The module "${mod}" is not available here${causeText[mod] !== undefined ? `: ${causeText[mod]}` : " (an import of it failed under both engines when measured)"}.`);
+      reasons.push(`The module "${mod}" isn't available here${causeText[mod] !== undefined ? `: ${causeText[mod]}` : " (an import of it failed under both engines when measured)"}.`);
     }
   }
   const rejectedConstructs = new Set(facts.rejectedConstructs[engine]);
@@ -555,7 +555,7 @@ function classifyUnsafe(lesson: ClassifiableLesson, options: ClassifyOptions): L
     if (factId !== undefined && rejectedConstructs.has(factId)) {
       const label = CONSTRUCT_LABEL[c];
       causes.push(label);
-      reasons.push(`The construct ${label} is not supported here${causeText[factId] !== undefined ? `: ${causeText[factId]}` : ""}.`);
+      reasons.push(`The construct ${label} isn't supported here${causeText[factId] !== undefined ? `: ${causeText[factId]}` : ""}.`);
     }
   }
   if (causes.length > 0) {
@@ -584,7 +584,7 @@ function classifyUnsafe(lesson: ClassifiableLesson, options: ClassifyOptions): L
     const unsupportedCalls = scanSenseHatCallNames(code);
     if (unsupportedCalls.length > 0) {
       notes.push(
-        `Calls found that the emulator does not support, no value will be returned: ${unsupportedCalls.map((n) => `${n}()`).join(", ")}.`,
+        `Calls found that the emulator doesn't support, no value will be returned: ${unsupportedCalls.map((n) => `${n}()`).join(", ")}.`,
       );
     }
   }
@@ -643,4 +643,4 @@ export function typeTextFor(verdict: Pick<LessonFidelity, "notes">, typeText: st
 
 /** The one-sentence caveat shown beside every fidelity class. */
 export const FIXTURE_CAVEAT =
-  "The checks behind these labels ran original test lessons, not this one. A label predicts; it does not show this lesson prints what it printed on Trinket.";
+  "The checks behind these labels ran original test lessons, not this one. A label predicts; it doesn't show this lesson prints what it printed on Trinket.";

@@ -44,8 +44,10 @@ import {
   modeStateText,
   preloadArchivedImages,
   progressText,
+  stallText,
   summaryLine,
   type AssetLoadResult,
+  type StallInfo,
 } from "./archived-images";
 import { activateEngine, engineLabel, registerStockEngine } from "./engine-loader";
 import {
@@ -102,6 +104,10 @@ const els = {
   assetsModeDesc: must("assets-mode-desc"),
   assetsList: must("assets-list"),
   assetsProgress: must("assets-progress"),
+  assetsStall: must("assets-stall"),
+  assetsStallText: must("assets-stall-text"),
+  assetsStallContinue: must<HTMLButtonElement>("assets-stall-continue"),
+  assetsStallSkip: must<HTMLButtonElement>("assets-stall-skip"),
   processingSection: must("processing-section"),
   processing: must("processing"),
   senseHat: must("sense-hat"),
@@ -201,7 +207,7 @@ function renderProvenance(p: FragmentPayload): void {
   } else {
     els.provLink.removeAttribute("href");
     els.provLink.hidden = true;
-    els.provUrl.textContent = "The capture address is not valid, so no Wayback link is shown.";
+    els.provUrl.textContent = "The capture address isn't valid, so no Wayback link is shown.";
     els.provUrl.hidden = false;
   }
 }
@@ -245,6 +251,23 @@ function loadArchivedImage(url: string, signal?: AbortSignal): Promise<unknown> 
 }
 
 let preloadAbort: AbortController | null = null;
+let answerStall: ((tryRest: boolean) => void) | null = null;
+
+/** The question of Req 37.4: shown once, answered by one of two buttons or by Stop. */
+function askAboutTheRest(info: StallInfo): Promise<boolean> {
+  return new Promise((resolve) => {
+    const done = (tryRest: boolean): void => {
+      answerStall = null;
+      els.assetsStall.hidden = true;
+      resolve(tryRest);
+    };
+    answerStall = done;
+    els.assetsStallText.textContent = stallText(info);
+    els.assetsStall.hidden = false;
+    els.assetsStallContinue.focus();
+    announce(stallText(info));
+  });
+}
 
 /**
  * Called at the start of a run. Sends requests only while the mode is on, for every asset of the
@@ -266,6 +289,7 @@ async function prepareAssets(): Promise<boolean> {
     loadImage: loadArchivedImage,
     blank: () => loadArchivedImage(BLANK_IMAGE_DATA_URI),
     signal: control.signal,
+    onStall: askAboutTheRest,
     onProgress: (p) => {
       if (!imageMode) return;
       const text = progressText(p);
@@ -338,6 +362,7 @@ function loadPayload(p: FragmentPayload): void {
   assetResults = new Map();
   els.assetsProgress.hidden = true;
   els.assetsProgress.textContent = "";
+  els.assetsStall.hidden = true;
   renderAssets();
 
   renderProvenance(p);
@@ -444,7 +469,7 @@ function prepareSenseHat(): void {
     onMessage: (k, t) => senseView.message(k, t),
     onUnsupported: (n) => {
       if (!reached.includes(n)) reached.push(n);
-      output.append(`\n[sense_hat] the emulator does not support ${n}(); no value was returned.\n`);
+      output.append(`\n[sense_hat] the emulator doesn't support ${n}(); no value was returned.\n`);
       els.senseUnsupported.textContent = senseUnsupportedText(senseBefore, reached);
     },
   });
@@ -487,6 +512,7 @@ async function run(): Promise<void> {
 function stop(): void {
   if (preloadAbort !== null) {
     preloadAbort.abort();
+    answerStall?.(false);
     return;
   }
   if (!isRunning()) return;
@@ -530,6 +556,8 @@ els.assetsModeToggle.addEventListener("click", () => {
 });
 els.run.addEventListener("click", () => void run());
 els.stop.addEventListener("click", stop);
+els.assetsStallContinue.addEventListener("click", () => answerStall?.(true));
+els.assetsStallSkip.addEventListener("click", () => answerStall?.(false));
 
 window.addEventListener("message", (event: MessageEvent) => {
   // Opaque origin: event.origin is not comparable to anything known. Accept only

@@ -630,6 +630,28 @@ Conventions for every task:
 
 - [x] 45. Final checkpoint for tasks 40 to 44: `npm test`, `npm run typecheck`, `npm run build`, `npm run verify:runtime`, `npm run verify:app`, `npm run test:e2e`, `npm run screens`
 
+- [x] 46. Archived image limits and the stall question (Requirement 37)
+  - [x] 46.1 Probe `tests/e2e/archive-timing.ts`: load times at parallelism 1, 3, 6; the old 8 s rule; what the platform exposes
+    - _Requirements: 37.1, 37.2_
+  - [x] 46.2 Set the limits from the measurement; `onStall`, skipped assets and the question in the Runner; unit tests with fake timers
+    - _Requirements: 37.1, 37.3, 37.4, 37.5, 37.6_
+  - [x] 46.3 Browser check with the archive intercepted: 21 failing assets, question after 3, try the rest, skip
+    - _Requirements: 37.7_
+  - [x] 46.4 `docs/runtime-fidelity.md`: measured times, the limits and the reason, the stall rule
+    - _Requirements: 37.1, 37.2_
+
+- [x] 47. Wording pass and its test (Requirement 38)
+  - [x] 47.1 `tests/app/wording.test.ts` over the listed documents and the UI strings
+    - _Requirements: 38.7_
+  - [x] 47.2 Revise the documents, steering files and UI strings until the test passes, keeping every fact and number
+    - _Requirements: 38.1 to 38.6_
+
+- [x] 48. Submission text (Requirement 39)
+  - [x] 48.1 `docs/submission.md`, five sections, checked by the wording test
+    - _Requirements: 39.1 to 39.5_
+
+- [x] 49. Final checkpoint for tasks 46 to 48: `npm test`, `npm run typecheck`, `npm run build`, `npm run verify:runtime`, `npm run verify:app`, `npm run test:e2e`, `npm run screens`
+
 ## Notes
 
 - Tasks marked with `*` are optional and can be skipped for a faster MVP. Task 6.5 (length measurement) and task 10.2 (fixture scan) are not optional because the requirements name them.
@@ -690,7 +712,12 @@ Conventions for every task:
     { "id": 45, "tasks": ["40.2", "42.2", "43.2"] },
     { "id": 46, "tasks": ["40.3", "43.3", "44.1"] },
     { "id": 47, "tasks": ["40.4", "40.5", "44.2"] },
-    { "id": 48, "tasks": ["45"] }
+    { "id": 48, "tasks": ["45"] },
+    { "id": 49, "tasks": ["46.1"] },
+    { "id": 50, "tasks": ["46.2", "47.1"] },
+    { "id": 51, "tasks": ["46.3", "46.4", "47.2"] },
+    { "id": 52, "tasks": ["48.1"] },
+    { "id": 53, "tasks": ["49"] }
   ]
 }
 ```

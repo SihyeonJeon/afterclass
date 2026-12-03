@@ -122,6 +122,10 @@ export interface RunnerOutcome {
   assetsProgressFinal: string;
   /** Text of each entry of the asset list after the run. */
   assetItems: string[];
+  /** The question shown when the first assets all failed ("" when it never appeared). */
+  stallQuestion: string;
+  /** Archive requests made when the question appeared, and after waiting 1.5 s with it open. */
+  stallRequests: { atQuestion: string[]; afterWaiting: string[] };
   /** Origin of the Runner document as the Runner itself sees it. */
   runnerSelfOrigin: string;
   sandboxAttribute: string;
@@ -144,6 +148,8 @@ export interface RunOptions {
   engine?: "stock" | "fork";
   /** Selectors to click in the Runner before pressing Run. */
   clickBeforeRun?: string[];
+  /** Answer the question that appears when the first assets all fail: click "try the rest" or "skip the rest and run". */
+  stallAnswer?: "try" | "skip";
   /** Click Stop this long after the run started, and report how long the Runner took to say Stopped. */
   stopAfterMs?: number;
 }
@@ -233,12 +239,22 @@ export async function runInRunner(
     const inputs = options.inputs ?? [];
     const deadline = Date.now() + timeoutMs;
     let stopped = false;
+    let stallQuestion = "";
+    const stallRequests = { atQuestion: [] as string[], afterWaiting: [] as string[] };
     const startedAt = Date.now();
     while (Date.now() < deadline) {
       const text = (await frame.locator("#run-state").textContent()) ?? "";
       if (/^(Finished|Stopped by an error|Stopped)$/.test(text)) {
         state = text;
         break;
+      }
+      if (options.stallAnswer !== undefined && stallQuestion === "" && (await frame.locator("#assets-stall:not([hidden])").count()) > 0) {
+        stallQuestion = (await frame.locator("#assets-stall-text").textContent()) ?? "";
+        stallRequests.atQuestion = requests.filter((u) => u.startsWith("https://web.archive.org/"));
+        await page.waitForTimeout(1500);
+        stallRequests.afterWaiting = requests.filter((u) => u.startsWith("https://web.archive.org/"));
+        await frame.locator(options.stallAnswer === "try" ? "#assets-stall-continue" : "#assets-stall-skip").click();
+        continue;
       }
       if (inputs.length > 0 && (await frame.locator(".input-prompt input").count()) > 0) {
         const field = frame.locator(".input-prompt input");
@@ -320,6 +336,8 @@ export async function runInRunner(
       assetItems,
       assetsProgressFinal,
       processingLitPixels,
+      stallQuestion,
+      stallRequests,
       runnerSelfOrigin: probe.origin,
       sandboxAttribute: sandboxAttribute ?? "",
       parentReadable: probe.parentReadable,

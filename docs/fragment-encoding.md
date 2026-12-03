@@ -18,7 +18,7 @@ The length limit applies to the fragment string (version character plus base64ur
 
 ## Asset names
 
-`assetNames` lists the names of assets (images etc.) that Trinket hosted. Only names are carried, never URLs or content, so the runner page can show the "not recovered" note. Caps: at most `MAX_ASSET_NAMES` = 20 names, each at most `MAX_ASSET_NAME_LENGTH` = 100 code points. Longer names are truncated. Names beyond the 40th are dropped and counted in `assetsOmitted`, so the runner still states the true number of assets. The decoder applies the same caps. Both fields are optional and omitted when empty, so a fragment without them decodes as before. Measured cost: 3 typical names (`logo.png`, `background.jpg`, `sprite.gif`) add 49 fragment characters; 20 names of 100 characters add 1,264 (measured when the cap was 20) (worst case, mostly incompressible). Both fit the 8000 limit with the small lesson measured above.
+`assetNames` lists the names of assets (images etc.) that Trinket hosted. Only names are stored, never URLs or content, so the runner page can show the "not recovered" note. Caps: at most `MAX_ASSET_NAMES` = 20 names, each at most `MAX_ASSET_NAME_LENGTH` = 100 code points. Longer names are truncated. Names beyond the 40th are dropped and counted in `assetsOmitted`, so the runner still states the true number of assets. The decoder applies the same caps. Both fields are optional and omitted when empty, so a fragment without them decodes as before. Measured cost: 3 typical names (`logo.png`, `background.jpg`, `sprite.gif`) add 49 fragment characters; 20 names of 100 characters add 1,264 (measured when the cap was 20) (worst case, mostly incompressible). Both fit the 8000 limit with the small lesson measured above.
 
 ## Measured fragment lengths
 
@@ -32,7 +32,7 @@ Measured by running the encoder in Node 24 on lessons written inside the test. T
 | 10 files of pseudo-random code, 60 lines each | 30,098 | 16,033 |
 
 - Provenance (timestamp, original URL, last-updated) adds about 108 fragment characters to the small lesson.
-- Repetitive code compresses very well (the 146,600 character lesson fits in 1,692). Code with little repetition compresses to roughly half its size, so the poorly compressible case exceeds the limit. Real lessons usually sit between these cases. This is a gap: no real lesson was measured, because no real lesson code may be in the repo.
+- Repetitive code compresses very well (the 146,600 character lesson fits in 1,692). Code with little repetition compresses to about half its size, so the poorly compressible case exceeds the limit. Real lessons are expected to sit between these cases. This is a gap: no real lesson was measured, because no real lesson code may be in the repo.
 
 ## Chosen limit
 
@@ -42,11 +42,11 @@ FRAGMENT_LENGTH_LIMIT = 8000
 
 Reasoning:
 
-- 8000 characters holds roughly 14,000 characters of poorly compressible code, and far more of ordinary code. That covers the small and multi-file cases measured above.
-- The fragment is never sent to a server, so web-server request-line limits do not apply to it. The limits that matter are the browser, and any tool the teacher pastes the link into.
+- 8000 characters holds about 14,000 characters of poorly compressible code, and far more of ordinary code. That covers the small and multi-file cases measured above.
+- The fragment is never sent to a server, so web-server request-line limits don't apply to it. The limits that matter are the browser, and any tool the teacher pastes the link into.
 - 8000 is well below every modern browser figure listed below, so a link at the limit keeps a large margin.
-- 8000 is above the roughly 2,000 to 2,083 character figure that older Internet Explorer and legacy Edge are said to accept. That figure is the usual rule of thumb for "works everywhere", but a limit of 2,000 would reject many ordinary multi-file lessons. Those browsers are not supported, so the limit is deliberately not set to it.
-- Over the limit, the app reports both numbers and does not offer the link as working. Under it, the app still shows both numbers.
+- 8000 is above the roughly 2,000 to 2,083 character figure that older Internet Explorer and legacy Edge are said to accept. That figure is the usual rule of thumb for "works everywhere", but a limit of 2,000 would reject many ordinary multi-file lessons. Those browsers aren't supported, so the limit is deliberately not set to it.
+- Over the limit, the app reports both numbers and doesn't offer the link as working. Under it, the app still shows both numbers.
 
 ## Browser address-bar ceilings
 
@@ -61,7 +61,7 @@ Reasoning:
 | Safari | A figure of about 80,000 characters is often quoted from memory and was not confirmed here. | Unverified |
 | General rule | Keep URLs under about 2,000 characters to work with virtually any browser, server and search engine ([Stack Overflow](https://stackoverflow.com/questions/417142/what-is-the-maximum-length-of-a-url-in-different-browsers?lq=1&noredirect=1)). | Published, conservative rule of thumb. Unverified. |
 
-Other unmeasured limits: how much of a long link survives a learning management system, a chat tool, an email client or a Markdown renderer. These can truncate or wrap links well below browser ceilings. The limit above does not account for them.
+Other unmeasured limits: how much of a long link survives a learning management system, a chat tool, an email client or a Markdown renderer. These can truncate or wrap links well below browser ceilings. The limit above doesn't account for them.
 
 ## Asset references and the image-mode flag
 
@@ -78,10 +78,10 @@ Added length, measured with an invented 20-line turtle lesson and invented 80-ch
 | 3 | 291 | 396 (+105) | 420 |
 | 20 | 347 | 749 (+402) | 779 |
 
-Real-length measurement (task 36.2, `tests/core/fragment.property.test.ts`): 21 references of 133 characters each (two 32-character hex runs, generated, so incompressible like real identifiers), 21 names, and 3,000 characters of lesson code, with the mode on, encode to 2,347 characters (965 without the references). With two 40-character runs (149-character addresses) the figure is 2,617. The same references written in full (a suffix keeps them out of the compact form) measure 2,400 and 2,679, so the compact form saves about 2 %: hex does not compress, the saving is the shared prefix only. Both fit in 8,000. The report that prompted this fix gave the shape as 40 + 40 hex characters and the length as 133; those disagree (40 + 40 gives 149, 32 + 32 gives 133), so the compact form accepts 8 to 64. These figures describe generated identifiers, not real ones.
+Real-length measurement (task 36.2, `tests/core/fragment.property.test.ts`): 21 references of 133 characters each (two 32-character hex runs, generated, so incompressible like real identifiers), 21 names, and 3,000 characters of lesson code, with the mode on, encode to 2,347 characters (965 without the references). With two 40-character runs (149-character addresses) the figure is 2,617. The same references written in full (a suffix keeps them out of the compact form) measure 2,400 and 2,679, so the compact form saves about 2 %: hex doesn't compress, the saving is the shared prefix only. Both fit in 8,000. The report that prompted this fix gave the shape as 40 + 40 hex characters and the length as 133; those disagree (40 + 40 gives 149, 32 + 32 gives 133), so the compact form accepts 8 to 64. These figures describe generated identifiers, not real ones.
 
 Earlier figures above describe the invented example only. The limit is checked on the full payload, so a lesson whose references push the fragment over `FRAGMENT_LENGTH_LIMIT` is offered without references and with the mode off.
 
 ## Test
 
-`tests/core/fragment.measure.test.ts` re-encodes these lessons, checks they round-trip, prints the lengths, and asserts that `FRAGMENT_LENGTH_LIMIT` is not larger than the value written on the `FRAGMENT_LENGTH_LIMIT = <n>` line above.
+`tests/core/fragment.measure.test.ts` re-encodes these lessons, checks they round-trip, prints the lengths, and asserts that `FRAGMENT_LENGTH_LIMIT` isn't larger than the value written on the `FRAGMENT_LENGTH_LIMIT = <n>` line above.

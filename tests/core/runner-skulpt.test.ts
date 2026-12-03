@@ -108,7 +108,7 @@ describe('import errors (Req 6.6)', () => {
     expect(s).toContain('"numpy"');
     expect(s).toContain('browser runtime');
     expect(s).toContain('Skulpt 1.2.0');
-    expect(s).toContain('not a problem with the lesson copy');
+    expect(s).toContain("isn't a problem with the lesson copy");
   });
 
   it('mapSkulptError adds missingModule and runtimeNote for import errors only', () => {

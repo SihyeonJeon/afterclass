@@ -495,13 +495,31 @@
     },
     {
       "engine": "fork",
-      "check": "an image that never answers is given up after its time (waited 15085 ms, between 14 and 20 s), the other 20 load, the program runs",
+      "check": "an image that never answers is given up after its time (waited 45094 ms, between 44 and 52 s), the other 20 load, the program runs",
       "passed": true,
       "detail": ""
     },
     {
       "engine": "fork",
       "check": "an image that never answers is named as not loaded in the asset list, the summary line and the output",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "engine": "fork",
+      "check": "21 assets that all fail: after 3 assets the question names the rest and no request is made for a new asset while it is open",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "engine": "fork",
+      "check": "21 assets that all fail, skip: no request for the skipped assets, the program starts, and they are reported as skipped",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "engine": "fork",
+      "check": "21 assets that all fail, try the rest: every asset is requested and the program starts",
       "passed": true,
       "detail": ""
     },

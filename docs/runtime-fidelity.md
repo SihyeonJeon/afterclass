@@ -1,9 +1,9 @@
 # Runtime fidelity
 
-What the in-browser Python runtime does and does not run, measured. Every number here
+What the in-browser Python runtime does and doesn't run, measured. Every number here
 describes the original fixtures written for this project under `tests/fixtures/runtime/`
 (and the lesson-defect fixture), except the two outside checks described next.
-**Fixture results describe the fixtures only.** They do not show that any real lesson runs
+**Fixture results describe the fixtures only.** They don't show that any real lesson runs
 or prints what it printed on Trinket.
 
 ## One outside check (not a rate)
@@ -14,7 +14,7 @@ One drew, then failed with `ValueError: bad color sequence`, and ran to the end 
 Trinket's own Skulpt fork. One failed with `TypeError: addshape() takes 1 positional
 argument but 2 were given`. One failed with `Processing module: Canvas element not
 specified`. Two failed with `ImportError: No module named sense_hat`. That is one check on
-seven lessons. It is not a rate for all lessons and no lesson text from it is in this
+seven lessons. It isn't a rate for all lessons and no lesson text from it is in this
 repository.
 
 ## Outside re-check of the next build (one check, not a rate)
@@ -175,9 +175,9 @@ fork 8, the old rule (stock unless the scan names a fork-only construct) 8, the 
 - **Type `python3`: the stock engine stays the default.** No `python3` fixture was measured. Those
   lessons ran on a server on Trinket, so neither engine is known to match them.
 - A lesson that needs both (for example integer colours and an f-string) gets the type default.
-  Neither engine ran that combination and it was not measured.
-- Why the fork is not simply used everywhere: "forced fork" is 8 of 10, below the current rule,
-  because of the f-string and non-ASCII rows. Why stock is not the default: "forced stock" is 4 of 10.
+  Neither engine ran that combination and it wasn't measured.
+- Why the fork isn't simply used everywhere: "forced fork" is 8 of 10, below the current rule,
+  because of the f-string and non-ASCII rows. Why stock isn't the default: "forced stock" is 4 of 10.
 - The old measurement counted a run as normal when it ended without an error. It missed the
   non-ASCII row, which an earlier app check caught (`cafÃ©` in the output). The expected-output
   check above closes that hole for the fixtures; it cannot find a difference in a construct no
@@ -245,8 +245,11 @@ Runner pick it. Written by `npm run verify:runtime`.
 | 21 assets: the program starts only after every image has settled, and finishes | fork | passed |
 | 21 assets: it took a few seconds, not one request after the other (21 x 250 ms in series would be 5.25 s) | fork | passed |
 | runner page: no Content Security Policy violation for a turtle lesson with archived images | fork | passed |
-| an image that never answers is given up after its time (waited 15085 ms, between 14 and 20 s), the other 20 load, the program runs | fork | passed |
+| an image that never answers is given up after its time (waited 45094 ms, between 44 and 52 s), the other 20 load, the program runs | fork | passed |
 | an image that never answers is named as not loaded in the asset list, the summary line and the output | fork | passed |
+| 21 assets that all fail: after 3 assets the question names the rest and no request is made for a new asset while it is open | fork | passed |
+| 21 assets that all fail, skip: no request for the skipped assets, the program starts, and they are reported as skipped | fork | passed |
+| 21 assets that all fail, try the rest: every asset is requested and the program starts | fork | passed |
 | archived images off with 21 assets: no request to web.archive.org or an asset address | fork | passed |
 | runner page: no Content Security Policy violation for a plain lesson | fork | passed |
 | runner page: no Content Security Policy violation for a turtle lesson | fork | passed |
@@ -261,7 +264,7 @@ Runner pick it. Written by `npm run verify:runtime`.
 
 Neither engine's own `sense_hat` ran in the Runner (see the `sensehat-basic` rows). The
 Runner therefore registers its own small module, `app/src/runner/sense-hat.ts`, with
-whichever engine runs the lesson. It is not Trinket's emulator.
+whichever engine runs the lesson. It isn't Trinket's emulator.
 
 Supported calls (exact list, `SUPPORTED_CALLS` in the source):
 `SenseHat()`, `clear`, `set_pixel`, `get_pixel`, `set_pixels`, `get_pixels`,
@@ -273,7 +276,7 @@ Behaviour:
 - Sensor readings are fixed and identical on every run: `get_temperature` 25.0,
   `get_temperature_from_pressure` 24.0, `get_humidity` 45.0, `get_pressure` 1013.0. They
   are labelled "emulated values" next to the matrix and next to each reading.
-- `show_message` and `show_letter` are accepted and shown as a text label. They are not
+- `show_message` and `show_letter` are accepted and shown as a text label. They aren't
   scrolled or drawn on the LEDs.
 - Any other attribute of the `SenseHat` object (for example `get_accelerometer`, `stick`)
   raises `AttributeError` and returns no value. The name is written to the output pane, to
@@ -281,13 +284,13 @@ Behaviour:
   The scan is best effort (it follows names assigned from `SenseHat()`).
 - The 8x8 matrix is 64 `div` elements next to the output pane; colours are set by property
   assignment. No `innerHTML`.
-- If the engine has no builtin file table, the module is not registered and the lesson gets
+- If the engine has no builtin file table, the module isn't registered and the lesson gets
   the ordinary import error.
 
 Measured with both engines in the real Runner: the `sensehat-basic` fixture finished
 normally under the stock engine and under the fork (one run each, 2026-12-03). In the raw
 harness the fork's own module failed with the Runner's 100 ms yield setting and ran with
-yielding turned off, so it was not used.
+yielding turned off, so it wasn't used.
 
 ## Processing sketches
 
@@ -311,8 +314,8 @@ never ends by itself (`setup`, `draw`, a mouse handler and `run()`) was stopped 
 one run (regression check in the table above). The host's iframe reload remains the hard
 stop.
 
-What is not verified: mouse handlers were defined in the fixtures but no mouse event was
-sent, so their behaviour in the Runner is not measured. Only the 2D renderer was used.
+What isn't verified: mouse handlers were defined in the fixtures but no mouse event was
+sent, so their behaviour in the Runner isn't measured. Only the 2D renderer was used.
 
 ## Archived image assets (opt-in, off by default)
 
@@ -345,7 +348,7 @@ never requests it.
   The `processing-loadimage` fixture and three regression rows exercise this path (mode off: no
   request and a message naming the number of images and the control; mode on: one request for
   `web.archive.org/web/<timestamp>im_/<asset address>`; mode on with the archive failing: the image
-  is named). The stock engine's own `image` module was not exercised, because no fixture uses it.
+  is named). The stock engine's own `image` module wasn't exercised, because no fixture uses it.
 - The 3-second wait: `loadImage` in `processing.sk` gives up after 3 seconds and raises the
   `IOError`, so an archived image that takes longer than that to answer stops a sketch even
   though the mode is on. The Runner preloads the image first, so a normal answer is already in
@@ -356,12 +359,12 @@ never requests it.
 
 ### Content Security Policy trade-off
 
-`runner.html` carries a static policy: `img-src 'self' data: https://web.archive.org` and no
+`runner.html` has a static policy: `img-src 'self' data: https://web.archive.org` and no
 other new origin (`buildRunnerCsp` in `app/csp.ts`, unit tested). A meta policy cannot depend
 on the visitor's choice, so the browser permits images from `web.archive.org` whether or not
 the mode is on. What stops the page requesting them while the mode is off is application
 code (the Runner never creates an image element for an asset unless the mode is on). The
-control's description text says this. The policy does not allow any asset origin, so an
+control's description text says this. The policy doesn't allow any asset origin, so an
 asset address itself can never be loaded directly.
 
 ### Which archived copy of an image is used (Requirement 32)
@@ -372,10 +375,10 @@ redirect to its capture of the asset nearest in time. For this lesson that was a
 `text/html` capture from the same day, and the browser refused it (`ERR_BLOCKED_BY_ORB`). The
 same asset with timestamp `2` (the archive redirects to its latest capture) or with the
 2026-08-29 capture timestamp answered HTTP 200 `image/png`. "Nearest to the lesson capture" is
-the wrong rule. That is one lesson; it is not a rate.
+the wrong rule. That is one lesson; it isn't a rate.
 
 **The rule.** An `<img>` can only observe load or error, and the archive's availability API
-is not readable from the page (no CORS headers). So the Runner asks, for each asset, up to
+isn't readable from the page (no CORS headers). So the Runner asks, for each asset, up to
 three captures in this order and keeps the first that loads as an image
 (`core/src/asset-images.ts`):
 
@@ -383,7 +386,7 @@ three captures in this order and keeps the first that loads as an image
 2. the lesson's capture timestamp: the capture nearest the lesson's;
 3. the Capture_Cutoff, `20260831000000`: the capture nearest the shutdown.
 
-A timestamp that repeats an earlier one, or is not 14 digits, is left out. The result for each
+A timestamp that repeats an earlier one, or isn't 14 digits, is left out. The result for each
 asset (which attempt loaded, or "not loaded (tried 3 captures)") is shown beside it in the asset
 list, and one summary line replaces the progress text in the images section. The program's output pane gets only a note for each image that failed (a first version wrote the summary there too; the Runner row of `processing-loadimage` then failed on an output mismatch, so it was moved).
 
@@ -392,14 +395,70 @@ names found in the source. A lesson that builds its file names at run time
 (`"prefix_" + str(i) + ".png"`) finds them through `loadImage`, `addshape` and `open` by the
 exact name, and by the last part of a path.
 
-**How.** At most 6 assets load at the same time. One attempt gets 8 seconds and one asset 15
-seconds in all; after that the asset counts as not loaded and the program starts without it
-(a blank image stands in). The page shows "N of M images loaded", with ", F not loaded" when
-some failed. Run stays disabled while images load and the program starts once every asset has
-settled. Stop during the loading cancels it and the program does not start. The checks that
-exercise this are in `tests/e2e/archive-image-checks.ts` (first attempt answered 500
+**How.** At most 6 assets load at the same time. One attempt gets 30 seconds and one asset 45
+seconds in all (measured, see below); after that the asset counts as not loaded and the program
+starts without it (a blank image stands in). The page shows "N of M images loaded", with ", F not
+loaded" when some failed. Run stays disabled while images load and the program starts once every
+asset has settled. Stop during the loading cancels it and the program doesn't start. The checks
+that exercise this are in `tests/e2e/archive-image-checks.ts` (first attempt answered 500
 `text/html`, second 200 `image/png`; names built at run time; 21 assets with at most 6 in
-flight; one asset that never answers, given up after 15.1 s in the measured run).
+flight; one asset that never answers, given up after the 45 seconds).
+
+**When the archive has no capture at all.** After 3 assets have failed on every attempt and none
+has loaded, the Runner starts no further asset and asks, in the images section, whether to try
+the rest or to skip them and run the program. Assets already loading finish first. "Try the rest"
+continues as before. "Skip the rest and run" settles every unstarted asset as "not loaded
+(skipped, no request was made)". The question is asked once per run and never after an asset has
+loaded. Stop answers it as skip. Without the question, 21 assets that all fail cost up to 63
+requests; with it and a skip, the Runner makes the requests of the first 3 assets and of those
+already in flight (up to 6 at that moment, 3 attempts each).
+
+#### Measured archive times (2026-12-03)
+
+An outside re-check of build 0add28f, a real Processing lesson with 3 archived PNG assets, saw
+`web/2im_/<asset>` redirect to a good 2026-08-29 PNG capture, and the request then end with
+`net::ERR_ABORTED`. curl needed 3.8 to 6.5 s to the first byte for each of the three addresses,
+one at a time. The first build abandoned any attempt after 8 s.
+
+`tests/e2e/archive-timing.ts` reproduces this with a probe page of its own and public images that
+were archived long before the shutdown (W3C, Apache, Debian, GNU, Python and other project
+logos; no lesson assets). Chromium (Playwright) loads each image with `new Image()` from
+`https://web.archive.org/web/2im_/<address>`, with no time limit, and records the time to the
+`load` event. Run on one machine and one network on 2026-12-03, with 27 distinct images:
+
+| Parallelism | Images | Time per image (min / median / max) | All images done |
+|---|---|---|---|
+| 1 | 6 | 2.5 / 3.4 / 7.0 s | 25.7 s |
+| 3 | 6 | 3.7 / 8.8 / 14.3 s | 18.3 s |
+| 6 | 6 | 3.0 / 8.9 / 10.9 s | 10.9 s |
+| 6, second round | 4 | 3.1 / 6.1 / 16.9 s | 16.9 s |
+| 3, second round | 3 | 6.5 / 7.2 / 9.2 s | 9.2 s |
+| 1, second round | 2 | 4.6 / 14.5 / 14.5 s | 19.1 s |
+
+All 27 images loaded. The longest single load was 16.9 s. A direct curl of one address took
+16.0 s to the first byte, and two others 7.6 s each. The numbers show no rise in the time per
+image from 1 to 6 parallel loads, and the sets are small. The spread between runs (2.5 s to 16.9 s
+for the same kind of image) is larger than any difference between parallelism levels, so the
+probe can't separate the two. The whole set finished fastest at parallelism 6 (10.9 s against
+25.7 s for 6 images one at a time), so the limit of 6 stays.
+
+Abandoning the load at 8 s, as the first build did (`--old-limit`, images the archive had
+already served once), left 1 of 6 images unloaded at parallelism 6 in one run and 3 of 6 in
+another, and 1 of 6 at parallelism 3. For each abandoned load Chromium reported
+`net::ERR_ABORTED` on the redirected capture address (for example
+`web/20261129093435im_/...`), as the outside check saw. The abort comes from the page's own
+limit, so a longer limit removes it. Where the archive has no image capture, the load fails with
+`net::ERR_BLOCKED_BY_ORB` after 2.2 to 5.1 s (a first run with invented file names), so a missing
+asset is slow to give up on only when a capture exists but is slow to arrive.
+
+**What the page can see during a load.** Nothing. For a cross-origin `Image`, Resource Timing
+reports `responseStart` 0 and `transferSize` 0; `fetch` with CORS is rejected, because the
+archive's image responses send no `Access-Control-Allow-Origin` header; `Image` has no progress
+event. The Runner therefore can't tell a request that is still receiving data from one that has
+stalled, and an inactivity limit isn't possible. The limits are fixed times taken from the
+measurement: one attempt gets 30 s (1.5 times the longest load, 16.9 s, rounded up) and one asset
+45 s (1.5 times the attempt limit). A third attempt starts only if the asset's 45 s hasn't run
+out.
 
 **Limits.**
 - The latest capture can be newer than the image the author used and can differ from it.
@@ -407,11 +466,15 @@ flight; one asset that never answers, given up after 15.1 s in the measured run)
   here knows which capture is the best image.
 - An image that fails all three attempts is reported as not loaded. The archive may hold a good
   capture at another time, and nothing here searches for it.
-- Up to 3 requests per asset (63 for 21 assets that all fail), each cancelled at 8 seconds.
+- Up to 3 requests per asset (63 for 21 assets that all fail, unless the visitor skips the rest
+  after the question above), each cancelled at its limit.
 - The engine loads the successful address again when the sketch calls `loadImage`, so a
   successful asset is requested at least twice.
-- The 15-second budget and 6 parallel loads are chosen, not measured against the real archive.
-  No real asset was requested in any check; the archive is replaced by the test.
+- The probe sampled 27 loads from one machine on one day. The archive's speed changes with its
+  load, and the 30 s and 45 s limits are 1.5 times the longest of those 27. A slower day can
+  exceed them; the asset then counts as not loaded.
+- The Runner's checks with the archive replaced by the test never request a real asset. The
+  probe is the only code that asks the real archive, and it is run by hand.
 
 ### Runner page policy: inline style (Requirement 33)
 
@@ -429,7 +492,7 @@ text in the vendored file: `tests/app/runner-csp.test.ts` evaluates the string i
 it and compares. If the engine file changes, that test fails and the hash is recomputed. With the
 change the browser check (`archive-image-checks.ts`) sees no policy violation for a plain, a turtle and a
 Processing lesson. Chromium still prints two warnings that the library's empty font cannot be decoded;
-they are not policy messages and the sketch is not affected.
+they aren't policy messages and the sketch isn't affected.
 
 ## Circular import through main
 
@@ -441,7 +504,7 @@ resolves it by running main.py a second time under the name main. Nothing shows 
 ran as written, so a failure here may be the lesson's own."
 
 The sentence says "when", because the claim "this circular import also fails in standard Python"
-is not true for every shape. Checked with CPython 3.12 on three shapes by hand (not an automated
+isn't true for every shape. Checked with CPython 3.12 on three shapes by hand (not an automated
 test):
 
 | Shape | CPython 3.12 |
@@ -452,7 +515,7 @@ test):
 
 The fixture `circular-import` has the first shape. Through the Runner it ends with
 `AttributeError`, and CPython fails on it too (a different attribute is named). That is one
-fixture. It does not show that the real lesson fails in CPython; the outside lesson was not
+fixture. It doesn't show that the real lesson fails in CPython; the outside lesson wasn't
 available to run there.
 
 ## Fidelity classes
@@ -473,14 +536,14 @@ available to run there.
 Recorded facts in the current build: the stock engine rejects the integer turtle colour form,
 `addshape` and `processing`. The fork rejects a non-ASCII string literal (`SyntaxError:
 invalid string (possibly contains a unicode character)`) only under the Python 2 language flag,
-which the Runner does not use. Under the Runner's flag it prints some non-ASCII literals wrongly
+which the Runner doesn't use. Under the Runner's flag it prints some non-ASCII literals wrongly
 and rejects f-strings; both are handled by choosing the stock engine for such lessons (see the
 decision above), so no construct is recorded as rejected on the engine the Runner picks.
 
 The class is a prediction from a static scan of the source (best effort: it reads lines, not
-the program). It does not show that a lesson prints what it printed on Trinket.
+the program). It doesn't show that a lesson prints what it printed on Trinket.
 
-## What still fails or is not verified
+## What still fails or isn't verified
 
 - **No fixture is classified `cannot run here`.** The ten Fidelity_Fixtures all run, so the
   agreement test checks the `runs here` and `runs with notes` branches against browser results. The
@@ -488,7 +551,7 @@ the program). It does not show that a lesson prints what it printed on Trinket.
   for the missing-module list, not by a browser run of the Runner.
 - **The agreement check covers ten original lessons.** It says nothing about the rate at which
   real lessons run. The outside check (seven lessons, two finished) is the only measurement on
-  real lessons and predates this work; it was not repeated with the fork, the emulator or the
+  real lessons and predates this work; it wasn't repeated with the fork, the emulator or the
   Processing canvas.
 - **Stock engine, all seven lessons of the outside check**: not re-run, so the effect of the
   fork on those lessons is unmeasured.
@@ -498,7 +561,7 @@ the program). It does not show that a lesson prints what it printed on Trinket.
   joystick (`stick`), gyroscope, accelerometer or compass. Values are fixed, not realistic.
 - **`python3` lessons**: still unknown. Trinket ran them on a server.
 - **Asset availability**: always "availability unknown" until an index with asset records exists.
-  The `image` module's use of archived copies was not exercised in the browser.
+  The `image` module's use of archived copies wasn't exercised in the browser.
 - **Python 2 flag**: the Runner uses the Python 3 flag for both engines. Lessons that use the
   Python 2 `print` statement fail on a syntax error; not measured here.
 - **Fork engine**: Skulpt 0.11.1.34 is older than the stock engine; language features that the

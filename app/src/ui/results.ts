@@ -40,7 +40,7 @@ export const PARTIAL_INDEX_ADVICE = "Embeds not found in it are checked live at 
 
 /** What the live check cannot see, said wherever the live check found nothing. */
 export const LIVE_CHECK_LIMIT_TEXT =
-  "The live check misses captures whose original address had a query string, such as ?toggleCode=true, so this is not proof that no capture exists.";
+  "The live check misses captures whose original address had a query string, such as ?toggleCode=true, so this isn't proof that no capture exists.";
 
 /** The plain-language explanation shown under the badge. Says what was checked and no more. */
 export function describeStatus(result: LookupResult, options: DescribeOptions = {}): string {
@@ -48,7 +48,7 @@ export function describeStatus(result: LookupResult, options: DescribeOptions = 
   switch (result.status) {
     case "recoverable":
       return result.basis === "live check found"
-        ? "Found by live check at the Internet Archive. This embed is not in our shipped index. The capture has not been retrieved or run yet."
+        ? "Found by live check at the Internet Archive. This embed isn't in our shipped index. The capture has not been retrieved or run yet."
         : "An archived capture exists in the index. It has not been retrieved or run yet.";
     case "not captured": {
       if (result.capturedType !== undefined) {
@@ -58,18 +58,18 @@ export function describeStatus(result: LookupResult, options: DescribeOptions = 
         return `Not in our index, and the live check found nothing. ${LIVE_CHECK_LIMIT_TEXT} This app cannot recover this lesson from what it found.${partial}`;
       }
       if (result.reference.typeSegment === "unrecognized") {
-        return "This embed type is not one the app recognizes, so no archived copy was looked for.";
+        return "This embed type isn't one the app recognizes, so no archived copy was looked for.";
       }
-      return `Not in our index. The live check was not made for this embed.${partial}`;
+      return `Not in our index. The live check wasn't made for this embed.${partial}`;
     }
     case "lookup unavailable":
       if (result.basis === "live check unavailable") {
-        return `Not in our index, and the live check could not be completed${result.liveCheckReason !== undefined ? ` (${result.liveCheckReason})` : ""}. We do not know whether a capture exists. Try again later.${partial}`;
+        return `Not in our index, and the live check could not be completed${result.liveCheckReason !== undefined ? ` (${result.liveCheckReason})` : ""}. We don't know whether a capture exists. Try again later.${partial}`;
       }
       if (result.basis === "live check skipped") {
-        return `Not in our index. This embed was not live-checked because ${result.liveCheckReason ?? "the live check was skipped"}. We do not know whether a capture exists.`;
+        return `Not in our index. This embed wasn't live-checked because ${result.liveCheckReason ?? "the live check was skipped"}. We don't know whether a capture exists.`;
       }
-      return "The capture index could not be loaded, so this embed was not checked. That does not mean it has no archived copy. Check your connection, then choose \"Look for these embeds\" again.";
+      return "The capture index could not be loaded, so this embed wasn't checked. That doesn't mean it has no archived copy. Check your connection, then choose \"Look for these embeds\" again.";
   }
 }
 

@@ -56,7 +56,7 @@ export type AvailabilityReading =
 /** Read one availability answer for `type` and `trinketId`. Never throws. */
 export function readAvailability(json: unknown, type: TypeSegment, trinketId: string): AvailabilityReading {
   try {
-    if (typeof json !== "object" || json === null) return { kind: "unavailable", reason: "the answer was not a JSON object" };
+    if (typeof json !== "object" || json === null) return { kind: "unavailable", reason: "the answer wasn't a JSON object" };
     const o = json as Record<string, unknown>;
     if (o.error !== undefined && o.error !== null) return { kind: "unavailable", reason: "the archive reported an error" };
     const snaps = o.archived_snapshots;
@@ -78,7 +78,7 @@ export function readAvailability(json: unknown, type: TypeSegment, trinketId: st
     // The archive may echo the address we sent over http; the index and the runner use https.
     const original = m[2].replace(/^http:\/\//, "https://");
     const d = decideRow({ original, timestamp: ts, statusCode: "200", mimeType: "text/html" });
-    if (!d.ok || d.entry.trinketId !== trinketId || d.entry.type !== type) return { kind: "unavailable", reason: "the snapshot is not for this embed" };
+    if (!d.ok || d.entry.trinketId !== trinketId || d.entry.type !== type) return { kind: "unavailable", reason: "the snapshot isn't for this embed" };
     return { kind: "snapshot", entry: { ...d.entry, foundBy: "live check" } };
   } catch {
     return { kind: "unavailable", reason: "the answer could not be read" };
@@ -95,7 +95,7 @@ export type AvailabilityFetch = (url: string) => Promise<unknown>;
  */
 export async function liveCheckReference(ref: EmbedReference, get: AvailabilityFetch): Promise<LiveCheckOutcome> {
   const targets = liveCheckTargets(ref);
-  if (targets.length === 0) return { kind: "unavailable", reason: "this type is not checked" };
+  if (targets.length === 0) return { kind: "unavailable", reason: "this type isn't checked" };
   let unanswered: string | undefined;
   for (const t of targets) {
     for (const aim of ["near cutoff", "earliest"] as const) {

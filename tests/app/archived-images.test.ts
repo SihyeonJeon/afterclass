@@ -3,10 +3,14 @@ import {
   assetsUsedBy,
   createAssetLookup,
   describeAssetResult,
+  IMAGE_ASSET_TIMEOUT_MS,
+  IMAGE_ATTEMPT_TIMEOUT_MS,
   modeStateText,
   preloadArchivedImages,
   progressText,
+  stallText,
   summaryLine,
+  type StallInfo,
 } from '../../app/src/runner/archived-images';
 import { planReplacement } from '../../app/src/ui/replacement';
 import { assetAvailability } from '../../core/src/fidelity';
@@ -127,20 +131,30 @@ describe('parallel loading, progress and time limits (Req 32.4-32.6)', () => {
     expect(seen.at(-1)).toBe('21 of 21 images loaded');
   });
 
-  it('an image that never answers fails after 8 s per attempt and 15 s in all; the others are not held up', async () => {
+  it('an image that never answers fails after 30 s per attempt and 45 s in all; the others are not held up', async () => {
     vi.useFakeTimers();
+    expect([IMAGE_ATTEMPT_TIMEOUT_MS, IMAGE_ASSET_TIMEOUT_MS]).toEqual([30000, 45000]);
     const hang = many(1)[0]!;
     const ok = { name: 'ok.png', url: 'https://a.invalid/ok.png' };
     const loader = (url: string) => (url.includes('/0.png') ? new Promise(() => {}) : Promise.resolve({ url }));
     const p = preloadArchivedImages({ mode: true, assets: [hang, ok], captureTimestamp: TS, loadImage: loader, blank });
-    await vi.advanceTimersByTimeAsync(7999);
+    await vi.advanceTimersByTimeAsync(44999);
     let settled = false;
     void p.then(() => (settled = true));
     await vi.advanceTimersByTimeAsync(0);
     expect(settled).toBe(false);
-    await vi.advanceTimersByTimeAsync(7001); // 15 s: attempt 1 (8 s) and attempt 2 cut at the 15 s budget
+    await vi.advanceTimersByTimeAsync(1001); // 45 s: attempt 1 (30 s) and attempt 2 cut at the 45 s budget
     const r = await p;
     expect(r.results.map((x) => [x.name, x.outcome, x.tried])).toEqual([['s0.png', 'failed', 2], ['ok.png', 'loaded', 1]]);
+  });
+
+  it('a load that takes 16 s, the longest the probe measured, still loads', async () => {
+    vi.useFakeTimers();
+    const slow = (url: string) => new Promise((resolve) => setTimeout(() => resolve({ url }), 16900));
+    const p = preloadArchivedImages({ mode: true, assets: many(1), captureTimestamp: TS, loadImage: slow, blank });
+    await vi.advanceTimersByTimeAsync(16900);
+    const r = await p;
+    expect(r.results[0]).toMatchObject({ outcome: 'loaded', tried: 1 });
   });
 
   it('aborting settles everything as failed without starting new requests', async () => {
@@ -215,5 +229,65 @@ describe('mode text', () => {
   it('says whether requests happen', () => {
     expect(modeStateText(false)).toContain('off');
     expect(modeStateText(true)).toContain('on');
+  });
+});
+
+describe('asking before the rest when the first assets all fail (Req 37.4-37.6)', () => {
+  const many = (n: number) => Array.from({ length: n }, (_, i) => ({ name: `s${i}.png`, url: `https://a.invalid/${i}.png` }));
+  const fails = (log: string[]) => (url: string) => {
+    log.push(url);
+    return Promise.reject(new Error('no'));
+  };
+
+  it('stops after 3 failed assets, asks once, and sends no request for the others until answered', async () => {
+    const log: string[] = [];
+    let answer!: (v: boolean) => void;
+    const asked: StallInfo[] = [];
+    const onStall = (i: StallInfo) => {
+      asked.push(i);
+      return new Promise<boolean>((r) => (answer = r));
+    };
+    const p = preloadArchivedImages({ mode: true, assets: many(21), captureTimestamp: TS, loadImage: fails(log), blank, concurrency: 1, onStall });
+    await new Promise((r) => setTimeout(r, 20));
+    expect(asked).toEqual([{ settled: 3, remaining: 18 }]);
+    expect(log.length).toBe(9); // 3 assets x 3 attempts, nothing for asset 4
+    expect(log.some((u) => u.includes('/3.png'))).toBe(false);
+    answer(true);
+    const r = await p;
+    expect(asked.length).toBe(1);
+    expect(r.results.length).toBe(21);
+    expect(log.length).toBe(63);
+    expect(r.results.every((x) => x.skipped === undefined && x.tried === 3)).toBe(true);
+  });
+
+  it('skip: the rest are settled as skipped with no request', async () => {
+    const log: string[] = [];
+    const r = await preloadArchivedImages({ mode: true, assets: many(21), captureTimestamp: TS, loadImage: fails(log), blank, concurrency: 1, onStall: async () => false });
+    expect(log.length).toBe(9);
+    expect(r.results.filter((x) => x.skipped === true).length).toBe(18);
+    expect(r.failed.length).toBe(21);
+    expect(describeAssetResult(r.results[5]!)).toBe('not loaded (skipped, no request was made)');
+    expect(describeAssetResult(r.results[0]!)).toBe('not loaded (tried 3 captures)');
+  });
+
+  it('never asks once an asset has loaded', async () => {
+    const onStall = vi.fn(async () => true);
+    const loader = (url: string) => (url.includes('/0.png') ? Promise.resolve({ url }) : Promise.reject(new Error('no')));
+    await preloadArchivedImages({ mode: true, assets: many(10), captureTimestamp: TS, loadImage: loader, blank, concurrency: 1, onStall });
+    expect(onStall).not.toHaveBeenCalled();
+  });
+
+  it('asks at most once, and not when nothing is left to try', async () => {
+    const onStall = vi.fn(async () => true);
+    await preloadArchivedImages({ mode: true, assets: many(8), captureTimestamp: TS, loadImage: fails([]), blank, concurrency: 2, onStall });
+    expect(onStall).toHaveBeenCalledTimes(1);
+    const again = vi.fn(async () => true);
+    await preloadArchivedImages({ mode: true, assets: many(3), captureTimestamp: TS, loadImage: fails([]), blank, concurrency: 1, onStall: again });
+    expect(again).not.toHaveBeenCalled();
+  });
+
+  it('the question names the numbers', () => {
+    expect(stallText({ settled: 3, remaining: 18 })).toMatch(/first 3 images.*18 more images are still to try/);
+    expect(stallText({ settled: 3, remaining: 1 })).toMatch(/1 more image is still/);
   });
 });

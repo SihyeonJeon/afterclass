@@ -368,7 +368,7 @@ async function exerciseRunner(scope: Scope, probe: Page, fx: Fixture, label: str
     check(`${tag}: import error names "${mod}"`, o.includes(`"${mod}"`) && /ImportError|ModuleNotFoundError/.test(o), o);
     check(
       `${tag}: import error states it comes from the browser runtime, not the lesson`,
-      o.includes("This failure comes from the browser runtime") && o.includes("not a problem with the lesson copy"),
+      o.includes("This failure comes from the browser runtime") && o.includes("isn't a problem with the lesson copy"),
       o,
     );
     return;
@@ -660,7 +660,7 @@ async function demoScenario(browser: Browser, origin: string): Promise<void> {
     check("the turtle drawing has pixels", drawn > 500, `drawn=${drawn}`);
     check("the dead frame at the top is lit after the lesson loaded, and holds the Runner", (await page.locator("#demo-frame").getAttribute("data-state")) === "lit" && (await page.locator("#demo-frame iframe").count()) === 1);
     const text = ((await page.locator("#demo-section").textContent()) ?? "").replace(/\s+/g, " ");
-    check("the result says it is a demonstration written for this project, not a recovered lesson", text.includes("The lesson was written for this project. It is not a recovered lesson"));
+    check("the result says it is a demonstration written for this project, not a recovered lesson", text.includes("The lesson was written for this project. It isn't a recovered lesson"));
     check("the demonstration never calls itself recovered or archived", !/recovered copy|archived copy by its original author/i.test(text), text.slice(0, 200));
     const link = await page.locator("#demo-mount .replacement textarea").first().inputValue();
     const p2 = await s.context.newPage();
@@ -932,14 +932,14 @@ async function liveCheckScenario(browser: Browser, origin: string): Promise<void
 
     check("found by live check: status recoverable", (await badge(MISS_A)) === "recoverable", await badge(MISS_A));
     const nA = await note(MISS_A);
-    check("found by live check: wording says found by live check and not in the shipped index", nA.includes("Found by live check") && nA.includes("not in our shipped index"), nA);
+    check("found by live check: wording says found by live check and not in the shipped index", nA.includes("Found by live check") && nA.includes("isn't in our shipped index"), nA);
     check("found by live check: a Recover button is offered", (await row(MISS_A).getByRole("button", { name: `Recover this lesson: ${MISS_A}` }).count()) === 1);
 
     check("nothing found: status not captured", (await badge(MISS_B)) === "not captured", await badge(MISS_B));
     const nB = await note(MISS_B);
     check(
       "nothing found: says not in our index, live check found nothing, misses query-string captures, and is not proof",
-      nB.includes("Not in our index, and the live check found nothing.") && nB.includes("query string") && nB.includes("not proof that no capture exists"),
+      nB.includes("Not in our index, and the live check found nothing.") && nB.includes("query string") && nB.includes("isn't proof that no capture exists"),
       nB,
     );
     check("nothing found: never says no archived copy exists", !/no archived copy (was found|exists)/i.test(nB));
@@ -947,7 +947,7 @@ async function liveCheckScenario(browser: Browser, origin: string): Promise<void
     for (const id of [MISS_C, MISS_D]) {
       check(`live check unavailable (${id === MISS_C ? "request fails" : "archive reports an error"}): status lookup unavailable`, (await badge(id)) === "lookup unavailable", await badge(id));
       const n = await note(id);
-      check("live check unavailable: says it could not be completed and we do not know", n.includes("the live check could not be completed") && n.includes("We do not know whether a capture exists"), n);
+      check("live check unavailable: says it could not be completed and we do not know", n.includes("the live check could not be completed") && n.includes("We don't know whether a capture exists"), n);
       check("live check unavailable: does not say not captured", !/not captured/i.test(n));
     }
     const summary = (await page.locator("#results-mount .hint").first().textContent()) ?? "";

@@ -17,16 +17,16 @@ The log is tracked in git on purpose (`.gitignore` has an exception for it to ov
 - **Matcher:** path matches `(^|/)(core/src|tests/core)/.*\.ts$`.
 - **Does:** `core/src/x.ts` runs `tests/core/x.*.test.ts`; a saved `tests/core/*.test.ts` runs itself; anything with no mapping runs `tests/core`. Prints a pass line, or exits 1 with the last 40 lines of Vitest output.
 - **Why:** a core regression shows up in the same session as the edit that caused it.
-- **Script:** `scripts/hooks/test-on-save.ts`. The docs do not say which field of the event holds the saved path, so the script checks `file_path`, `filePath`, `path`, `file` and `tool_input.path`. If none is present it runs the whole core suite and logs the event's keys.
+- **Script:** `scripts/hooks/test-on-save.ts`. The docs don't say which field of the event holds the saved path, so the script checks `file_path`, `filePath`, `path`, `file` and `tool_input.path`. If none is present it runs the whole core suite and logs the event's keys.
 
 ### guard-trinket-capture (`PreToolUse`, matcher `write`)
 
-- **Does:** before any write-category tool call (`fs_write`, `str_replace`, ...), blocks content that is a real-looking capture: a `trinketObject` assignment to an object (`=` followed by `{`, any whitespace) that carries at least three real lesson keys (`id`, `code`, `lang`, `name`, `lastUpdated`, ...) and has no `"__fixture": true` marker. The marker is accepted in plain, `&quot;`, `&#34;` and backslash-escaped forms. Blocking is exit code 2 with the reason on stderr.
+- **Does:** before any write-category tool call (`fs_write`, `str_replace`, ...), blocks content that is a real-looking capture: a `trinketObject` assignment to an object (`=` followed by `{`, any whitespace) that contains at least three real lesson keys (`id`, `code`, `lang`, `name`, `lastUpdated`, ...) and has no `"__fixture": true` marker. The marker is accepted in plain, `&quot;`, `&#34;` and backslash-escaped forms. Blocking is exit code 2 with the reason on stderr.
 - **Why:** the steering rule "never commit real Trinket lessons".
 - **Script:** `scripts/hooks/guard-capture.ts`, tested in `tests/scripts/hooks.test.ts`.
-- **Deliberate narrowing:** a bare `trinketObject =` is not enough to block. The repo already has legitimate files that mention it (the extractor's comments and error text, tiny test strings, specs). Requiring the lesson-shaped object keeps those editable. Markdown files are exempt because docs and specs describe the page shape.
-- **Limits:** it only sees the text passed to the write tool. For `str_replace` that is the replacement text, not the whole file. Writes through `execute_bash` (`cat > file`, `curl -o`) are not inspected, and it is a safeguard against accidents, not a defence against deliberate evasion. The fixture-marker repository test planned in `.kiro/specs` remains the backstop for files already on disk.
-- **Test authors:** build sample capture text by string concatenation (for example `"trinket" + "Object = "`), as `tests/scripts/hooks.test.ts` does, so the test file itself is not blocked.
+- **Deliberate narrowing:** a bare `trinketObject =` isn't enough to block. The repo already has legitimate files that mention it (the extractor's comments and error text, tiny test strings, specs). Requiring the lesson-shaped object keeps those editable. Markdown files are exempt because docs and specs describe the page shape.
+- **Limits:** it only sees the text passed to the write tool. For `str_replace` that is the replacement text, not the whole file. Writes through `execute_bash` (`cat > file`, `curl -o`) aren't inspected, and it is a safeguard against accidents, not a defence against deliberate evasion. The fixture-marker repository test planned in `.kiro/specs` remains the backstop for files already on disk.
+- **Test authors:** build sample capture text by string concatenation (for example `"trinket" + "Object = "`), as `tests/scripts/hooks.test.ts` does, so the test file itself isn't blocked.
 
 ### typecheck-on-stop (`Stop`)
 
@@ -49,13 +49,13 @@ The log lines for these events are in `.kiro/hooks/hook-runs.log`. The probe and
 ## Maintaining
 
 - Edit hooks in `.kiro/hooks/repo-hooks.json`; set `"enabled": false` to switch one off.
-- `npm test` covers the scripts (`tests/scripts/hooks.test.ts`). It does not exercise the hook wiring itself; check `hook-runs.log` for that.
+- `npm test` covers the scripts (`tests/scripts/hooks.test.ts`). It doesn't exercise the hook wiring itself; check `hook-runs.log` for that.
 - The log grows by a line per write, since the guard logs allowed writes too. Trim it by hand if it gets unwieldy.
 
 ## Later observation (session of 3 December 2026 that added requirements 32 to 36)
 
 `hook-runs.log` gained one line in that session: the guard allowed an `fs_write` of `docs/kiro-usage.md`. The session
-made its other edits with shell commands and Python scripts. A `PreToolUse` hook with matcher `write` does not see
-those, and a shell write is not a `PostFileSave` event, so `test-core-on-save` never ran in that session. The three
+made its other edits with shell commands and Python scripts. A `PreToolUse` hook with matcher `write` doesn't see
+those, and a shell write isn't a `PostFileSave` event, so `test-core-on-save` never ran in that session. The three
 nested `kiro-cli chat --no-interactive --trust-workspace` sessions (the agents in `.kiro/agents/`) logged no hook line;
-they ran shell commands and read tools only. Whether a shell write could be made to trigger the hooks was not tried.
+they ran shell commands and read tools only. Whether a shell write could be made to trigger the hooks wasn't tried.

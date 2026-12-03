@@ -14,7 +14,7 @@ Most dead embeds cannot be recovered. The page says so for each one.
 ## What was measured
 
 - **Recovery odds (one sample).** Of 60 embed IDs sampled from public GitHub files, the archive answered for 41,
-  and 9 of those 41 had a usable capture (HTTP 200 with the lesson object). The 41 are not a random sample.
+  and 9 of those 41 had a usable capture (HTTP 200 with the lesson object). The 41 aren't a random sample.
   Unknown: how many of the 4,536 public GitHub files containing `trinket.io/embed/python` (search of 3 December
   2026) point to distinct embeds, and how many of those are captured.
 - **The shipped index** (`app/public/index/`, built from the Wayback CDX API, captures before 2026-08-31):
@@ -66,7 +66,7 @@ Most dead embeds cannot be recovered. The page says so for each one.
 3. The lesson appears with its fidelity class and source (capture date, Wayback link, "archived copy by its original
    author"). Run it, then copy the replacement link or iframe snippet.
 
-"Watch a demonstration" runs a lesson written for this project through the same steps with no network. It is not a
+"Watch a demonstration" runs a lesson written for this project through the same steps with no network. It isn't a
 recovered lesson and is labelled as such.
 
 ## What leaves your browser
@@ -93,8 +93,8 @@ npm run build:index    # rebuild the capture index from the CDX API (slow; reads
 ```
 
 Rebuilding the index sends a `User-Agent` naming the project; set `CONTACT_URL` or `scripts/config.local.json`
-(gitignored) so it carries a contact address. `proxy/` holds an optional fetch proxy that would fetch captures for the visitor. **It is
-not deployed and the published site does not use it.** `proxy/README.md` describes how to run it locally and how
+(gitignored) so it holds a contact address. `proxy/` holds an optional fetch proxy that would fetch captures for the visitor. **It isn't
+deployed and the published site doesn't use it.** `proxy/README.md` describes how to run it locally and how
 someone could deploy it; a build only talks to a proxy when `VITE_PROXY_URL` is set, and the Pages workflow does
 not set it. GitHub Pages deploys `dist/` from `main` (`.github/workflows/pages.yml`).
 The product name and live address are set in `core/src/product.ts`.
@@ -103,7 +103,7 @@ The product name and live address are set in `core/src/product.ts`.
 
 How the repository was made with Kiro (steering, spec, hooks, two custom agents, one MCP server), with the
 numbers and what did not work: `docs/kiro-usage.md`. The real outputs of the agents and of the MCP session are in
-`docs/kiro/`.
+`docs/kiro/`. The text for the Devpost form is `docs/submission.md`.
 
 ## Licence and third-party notices
 

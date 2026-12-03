@@ -1,0 +1,148 @@
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import ts from 'typescript';
+import { describe, expect, it } from 'vitest';
+import { checkWording, stripExempt } from './wording-rules';
+
+const root = new URL('../../', import.meta.url).pathname;
+const read = (p: string): string => readFileSync(join(root, p), 'utf8');
+
+/** The documents a judge reads (Req 38.1). */
+const DOCUMENTS = [
+  'README.md',
+  ...readdirSync(join(root, 'docs')).filter((f) => f.endsWith('.md')).map((f) => `docs/${f}`),
+  ...readdirSync(join(root, '.kiro/steering')).filter((f) => f.endsWith('.md')).map((f) => `.kiro/steering/${f}`),
+];
+
+describe('the checker', () => {
+  it('accepts plain wording', () => {
+    expect(checkWording("The page doesn't run the lesson. It shows the source. Archive speed varies from 2.5 s to 16.9 s.")).toEqual([]);
+  });
+
+  it('flags each rule', () => {
+    const bad: [string, RegExp][] = [
+      ['It does not run. It is not fast. They are not here.', /3 uncontracted negatives/],
+      ['The archive is not slow, but the page is.', /not X but Y/],
+      ['We chose A rather than B.', /rather than/],
+      ['The copy fails, which is why we ask.', /which is why/],
+      ['It is usually slow. It is typically late. It is roughly 5 s.', /3 frequency/],
+      ['It genuinely works.', /sincerity/],
+      ['A reliable copy.', /trust adjective/],
+      ['That is worth knowing.', /value-judgement/],
+      ['A non-negotiable step.', /non-negotiable/],
+      ['The file carries the code.', /carries/],
+      ['The page is built around one idea.', /built around/],
+      ['It takes 2\u20133 s.', /en dash/],
+      ['Why does it fail? Timing. Next.', /answered in the next word/],
+      ['It tends to stall. It depends on load. It tends to retry.', /tends to/],
+      ['One \u2014 two sentences.', /em dashes/],
+    ];
+    for (const [text, expected] of bad) expect(checkWording(text).join(' | '), text).toMatch(expected);
+  });
+
+  it('ignores code, comments, tables and marked blocks', () => {
+    const text = [
+      'Plain text.',
+      '```',
+      'does not, is not, are not \u2013 carries',
+      '```',
+      'The error `TypeError: it is not a function` is quoted.',
+      '| row | it is not rather than |',
+      '<!-- it does not -->',
+      '<!-- wording:exempt -->',
+      'It was not, it does not carry rather than.',
+      '<!-- /wording:exempt -->',
+    ].join('\n');
+    expect(checkWording(text)).toEqual([]);
+    expect(stripExempt(text)).not.toContain('rather');
+  });
+
+  it('allows "carry on" and two uncontracted negatives', () => {
+    expect(checkWording('Lessons carry on. It does not stop. It is not done.')).toEqual([]);
+  });
+});
+
+describe('documents a judge reads (Req 38)', () => {
+  for (const path of DOCUMENTS) {
+    it(path, () => {
+      expect(checkWording(read(path)), path).toEqual([]);
+    });
+  }
+});
+
+/** Prose strings in code: string and template literals of 4 or more words, outside errors and logs. */
+function proseStrings(source: string, fileName: string): string[] {
+  const file = ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest, true);
+  const out: string[] = [];
+  const exemptCall = (n: ts.Node): boolean => {
+    if (ts.isNewExpression(n) || ts.isCallExpression(n)) {
+      const callee = n.expression.getText(file);
+      return /^(Error|TypeError|RangeError|console\.\w+|must|require|import)$/.test(callee) || /\.(querySelector(All)?|getElementById|setAttribute|addEventListener|matches|closest)$/.test(callee);
+    }
+    return false;
+  };
+  const visit = (n: ts.Node, skip: boolean): void => {
+    if (ts.isImportDeclaration(n) || ts.isExportDeclaration(n) || ts.isThrowStatement(n) || ts.isRegularExpressionLiteral(n)) return;
+    const inner = skip || exemptCall(n);
+    if (!inner && (ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n))) {
+      const t = n.text;
+      if (t.split(/\s+/).filter((w) => /[A-Za-z]/.test(w)).length >= 4 && !/[{};]/.test(t)) out.push(t);
+      return;
+    }
+    if (!inner && ts.isTemplateExpression(n)) {
+      const parts = [n.head.text, ...n.templateSpans.map((s) => s.literal.text)];
+      const t = parts.join(' ');
+      if (t.split(/\s+/).filter((w) => /[A-Za-z]/.test(w)).length >= 4 && !/[{};]/.test(t)) out.push(t);
+    }
+    ts.forEachChild(n, (c) => visit(c, inner));
+  };
+  visit(file, false);
+  return out;
+}
+
+function listFiles(dir: string, ext: RegExp): string[] {
+  const full = join(root, dir);
+  return readdirSync(full).flatMap((name) => {
+    const p = join(full, name);
+    if (statSync(p).isDirectory()) return name === 'vendor' || name === 'fonts' || name === 'public' ? [] : listFiles(relative(root, p), ext);
+    return ext.test(name) ? [relative(root, p)] : [];
+  });
+}
+
+/** The visible text of a page: no scripts, styles or tags, attribute text for labels. */
+function pageText(html: string): string {
+  const attrs = [...html.matchAll(/\b(?:aria-label|title|placeholder|alt)="([^"]*)"/g)].map((m) => m[1]);
+  const body = html
+    .replace(/<script[\s\S]*?<\/script>/g, ' ')
+    .replace(/<style[\s\S]*?<\/style>/g, ' ')
+    .replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&mdash;/g, '\u2014')
+    .replace(/&ndash;/g, '\u2013')
+    .replace(/&amp;/g, '&');
+  return [body, ...attrs].join('\n');
+}
+
+describe('strings the app and the Runner show (Req 38)', () => {
+  const codeFiles = [...listFiles('app/src', /\.ts$/), ...listFiles('core/src', /\.ts$/)].filter((f) => !f.endsWith('.d.ts'));
+  it('finds the source files', () => {
+    expect(codeFiles.length).toBeGreaterThan(30);
+  });
+  for (const file of codeFiles) {
+    it(file, () => {
+      const strings = proseStrings(read(file), file);
+      expect(checkWording(strings.join('\n')), `${file}\n${strings.join('\n')}`).toEqual([]);
+    });
+  }
+  for (const file of ['app/index.html', 'app/runner.html']) {
+    it(file, () => {
+      expect(checkWording(pageText(read(file))), file).toEqual([]);
+    });
+  }
+  it('all screens together use no en dash and at most 3 em dashes per 1000 words', () => {
+    const all = codeFiles.flatMap((f) => proseStrings(read(f), f)).join('\n') + pageText(read('app/index.html')) + pageText(read('app/runner.html'));
+    expect(all).not.toContain('\u2013');
+    const words = all.split(/\s+/).filter((w) => /[A-Za-z0-9]/.test(w)).length;
+    expect((all.match(/\u2014/g) ?? []).length).toBeLessThanOrEqual((words * 3) / 1000);
+  });
+});

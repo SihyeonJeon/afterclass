@@ -22,7 +22,7 @@ describe('README (Req 31)', () => {
   });
   it('states the measured numbers with their scope, and no random-sample claim', () => {
     expect(readme).toMatch(/60 embed IDs sampled[\s\S]*41[\s\S]*9 of those 41/);
-    expect(readme).toContain('The 41 are not a random sample');
+    expect(readme).toContain("The 41 aren't a random sample");
     expect(readme).not.toMatch(/22\s?%/);
   });
   it('carries the rights statement and the Internet Archive credit', () => {

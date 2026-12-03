@@ -70,13 +70,13 @@ describe('renderResults', () => {
     const note = render([{ ...NOT_CAPTURED, basis: 'live check nothing' }]).querySelector('.result-note')!.textContent!;
     expect(note).toContain('Not in our index, and the live check found nothing.');
     expect(note).toContain('misses captures whose original address had a query string');
-    expect(note).toContain('not proof that no capture exists');
+    expect(note).toContain("isn't proof that no capture exists");
     expect(note).toContain('cannot recover this lesson from what it found');
   });
 
   it('"not captured" without a live check says the live check was not made', () => {
     const note = render([NOT_CAPTURED]).querySelector('.result-note')!.textContent!;
-    expect(note).toContain('Not in our index. The live check was not made for this embed.');
+    expect(note).toContain("Not in our index. The live check wasn't made for this embed.");
   });
 
   it('a partial index is named in the miss text', () => {
@@ -89,7 +89,7 @@ describe('renderResults', () => {
     const live: LookupResult = { ...RECOVERABLE, basis: 'live check found' };
     const c = render([live]);
     expect(c.querySelector('.result-note')!.textContent).toContain('Found by live check');
-    expect(c.querySelector('.result-note')!.textContent).toContain('not in our shipped index');
+    expect(c.querySelector('.result-note')!.textContent).toContain("isn't in our shipped index");
     expect(c.textContent).toContain('Capture found by live check: 2024-01-15.');
     expect(c.querySelector('.status-word')!.textContent).toBe('recoverable');
   });
@@ -98,14 +98,14 @@ describe('renderResults', () => {
     const note = render([{ reference: ref('55ff000066'), status: 'lookup unavailable', basis: 'live check unavailable', liveCheckReason: 'the request failed or timed out' }])
       .querySelector('.result-note')!.textContent!;
     expect(note).toContain('Not in our index, and the live check could not be completed (the request failed or timed out).');
-    expect(note).toContain('We do not know whether a capture exists.');
+    expect(note).toContain("We don't know whether a capture exists.");
   });
 
   it('"lookup unavailable" for an embed past the live check limit says why', () => {
     const note = render([{ reference: ref('55ff000066'), status: 'lookup unavailable', basis: 'live check skipped', liveCheckReason: 'the live check is limited to 100 embeds per paste' }])
       .querySelector('.result-note')!.textContent!;
     expect(note).toContain('limited to 100 embeds per paste');
-    expect(note).toContain('We do not know whether a capture exists.');
+    expect(note).toContain("We don't know whether a capture exists.");
   });
 
   it('"not captured" with a type mismatch names the captured type', () => {
@@ -116,8 +116,8 @@ describe('renderResults', () => {
 
   it('"lookup unavailable" copy says the embed was not checked and does not claim it is uncaptured', () => {
     const note = render([UNAVAILABLE]).querySelector('.result-note')!.textContent!;
-    expect(note).toContain('not checked');
-    expect(note).toContain('does not mean it has no archived copy');
+    expect(note).toContain("wasn't checked");
+    expect(note).toContain("doesn't mean it has no archived copy");
     expect(note).not.toContain('No archived copy was found');
   });
 

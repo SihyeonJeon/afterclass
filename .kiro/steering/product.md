@@ -20,7 +20,7 @@ Afterclass: a static web app that resurrects dead Trinket embeds. It is submitte
 4. It produces a replacement for the teacher to paste where the iframe was: a link/iframe to this app's static runner with the code compressed into the URL fragment. No server, no account needed.
 5. It always shows the source: capture date, Wayback link, and that this is an archived copy by its original author.
 
-## Fidelity (do not overclaim)
+## Fidelity (don't overclaim)
 - One recovered lesson ran offline with Skulpt 1.2.0 and its printed output matched CPython exactly. That is one lesson, not a guarantee.
 - Trinket's `python` type originally ran in the browser on Skulpt. Its `python3` type ran on a server. Fidelity of `python3` lessons in a browser runtime is unknown. Report it per lesson; never assume it.
 - Unknown: how many of the 4,536 files point to distinct embeds, and how many of those are captured. Only the 60 / 41 / 9 sample figures exist.
@@ -28,7 +28,7 @@ Afterclass: a static web app that resurrects dead Trinket embeds. It is submitte
 ## Hard rules
 - No other people's lesson code in the repo. The index stores capture locations only; lesson content is fetched at the visitor's request.
 - No accounts, no tracking, no runtime LLM calls.
-- Correctness over features. Never imply a lesson is recovered when it is not.
+- Correctness over features. Never imply a lesson is recovered when it isn't.
 
 ## Interface
 Restrained haunted/séance theme that never gets in the way: clear labels, obvious next action, keyboard accessible, readable contrast. A judge said: "Scare me, then make it easy." Atmosphere in the header and empty/failure states; plain UI in working areas. Respect `prefers-reduced-motion`.

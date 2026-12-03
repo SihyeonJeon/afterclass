@@ -8,6 +8,8 @@
  *  - 21 assets: at most 6 in flight, progress text, Run starts after every asset has settled;
  *  - one asset that never answers: it is reported as not loaded after its time, the rest load;
  *  - no Content Security Policy violation on turtle, Processing and plain lessons;
+ *  - 21 assets that all fail: the question after 3, nothing requested for the 4th until answered,
+ *    "try the rest" asks for all, "skip" starts the program with the rest reported as skipped (Req 37);
  *  - the line-number gutter follows the code when it scrolls.
  */
 
@@ -183,7 +185,7 @@ export async function runArchiveImageChecks(browser: Browser, servers: RunnerSer
       { files: [{ name: "main.py", content: turtleCode }], language: "python", assetNames: frames.map((a) => a.name), assetReferences: frames, archivedImageMode: true },
       {
         engine: "fork",
-        timeoutMs: 60_000,
+        timeoutMs: 90_000,
         archiveRoute: (route: Route) => {
           if (route.request().url().includes(frames[5]!.url)) return; // never answered
           return route.fulfill({ status: 200, contentType: "image/png", body: PNG });
@@ -193,8 +195,8 @@ export async function runArchiveImageChecks(browser: Browser, servers: RunnerSer
     const running = r.stateLog.find((l) => l.text === "Running")?.t ?? 0;
     const waited = running - r.clickedAt;
     add(
-      `an image that never answers is given up after its time (waited ${waited} ms, between 14 and 20 s), the other 20 load, the program runs`,
-      waited >= 14_000 && waited <= 20_000 && r.progressSeen.includes("20 of 21 images loaded, 1 not loaded") && r.observed.kind === "finished normally",
+      `an image that never answers is given up after its time (waited ${waited} ms, between 44 and 52 s), the other 20 load, the program runs`,
+      waited >= 44_000 && waited <= 52_000 && r.progressSeen.includes("20 of 21 images loaded, 1 not loaded") && r.observed.kind === "finished normally",
       `waited=${waited} progress=${JSON.stringify(r.progressSeen.slice(-2))} result=${JSON.stringify(r.observed)}`,
     );
     add(
@@ -204,6 +206,39 @@ export async function runArchiveImageChecks(browser: Browser, servers: RunnerSer
     );
   } catch (e) {
     add("an image that never answers", false, String(e).split("\n")[0] ?? "");
+  }
+
+  // --- 4b: every asset fails: the question after 3 assets (Req 37) ---------------------------------------
+  const failing = (route: Route): Promise<void> => route.fulfill({ status: 404, contentType: "text/html", body: "<p>not found</p>" });
+  const stallLesson = { files: [{ name: "main.py", content: turtleCode }], language: "python", assetNames: frames.map((a) => a.name), assetReferences: frames, archivedImageMode: true };
+  const assetIndex = (url: string): number => frames.findIndex((f) => url.includes(f.url));
+  try {
+    const r = await runInRunner(browser, servers, stallLesson, { engine: "fork", timeoutMs: 120_000, archiveRoute: failing, stallAnswer: "skip" });
+    const before = r.stallRequests.afterWaiting.map(assetIndex);
+    add(
+      "21 assets that all fail: after 3 assets the question names the rest and no request is made for a new asset while it is open",
+      r.stallQuestion.includes("first 3 images") && /\d+ more images are still to try/.test(r.stallQuestion) && r.stallRequests.afterWaiting.length === r.stallRequests.atQuestion.length && Math.max(...before) <= 8 && r.stallQuestion.includes("more images are still to try"),
+      `question=${r.stallQuestion} at=${r.stallRequests.atQuestion.length} after=${r.stallRequests.afterWaiting.length} indices=${JSON.stringify(before)}`,
+    );
+    const asked = archive(r.requests).map(assetIndex);
+    add(
+      "21 assets that all fail, skip: no request for the skipped assets, the program starts, and they are reported as skipped",
+      archive(r.requests).length === r.stallRequests.afterWaiting.length && Math.max(...asked) <= 8 && r.observed.kind === "finished normally" && r.assetItems.filter((t) => t.includes("skipped, no request was made")).length >= 12 && r.assetsProgressFinal.startsWith("0 of 21 images loaded"),
+      `max asset index=${Math.max(...asked)} result=${JSON.stringify(r.observed)} items=${JSON.stringify(r.assetItems.slice(-2))} summary=${r.assetsProgressFinal.slice(0, 80)}`,
+    );
+  } catch (e) {
+    add("21 assets that all fail: the question and skip", false, String(e).split("\n")[0] ?? "");
+  }
+  try {
+    const r = await runInRunner(browser, servers, stallLesson, { engine: "fork", timeoutMs: 120_000, archiveRoute: failing, stallAnswer: "try" });
+    const asked = new Set(archive(r.requests).map(assetIndex));
+    add(
+      "21 assets that all fail, try the rest: every asset is requested and the program starts",
+      asked.size === 21 && !asked.has(-1) && r.observed.kind === "finished normally" && r.assetItems.every((t) => t.includes("tried 3 captures")),
+      `assets requested=${asked.size} result=${JSON.stringify(r.observed)} items=${JSON.stringify(r.assetItems.slice(-2))}`,
+    );
+  } catch (e) {
+    add("21 assets that all fail: try the rest", false, String(e).split("\n")[0] ?? "");
   }
 
   // --- 5: mode off sends nothing, also with 21 assets ------------------------------------------------

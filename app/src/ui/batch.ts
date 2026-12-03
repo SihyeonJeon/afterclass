@@ -117,7 +117,7 @@ export function mountBatchSummary(options: BatchSummaryOptions): { dispose(): vo
   button.textContent = "Download report (JSON)";
   const note = doc.createElement("p");
   note.className = "hint";
-  note.textContent = "The report lists statuses and links only. It does not contain lesson code.";
+  note.textContent = "The report lists statuses and links only. It doesn't contain lesson code.";
   const confirm = doc.createElement("p");
   confirm.className = "hint";
 

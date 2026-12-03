@@ -10,15 +10,15 @@
 Scripts in `package.json` (package name `afterclass`):
 
 - `npm install`
-- `npm run dev` – Vite dev server
-- `npm run build` – typecheck + Vite build to `dist/`
-- `npm test` – Vitest, single run (includes fast-check properties)
-- `npm run typecheck` – `tsc --noEmit`
-- `npm run build:index` – build the capture index from the CDX API (slow, run by hand, output committed)
-- `npm run test:e2e` – the single Playwright check (builds first; slow, separate from `npm test`)
-- `npm run verify:runtime`, `npm run verify:app` – browser verification scripts
-- `npm run screens` – screenshots to `docs/screens/`
-- `npm run build:docs` – write `README.md` from `docs/README.template.md`
+- `npm run dev`: Vite dev server
+- `npm run build`: typecheck + Vite build to `dist/`
+- `npm test`: Vitest, single run (includes fast-check properties)
+- `npm run typecheck`: `tsc --noEmit`
+- `npm run build:index`: build the capture index from the CDX API (slow, run by hand, output committed)
+- `npm run test:e2e`: the single Playwright check (builds first; slow, separate from `npm test`)
+- `npm run verify:runtime`, `npm run verify:app`: browser verification scripts
+- `npm run screens`: screenshots to `docs/screens/`
+- `npm run build:docs`: write `README.md` from `docs/README.template.md`
 
 ## Capture retrieval: pluggable adapter
 Interface in core; the app picks an adapter at runtime.
@@ -43,9 +43,9 @@ Lesson code is compressed into the URL fragment so the runner needs no server. E
 - Send a descriptive `User-Agent` naming the project and a contact URL. The contact URL is unknown; put it in config, not hard-coded.
 - At most 2 concurrent requests.
 - Retry HTTP 503 and 504 with exponential backoff and a retry cap.
-- CDX is slow (15–70 s per query) and sometimes returns 503. Set long timeouts.
+- CDX is slow (15 to 70 s per query) and sometimes returns 503. Set long timeouts.
 - Cache every response on disk; re-runs must not re-request cached pages.
 - CDX query shape (a template): `https://web.archive.org/cdx/search/cdx?url=trinket.io/embed/python/&matchType=prefix&filter=statuscode:200&collapse=urlkey&fl=original,timestamp&page=N`. Run one query per recognized type segment, substituting `url=trinket.io/embed/<type>/` for each type (e.g. `python`, `python3`, `html`).
 - Raw capture URL shape: `https://web.archive.org/web/<14-digit-timestamp>id_/<original-url>`
 - The index holds ID, type, newest capture timestamp, original URL. No lesson content.
-- The runtime app does not call the CDX endpoint. It uses the prebuilt index, loaded as small shards keyed by ID prefix. If the manifest or a needed shard fails to load, show "lookup unavailable" for the affected references only.
+- The runtime app doesn't call the CDX endpoint. It uses the prebuilt index, loaded as small shards keyed by ID prefix. If the manifest or a needed shard fails to load, show "lookup unavailable" for the affected references only.

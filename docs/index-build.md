@@ -54,7 +54,7 @@ Reasoning:
   (1,915) over the same two pages, with the same 1,914 distinct URL keys. They differ in the
   timestamps (newer when reversed) and, for a few keys, in the order of the query parameters of the
   address that was captured last.
-- An ID whose only captures are at or after the cutoff is not written. The app then says it is
+- An ID whose only captures are at or after the cutoff isn't written. The app then says it is
   not in the index, and the live check applies the same cutoff to what the archive answers.
 - A capture in the index can still have no lesson object (a page that was captured broken). The
   extractor reports that per embed when the visitor supplies the page.
@@ -65,7 +65,7 @@ The index is complete: every page of every type was fetched. The first run took 
 pages but `html` page 1 (HTTP 502). The second run, 24 s, fetched only that page and wrote the index.
 The index was then rebuilt from the cached CDX pages when the parser, the shard decoder and the row
 rule began to accept 24-character IDs (Requirement 29): 0 requests were sent (`requestsSent` 0 in
-`scripts/.cache/last-build.json`), and the cache was not changed.
+`scripts/.cache/last-build.json`), and the cache wasn't changed.
 
 | Type | CDX pages | CDX rows | Entries before | Entries now | Gained |
 | --- | --- | --- | --- | --- | --- |
@@ -101,8 +101,8 @@ strings of the same ID):
 Before the change, 10,968 rows with a 24-character ID were skipped. They were 6,021 distinct IDs, and
 all 6,021 are now entries (the gain equals that count per type), mostly from `sharePage=true` addresses.
 A lookup of one of these IDs works the same way as for a short ID. Whether such a page still holds a
-lesson object is not known until a capture is read.
+lesson object isn't known until a capture is read.
 
-The entry count says how many IDs have a capture in the archive. It does not say how many of them
-still hold a lesson object, and it does not say how many are among the 4,536 files found on GitHub.
+The entry count says how many IDs have a capture in the archive. It doesn't say how many of them
+still hold a lesson object, and it doesn't say how many are among the 4,536 files found on GitHub.
 Those figures are unknown.

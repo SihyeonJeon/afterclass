@@ -18,7 +18,7 @@ export const SAMPLE_TEXT = [
 
 /** Said beside the paste box (Req 25.7). It is the page's only third-party request. */
 export const LIVE_CHECK_NOTE =
-  "Embeds are looked up in an index shipped with this page. For an embed that is not in it, this page asks archive.org (https://archive.org/wayback/available) whether it has a capture. That request is the only third-party request this page makes. It sends the embed address and no cookies.";
+  "Embeds are looked up in an index shipped with this page. For an embed that isn't in it, this page asks archive.org (https://archive.org/wayback/available) whether it has a capture. That request is the only third-party request this page makes. It sends the embed address and no cookies.";
 
 export interface PasteOptions {
   /** Called with the current text when the visitor asks to look for embeds. */
@@ -80,7 +80,7 @@ export function mountPaste(root: HTMLElement, options: PasteOptions): PasteHandl
   sampleNote.className = "hint";
   sampleNote.id = "sample-note";
   sampleNote.textContent =
-    "This fills the box with two real embeds that are in the shipped index and one made-up ID that is not, then looks them up. Nothing is fetched for them until you choose to recover one; then you open the capture and paste its source yourself (the steps are shown).";
+    "This fills the box with two real embeds that are in the shipped index and one made-up ID that isn't, then looks them up. Nothing is fetched for them until you choose to recover one; then you open the capture and paste its source yourself (the steps are shown).";
 
   actions.append(submit, sample);
   form.append(label, hint, input, actions, sampleNote, liveNote);
